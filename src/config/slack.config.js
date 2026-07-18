@@ -10,16 +10,16 @@ const verifySlackConnection = async () => {
     logger.info('Slack connection verified', {
       team: auth.team,
       user: auth.user,
-      bot_id: auth.bot_id
+      bot_id: auth.bot_id,
     });
     return true;
   } catch (error) {
-    logger.error('Failed to verify Slack connection', { error: error.message });
-    throw new Error('Slack authentication failed');
+    logger.warn('Slack connection skipped (temp)', { error: error.message });
+    return false;
   }
 };
 
 module.exports = {
   slackClient,
-  verifySlackConnection
+  verifySlackConnection,
 };

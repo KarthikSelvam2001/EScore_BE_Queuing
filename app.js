@@ -1,5 +1,9 @@
 require('express-async-errors');
 const express = require('express');
+const morgan = require('morgan');
+const mongoSanitize = require('express-mongo-sanitize');
+const swaggerUi = require('swagger-ui-express');
+const swaggerSpec = require('./src/config/swagger.config');
 const config = require('./src/config/env.config');
 const serverConfig = require('./src/config/server.config');
 const routes = require('./src/routes');
@@ -14,7 +18,20 @@ app.use(serverConfig.cors);
 app.use(serverConfig.limiter);
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
+app.use(mongoSanitize());
+if (config.NODE_ENV === 'development') {
+  app.use(morgan('dev'));
+}
 app.use(requestLogger);
+
+// Swagger Docs
+if (config.NODE_ENV !== 'production') {
+  app.use(
+    '/api-docs',
+    swaggerUi.serve,
+    swaggerUi.setup(swaggerSpec, { customSiteTitle: 'EScore API Docs' })
+  );
+}
 
 // Routes
 app.use(`/api/${config.API_VERSION}`, routes);

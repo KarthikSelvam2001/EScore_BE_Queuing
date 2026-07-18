@@ -2,7 +2,7 @@ class ApiResponse {
   constructor(success, data = null, error = null) {
     this.success = success;
     this.timestamp = new Date().toISOString();
-    
+
     if (data) this.data = data;
     if (error) this.error = error;
   }

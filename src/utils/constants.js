@@ -8,7 +8,7 @@ module.exports = {
     NOT_FOUND: 404,
     CONFLICT: 409,
     TOO_MANY_REQUESTS: 429,
-    INTERNAL_ERROR: 500
+    INTERNAL_ERROR: 500,
   },
 
   MESSAGES: {
@@ -18,11 +18,11 @@ module.exports = {
     RATE_LIMIT: 'Too many requests, please try again later',
     CHANNEL_EXISTS: 'Channel with this name already exists',
     INVALID_EMAILS: 'Some emails could not be found in workspace',
-    SERVER_ERROR: 'Internal server error'
+    SERVER_ERROR: 'Internal server error',
   },
 
   CHANNEL_DEFAULTS: {
     MAX_NAME_LENGTH: 80,
-    MAX_DESCRIPTION_LENGTH: 250
-  }
+    MAX_DESCRIPTION_LENGTH: 250,
+  },
 };

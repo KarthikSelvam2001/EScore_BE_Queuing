@@ -33,7 +33,7 @@ class Channel {
       successfully_invited: this.invitedUsers.length,
       failed_invites: this.failedInvites.length,
       invited_users: this.invitedUsers,
-      failed_invites_details: this.failedInvites
+      failed_invites_details: this.failedInvites,
     };
   }
 }

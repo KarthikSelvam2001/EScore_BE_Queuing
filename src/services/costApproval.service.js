@@ -10,7 +10,7 @@ class CostApprovalService {
       logger.info('Sending cost approval request', {
         channelId,
         amount,
-        messageLength: message.length
+        messageLength: message.length,
       });
 
       const result = await slackClient.chat.postMessage({
@@ -22,31 +22,31 @@ class CostApprovalService {
             text: {
               type: 'plain_text',
               text: '💰 Cost Approval Request',
-              emoji: true
-            }
+              emoji: true,
+            },
           },
           {
             type: 'section',
             fields: [
               {
                 type: 'mrkdwn',
-                text: `*Amount:*\n${amount}`
+                text: `*Amount:*\n${amount}`,
               },
               {
                 type: 'mrkdwn',
-                text: `*Status:*\n⏳ Pending Approval`
-              }
-            ]
+                text: '*Status:*\n⏳ Pending Approval',
+              },
+            ],
           },
           {
             type: 'section',
             text: {
               type: 'mrkdwn',
-              text: `*Details:*\n${message}`
-            }
+              text: `*Details:*\n${message}`,
+            },
           },
           {
-            type: 'divider'
+            type: 'divider',
           },
           {
             type: 'actions',
@@ -57,51 +57,51 @@ class CostApprovalService {
                 text: {
                   type: 'plain_text',
                   text: '✅ Approve',
-                  emoji: true
+                  emoji: true,
                 },
                 style: 'primary',
                 value: JSON.stringify({
                   action: 'approve',
                   amount: amount,
                   message: message,
-                  timestamp: Date.now()
+                  timestamp: Date.now(),
                 }),
-                action_id: 'cost_approve_button'
+                action_id: 'cost_approve_button',
               },
               {
                 type: 'button',
                 text: {
                   type: 'plain_text',
                   text: '❌ Reject',
-                  emoji: true
+                  emoji: true,
                 },
                 style: 'danger',
                 value: JSON.stringify({
                   action: 'reject',
                   amount: amount,
                   message: message,
-                  timestamp: Date.now()
+                  timestamp: Date.now(),
                 }),
-                action_id: 'cost_reject_button'
-              }
-            ]
+                action_id: 'cost_reject_button',
+              },
+            ],
           },
           {
             type: 'context',
             elements: [
               {
                 type: 'mrkdwn',
-                text: `Requested at: ${new Date().toLocaleString()}`
-              }
-            ]
-          }
-        ]
+                text: `Requested at: ${new Date().toLocaleString()}`,
+              },
+            ],
+          },
+        ],
       });
 
       logger.info('Cost approval message sent successfully', {
         channelId,
         messageTs: result.ts,
-        amount
+        amount,
       });
 
       return {
@@ -109,13 +109,13 @@ class CostApprovalService {
         message_id: result.ts,
         channel_id: channelId,
         amount: amount,
-        status: 'pending'
+        status: 'pending',
       };
     } catch (error) {
       logger.error('Failed to send cost approval message', {
         channelId,
         amount,
-        error: error.message
+        error: error.message,
       });
       throw error;
     }
@@ -129,7 +129,7 @@ class CostApprovalService {
       logger.info('Processing cost approval', {
         userId,
         channelId,
-        amount
+        amount,
       });
 
       // Get user info
@@ -147,46 +147,46 @@ class CostApprovalService {
             text: {
               type: 'plain_text',
               text: '✅ Cost Approved',
-              emoji: true
-            }
+              emoji: true,
+            },
           },
           {
             type: 'section',
             fields: [
               {
                 type: 'mrkdwn',
-                text: `*Amount:*\n${amount}`
+                text: `*Amount:*\n${amount}`,
               },
               {
                 type: 'mrkdwn',
-                text: `*Status:*\n✅ Approved`
-              }
-            ]
+                text: '*Status:*\n✅ Approved',
+              },
+            ],
           },
           {
             type: 'section',
             text: {
               type: 'mrkdwn',
-              text: `*Details:*\n${message}`
-            }
+              text: `*Details:*\n${message}`,
+            },
           },
           {
-            type: 'divider'
+            type: 'divider',
           },
           {
             type: 'section',
             text: {
               type: 'mrkdwn',
-              text: `*Approved by:* ${approverName}\n*Approved at:* ${new Date().toLocaleString()}`
-            }
-          }
-        ]
+              text: `*Approved by:* ${approverName}\n*Approved at:* ${new Date().toLocaleString()}`,
+            },
+          },
+        ],
       });
 
       logger.info('Cost approval processed successfully', {
         userId,
         approverName,
-        amount
+        amount,
       });
 
       return {
@@ -194,13 +194,13 @@ class CostApprovalService {
         status: 'approved',
         approved_by: approverName,
         approved_at: new Date().toISOString(),
-        amount: amount
+        amount: amount,
       };
     } catch (error) {
       logger.error('Failed to process approval', {
         userId,
         channelId,
-        error: error.message
+        error: error.message,
       });
       throw error;
     }
@@ -214,7 +214,7 @@ class CostApprovalService {
       logger.info('Processing cost rejection', {
         userId,
         channelId,
-        amount
+        amount,
       });
 
       // Get user info
@@ -232,46 +232,46 @@ class CostApprovalService {
             text: {
               type: 'plain_text',
               text: '❌ Cost Rejected',
-              emoji: true
-            }
+              emoji: true,
+            },
           },
           {
             type: 'section',
             fields: [
               {
                 type: 'mrkdwn',
-                text: `*Amount:*\n${amount}`
+                text: `*Amount:*\n${amount}`,
               },
               {
                 type: 'mrkdwn',
-                text: `*Status:*\n❌ Rejected`
-              }
-            ]
+                text: '*Status:*\n❌ Rejected',
+              },
+            ],
           },
           {
             type: 'section',
             text: {
               type: 'mrkdwn',
-              text: `*Details:*\n${message}`
-            }
+              text: `*Details:*\n${message}`,
+            },
           },
           {
-            type: 'divider'
+            type: 'divider',
           },
           {
             type: 'section',
             text: {
               type: 'mrkdwn',
-              text: `*Rejected by:* ${rejectorName}\n*Rejected at:* ${new Date().toLocaleString()}`
-            }
-          }
-        ]
+              text: `*Rejected by:* ${rejectorName}\n*Rejected at:* ${new Date().toLocaleString()}`,
+            },
+          },
+        ],
       });
 
       logger.info('Cost rejection processed successfully', {
         userId,
         rejectorName,
-        amount
+        amount,
       });
 
       return {
@@ -279,13 +279,13 @@ class CostApprovalService {
         status: 'rejected',
         rejected_by: rejectorName,
         rejected_at: new Date().toISOString(),
-        amount: amount
+        amount: amount,
       };
     } catch (error) {
       logger.error('Failed to process rejection', {
         userId,
         channelId,
-        error: error.message
+        error: error.message,
       });
       throw error;
     }

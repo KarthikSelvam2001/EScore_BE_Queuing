@@ -19,11 +19,11 @@ class HealthService {
   async checkSlack() {
     try {
       const result = await slackClient.auth.test();
-      return { 
-        status: 'connected', 
+      return {
+        status: 'connected',
         message: 'Slack API is healthy',
         botId: result.user_id,
-        team: result.team
+        team: result.team,
       };
     } catch (error) {
       logger.error(`Slack health check failed: ${error.message}`);
@@ -32,10 +32,7 @@ class HealthService {
   }
 
   async getFullHealthStatus() {
-    const [dbHealth, slackHealth] = await Promise.all([
-      this.checkDatabase(),
-      this.checkSlack()
-    ]);
+    const [dbHealth, slackHealth] = await Promise.all([this.checkDatabase(), this.checkSlack()]);
 
     const isHealthy = dbHealth.status === 'connected' && slackHealth.status === 'connected';
 
@@ -44,8 +41,8 @@ class HealthService {
       timestamp: new Date().toISOString(),
       services: {
         database: dbHealth,
-        slack: slackHealth
-      }
+        slack: slackHealth,
+      },
     };
   }
 }

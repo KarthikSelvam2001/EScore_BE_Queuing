@@ -7,21 +7,21 @@ const { HTTP_STATUS, MESSAGES } = require('../utils/constants');
 const limiter = rateLimit({
   windowMs: config.RATE_LIMIT_WINDOW_MS,
   max: config.RATE_LIMIT_MAX_REQUESTS,
-  message: { 
-    success: false, 
-    error: MESSAGES.RATE_LIMIT 
+  message: {
+    success: false,
+    error: MESSAGES.RATE_LIMIT,
   },
-  statusCode: HTTP_STATUS.TOO_MANY_REQUESTS
+  statusCode: HTTP_STATUS.TOO_MANY_REQUESTS,
 });
 
 const corsOptions = {
   origin: process.env.ALLOWED_ORIGINS || '*',
   methods: ['GET', 'POST'],
-  allowedHeaders: ['Content-Type', 'X-API-Key']
+  allowedHeaders: ['Content-Type', 'X-API-Key'],
 };
 
 module.exports = {
-  helmet: helmet(),
+  helmet: helmet({ contentSecurityPolicy: false }),
   cors: cors(corsOptions),
-  limiter
+  limiter,
 };

@@ -13,19 +13,15 @@ class CostApprovalController {
 
       logger.info('Cost approval request received', {
         channelId: channel_id,
-        amount
+        amount,
       });
 
-      const result = await costApprovalService.sendCostApproval(
-        channel_id,
-        amount,
-        message
-      );
+      const result = await costApprovalService.sendCostApproval(channel_id, amount, message);
 
       res.status(HTTP_STATUS.OK).json(
         ApiResponse.success({
           message: 'Cost approval request sent successfully',
-          ...result
+          ...result,
         })
       );
     } catch (error) {
@@ -43,7 +39,7 @@ class CostApprovalController {
       logger.info('Approval action received', {
         userId: user_id,
         channelId: channel_id,
-        amount
+        amount,
       });
 
       const result = await costApprovalService.handleApproval(
@@ -61,7 +57,7 @@ class CostApprovalController {
       res.status(HTTP_STATUS.OK).json(
         ApiResponse.success({
           message: 'Cost approval processed successfully',
-          ...result
+          ...result,
         })
       );
     } catch (error) {
@@ -79,7 +75,7 @@ class CostApprovalController {
       logger.info('Rejection action received', {
         userId: user_id,
         channelId: channel_id,
-        amount
+        amount,
       });
 
       const result = await costApprovalService.handleRejection(
@@ -97,7 +93,7 @@ class CostApprovalController {
       res.status(HTTP_STATUS.OK).json(
         ApiResponse.success({
           message: 'Cost rejection processed successfully',
-          ...result
+          ...result,
         })
       );
     } catch (error) {

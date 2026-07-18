@@ -13,19 +13,19 @@ class SlackService {
         team: auth.team,
         user: auth.user,
         bot_id: auth.bot_id,
-        user_id: auth.user_id
+        user_id: auth.user_id,
       });
-      
+
       // Try to list conversations to test permissions
       const conversations = await slackClient.conversations.list({
         types: 'public_channel',
-        limit: 5
+        limit: 5,
       });
-      
+
       logger.info('Bot can list channels', {
-        channelCount: conversations.channels.length
+        channelCount: conversations.channels.length,
       });
-      
+
       return { success: true, auth, canListChannels: true };
     } catch (error) {
       logger.error('Bot permission test failed', { error: error.message });
@@ -43,14 +43,14 @@ class SlackService {
         found: true,
         userId: result.user.id,
         email: result.user.profile.email,
-        name: result.user.real_name
+        name: result.user.real_name,
       };
     } catch (error) {
       logger.warn(`User not found for email: ${email}`, { error: error.message });
       return {
         found: false,
         email,
-        error: error.message
+        error: error.message,
       };
     }
   }
@@ -59,17 +59,15 @@ class SlackService {
    * Get all users by their emails
    */
   async getUsersByEmails(emails) {
-    const results = await Promise.all(
-      emails.map(email => this.getUserByEmail(email))
-    );
+    const results = await Promise.all(emails.map((email) => this.getUserByEmail(email)));
 
-    const found = results.filter(r => r.found);
-    const notFound = results.filter(r => !r.found);
+    const found = results.filter((r) => r.found);
+    const notFound = results.filter((r) => !r.found);
 
     logger.info('User lookup results', {
       total: emails.length,
       found: found.length,
-      notFound: notFound.length
+      notFound: notFound.length,
     });
 
     return { found, notFound };
@@ -82,25 +80,25 @@ class SlackService {
     try {
       const result = await slackClient.conversations.create({
         name: channelName,
-        is_private: isPrivate
+        is_private: isPrivate,
       });
 
       logger.info('Channel created', {
         id: result.channel.id,
         name: result.channel.name,
-        isPrivate: result.channel.is_private
+        isPrivate: result.channel.is_private,
       });
 
       return {
         success: true,
         channelId: result.channel.id,
         channelName: result.channel.name,
-        isPrivate: result.channel.is_private
+        isPrivate: result.channel.is_private,
       };
     } catch (error) {
-      logger.error('Failed to create channel', { 
-        channelName, 
-        error: error.message 
+      logger.error('Failed to create channel', {
+        channelName,
+        error: error.message,
       });
       throw error;
     }
@@ -113,11 +111,11 @@ class SlackService {
     try {
       const result = await slackClient.conversations.list({
         types: 'public_channel,private_channel',
-        limit: 1000
+        limit: 1000,
       });
 
       const exists = result.channels.some(
-        channel => channel.name.toLowerCase() === channelName.toLowerCase()
+        (channel) => channel.name.toLowerCase() === channelName.toLowerCase()
       );
 
       return exists;
@@ -134,13 +132,13 @@ class SlackService {
     try {
       await slackClient.conversations.setTopic({
         channel: channelId,
-        topic
+        topic,
       });
       logger.info('Channel topic set', { channelId, topic });
     } catch (error) {
-      logger.error('Failed to set channel topic', { 
-        channelId, 
-        error: error.message 
+      logger.error('Failed to set channel topic', {
+        channelId,
+        error: error.message,
       });
     }
   }
@@ -152,16 +150,16 @@ class SlackService {
     try {
       await slackClient.conversations.invite({
         channel: channelId,
-        users: userId
+        users: userId,
       });
 
       logger.info('User invited to channel', { channelId, userId });
       return { success: true, userId };
     } catch (error) {
-      logger.error('Failed to invite user', { 
-        channelId, 
-        userId, 
-        error: error.message 
+      logger.error('Failed to invite user', {
+        channelId,
+        userId,
+        error: error.message,
       });
       return { success: false, userId, error: error.message };
     }
@@ -172,17 +170,17 @@ class SlackService {
    */
   async inviteUsersToChannel(channelId, userIds) {
     const results = await Promise.all(
-      userIds.map(userId => this.inviteUserToChannel(channelId, userId))
+      userIds.map((userId) => this.inviteUserToChannel(channelId, userId))
     );
 
-    const successful = results.filter(r => r.success);
-    const failed = results.filter(r => !r.success);
+    const successful = results.filter((r) => r.success);
+    const failed = results.filter((r) => !r.success);
 
     logger.info('Bulk invite results', {
       channelId,
       total: userIds.length,
       successful: successful.length,
-      failed: failed.length
+      failed: failed.length,
     });
 
     return { successful, failed };
@@ -201,37 +199,37 @@ class SlackService {
             type: 'header',
             text: {
               type: 'plain_text',
-              text: '🎉 Welcome to the new channel!'
-            }
+              text: '🎉 Welcome to the new channel!',
+            },
           },
           {
             type: 'section',
             text: {
               type: 'mrkdwn',
-              text: `This channel was automatically created and *${emails.length} member(s)* have been invited.`
-            }
+              text: `This channel was automatically created and *${emails.length} member(s)* have been invited.`,
+            },
           },
           {
-            type: 'divider'
+            type: 'divider',
           },
           {
             type: 'context',
             elements: [
               {
                 type: 'mrkdwn',
-                text: `Created at: ${new Date().toLocaleString()}`
-              }
-            ]
-          }
-        ]
+                text: `Created at: ${new Date().toLocaleString()}`,
+              },
+            ],
+          },
+        ],
       };
 
       await slackClient.chat.postMessage(message);
       logger.info('Welcome message posted', { channelId });
     } catch (error) {
-      logger.error('Failed to post welcome message', { 
-        channelId, 
-        error: error.message 
+      logger.error('Failed to post welcome message', {
+        channelId,
+        error: error.message,
       });
     }
   }

@@ -10,7 +10,7 @@ class ChannelService {
       briefId,
       channelName,
       emailCount: emails.length,
-      isPrivate
+      isPrivate,
     });
 
     // Check if channel already exists
@@ -26,12 +26,14 @@ class ChannelService {
     const { found, notFound } = await slackService.getUsersByEmails(emails);
 
     if (found.length === 0) {
-      throw new Error(`No valid users found for provided emails. Users must already be members of the Slack workspace. Not found: ${notFound.map(u => u.email).join(', ')}`);
+      throw new Error(
+        `No valid users found for provided emails. Users must already be members of the Slack workspace. Not found: ${notFound.map((u) => u.email).join(', ')}`
+      );
     }
 
     if (notFound.length > 0) {
       logger.warn('Some users not found in workspace', {
-        notFound: notFound.map(u => u.email)
+        notFound: notFound.map((u) => u.email),
       });
     }
 
@@ -45,22 +47,19 @@ class ChannelService {
     }
 
     // Step 4: Invite all found users to the channel
-    const userIds = found.map(user => user.userId);
-    const inviteResults = await slackService.inviteUsersToChannel(
-      channelResult.channelId,
-      userIds
-    );
+    const userIds = found.map((user) => user.userId);
+    const inviteResults = await slackService.inviteUsersToChannel(channelResult.channelId, userIds);
 
     // Track successful and failed invites
     inviteResults.successful.forEach((result) => {
-      const user = found.find(u => u.userId === result.userId);
+      const user = found.find((u) => u.userId === result.userId);
       if (user) {
         channel.addInvitedUser(user.email, user.userId);
       }
     });
 
     inviteResults.failed.forEach((result) => {
-      const user = found.find(u => u.userId === result.userId);
+      const user = found.find((u) => u.userId === result.userId);
       if (user) {
         channel.addFailedInvite(user.email, result.error);
       }
@@ -82,18 +81,18 @@ class ChannelService {
       isPrivate,
       description,
       emails,
-      invitedUsers: found.map(user => ({
+      invitedUsers: found.map((user) => ({
         email: user.email,
         userId: user.userId,
-        name: user.name
+        name: user.name,
       })),
       failedInvites: [
-        ...inviteResults.failed.map(result => {
-          const user = found.find(u => u.userId === result.userId);
+        ...inviteResults.failed.map((result) => {
+          const user = found.find((u) => u.userId === result.userId);
           return { email: user?.email || 'unknown', reason: result.error };
         }),
-        ...notFound.map(user => ({ email: user.email, reason: 'User not found in workspace' }))
-      ]
+        ...notFound.map((user) => ({ email: user.email, reason: 'User not found in workspace' })),
+      ],
     });
 
     await briefChannel.save();
@@ -102,7 +101,7 @@ class ChannelService {
     logger.info('Channel creation completed', {
       channelId: channel.slackChannelId,
       invitedCount: channel.invitedUsers.length,
-      failedCount: channel.failedInvites.length
+      failedCount: channel.failedInvites.length,
     });
 
     return { channel, dbRecord: briefChannel };

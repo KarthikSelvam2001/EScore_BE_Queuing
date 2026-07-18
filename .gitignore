@@ -6,3 +6,10 @@ logs/
 *.log
 .DS_Store
 coverage/
+npm-debug.log*
+pnpm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.nyc_output
+dist/
+build/

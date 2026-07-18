@@ -7,7 +7,7 @@ const fs = require('fs');
 const path = require('path');
 
 // Create logs directory if it doesn't exist
-const logsDir = path.join(__dirname, '../logs');
+const logsDir = path.join(__dirname, 'logs');
 if (!fs.existsSync(logsDir)) {
   fs.mkdirSync(logsDir, { recursive: true });
   logger.info('Logs directory created');
@@ -50,11 +50,10 @@ const startServer = async () => {
         process.exit(1);
       }
     });
-
   } catch (error) {
-    logger.error('Failed to start server', { 
+    logger.error('Failed to start server', {
       error: error.message,
-      stack: error.stack 
+      stack: error.stack,
     });
     process.exit(1);
   }
@@ -80,22 +79,23 @@ const gracefulShutdown = (signal) => {
 
 process.on('SIGTERM', () => gracefulShutdown('SIGTERM'));
 process.on('SIGINT', () => gracefulShutdown('SIGINT'));
+// SIGUSR2 is used by nodemon for graceful restarts in development
 process.on('SIGUSR2', () => gracefulShutdown('SIGUSR2'));
 
 // Handle uncaught exceptions
 process.on('uncaughtException', (error) => {
-  logger.error('Uncaught Exception', { 
+  logger.error('Uncaught Exception', {
     error: error.message,
-    stack: error.stack 
+    stack: error.stack,
   });
   process.exit(1);
 });
 
 // Handle unhandled promise rejections
 process.on('unhandledRejection', (reason, promise) => {
-  logger.error('Unhandled Rejection', { 
+  logger.error('Unhandled Rejection', {
     reason,
-    promise 
+    promise,
   });
   process.exit(1);
 });

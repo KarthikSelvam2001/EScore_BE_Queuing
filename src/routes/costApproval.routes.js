@@ -2,10 +2,10 @@ const express = require('express');
 const router = express.Router();
 const channelController = require('../controllers/channel.controller');
 const { authenticateApiKey } = require('../middleware/auth.middleware');
-const { 
+const {
   validateCreateChannel,
   validateGetChannel,
-  validateApprovalMessage 
+  validateApprovalMessage,
 } = require('../middleware/validation.middleware');
 
 // Create channel
