@@ -1,0 +1,314 @@
+{
+  "info": {
+    "name": "EScore Auth API",
+    "description": "Authentication module — Register, Login, Refresh Token, Forgot Password, OTP Verification, Reset Password, Logout, Validate Token",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:3000/api/v1" },
+    { "key": "accessToken", "value": "" },
+    { "key": "refreshToken", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "Register",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "url": { "raw": "{{baseUrl}}/auth/register", "host": ["{{baseUrl}}"], "path": ["auth", "register"] },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"John Doe\",\n  \"username\": \"johndoe\",\n  \"mobileNumber\": \"+919876543210\",\n  \"email\": \"john@example.com\",\n  \"password\": \"Password@123\",\n  \"confirmPassword\": \"Password@123\",\n  \"organizationId\": null,\n  \"roleId\": null\n}"
+        }
+      },
+      "response": [
+        {
+          "name": "201 - Success",
+          "status": "Created",
+          "code": 201,
+          "body": "{\n  \"success\": true,\n  \"timestamp\": \"2024-01-01T00:00:00.000Z\",\n  \"data\": {\n    \"message\": \"User registered successfully\",\n    \"user\": {\n      \"_id\": \"64f1a2b3c4d5e6f7a8b9c0d1\",\n      \"name\": \"John Doe\",\n      \"username\": \"johndoe\",\n      \"mobileNumber\": \"+919876543210\",\n      \"email\": \"john@example.com\",\n      \"organizationId\": null,\n      \"roleId\": null,\n      \"isActive\": true,\n      \"createdAt\": \"2024-01-01T00:00:00.000Z\",\n      \"updatedAt\": \"2024-01-01T00:00:00.000Z\"\n    }\n  }\n}"
+        },
+        {
+          "name": "400 - Validation Error",
+          "status": "Bad Request",
+          "code": 400,
+          "body": "{\n  \"success\": false,\n  \"timestamp\": \"2024-01-01T00:00:00.000Z\",\n  \"error\": {\n    \"fields\": [\n      { \"type\": \"field\", \"msg\": \"Password must be at least 8 characters\", \"path\": \"password\", \"location\": \"body\" }\n    ]\n  }\n}"
+        },
+        {
+          "name": "409 - Duplicate Username",
+          "status": "Conflict",
+          "code": 409,
+          "body": "{\n  \"success\": false,\n  \"timestamp\": \"2024-01-01T00:00:00.000Z\",\n  \"error\": \"Username already taken\"\n}"
+        }
+      ]
+    },
+    {
+      "name": "Login",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "const res = pm.response.json();",
+              "if (res.success) {",
+              "  pm.collectionVariables.set('accessToken', res.data.accessToken);",
+              "  pm.collectionVariables.set('refreshToken', res.data.refreshToken);",
+              "}"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "url": { "raw": "{{baseUrl}}/auth/login", "host": ["{{baseUrl}}"], "path": ["auth", "login"] },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"usernameOrMobile\": \"johndoe\",\n  \"password\": \"Password@123\"\n}"
+        }
+      },
+      "response": [
+        {
+          "name": "200 - Success",
+          "status": "OK",
+          "code": 200,
+          "body": "{\n  \"success\": true,\n  \"timestamp\": \"2024-01-01T00:00:00.000Z\",\n  \"data\": {\n    \"message\": \"Login successful\",\n    \"accessToken\": \"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...\",\n    \"refreshToken\": \"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...\",\n    \"user\": {\n      \"_id\": \"64f1a2b3c4d5e6f7a8b9c0d1\",\n      \"name\": \"John Doe\",\n      \"username\": \"johndoe\",\n      \"mobileNumber\": \"+919876543210\",\n      \"email\": \"john@example.com\",\n      \"isActive\": true\n    }\n  }\n}"
+        },
+        {
+          "name": "401 - Invalid Credentials",
+          "status": "Unauthorized",
+          "code": 401,
+          "body": "{\n  \"success\": false,\n  \"timestamp\": \"2024-01-01T00:00:00.000Z\",\n  \"error\": \"Invalid username/mobile or password\"\n}"
+        }
+      ]
+    },
+    {
+      "name": "Refresh Token",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "const res = pm.response.json();",
+              "if (res.success) {",
+              "  pm.collectionVariables.set('accessToken', res.data.accessToken);",
+              "  pm.collectionVariables.set('refreshToken', res.data.refreshToken);",
+              "}"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "url": { "raw": "{{baseUrl}}/auth/refresh-token", "host": ["{{baseUrl}}"], "path": ["auth", "refresh-token"] },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"refreshToken\": \"{{refreshToken}}\"\n}"
+        }
+      },
+      "response": [
+        {
+          "name": "200 - Success",
+          "status": "OK",
+          "code": 200,
+          "body": "{\n  \"success\": true,\n  \"timestamp\": \"2024-01-01T00:00:00.000Z\",\n  \"data\": {\n    \"message\": \"Access token refreshed\",\n    \"accessToken\": \"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...\",\n    \"refreshToken\": \"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...\"\n  }\n}"
+        },
+        {
+          "name": "401 - Invalid Refresh Token",
+          "status": "Unauthorized",
+          "code": 401,
+          "body": "{\n  \"success\": false,\n  \"timestamp\": \"2024-01-01T00:00:00.000Z\",\n  \"error\": \"Invalid or expired refresh token\"\n}"
+        }
+      ]
+    },
+    {
+      "name": "Forgot Password",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "url": { "raw": "{{baseUrl}}/auth/forgot-password", "host": ["{{baseUrl}}"], "path": ["auth", "forgot-password"] },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"mobileNumber\": \"+919876543210\"\n}"
+        }
+      },
+      "response": [
+        {
+          "name": "200 - OTP Sent",
+          "status": "OK",
+          "code": 200,
+          "body": "{\n  \"success\": true,\n  \"timestamp\": \"2024-01-01T00:00:00.000Z\",\n  \"data\": {\n    \"message\": \"OTP sent successfully\"\n  }\n}"
+        },
+        {
+          "name": "404 - User Not Found",
+          "status": "Not Found",
+          "code": 404,
+          "body": "{\n  \"success\": false,\n  \"timestamp\": \"2024-01-01T00:00:00.000Z\",\n  \"error\": \"User not found\"\n}"
+        }
+      ]
+    },
+    {
+      "name": "Verify OTP",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "url": { "raw": "{{baseUrl}}/auth/verify-otp", "host": ["{{baseUrl}}"], "path": ["auth", "verify-otp"] },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"mobileNumber\": \"+919876543210\",\n  \"otp\": \"123456\"\n}"
+        }
+      },
+      "response": [
+        {
+          "name": "200 - OTP Verified",
+          "status": "OK",
+          "code": 200,
+          "body": "{\n  \"success\": true,\n  \"timestamp\": \"2024-01-01T00:00:00.000Z\",\n  \"data\": {\n    \"message\": \"OTP verified successfully\"\n  }\n}"
+        },
+        {
+          "name": "400 - Invalid OTP",
+          "status": "Bad Request",
+          "code": 400,
+          "body": "{\n  \"success\": false,\n  \"timestamp\": \"2024-01-01T00:00:00.000Z\",\n  \"error\": \"Invalid or expired OTP\"\n}"
+        },
+        {
+          "name": "400 - OTP Expired",
+          "status": "Bad Request",
+          "code": 400,
+          "body": "{\n  \"success\": false,\n  \"timestamp\": \"2024-01-01T00:00:00.000Z\",\n  \"error\": \"OTP has expired\"\n}"
+        }
+      ]
+    },
+    {
+      "name": "Reset Password",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "url": { "raw": "{{baseUrl}}/auth/reset-password", "host": ["{{baseUrl}}"], "path": ["auth", "reset-password"] },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"mobileNumber\": \"+919876543210\",\n  \"newPassword\": \"NewPassword@456\",\n  \"confirmPassword\": \"NewPassword@456\"\n}"
+        }
+      },
+      "response": [
+        {
+          "name": "200 - Password Reset",
+          "status": "OK",
+          "code": 200,
+          "body": "{\n  \"success\": true,\n  \"timestamp\": \"2024-01-01T00:00:00.000Z\",\n  \"data\": {\n    \"message\": \"Password reset successfully\"\n  }\n}"
+        },
+        {
+          "name": "400 - Same Password",
+          "status": "Bad Request",
+          "code": 400,
+          "body": "{\n  \"success\": false,\n  \"timestamp\": \"2024-01-01T00:00:00.000Z\",\n  \"error\": \"New password must be different from old password\"\n}"
+        },
+        {
+          "name": "404 - User Not Found",
+          "status": "Not Found",
+          "code": 404,
+          "body": "{\n  \"success\": false,\n  \"timestamp\": \"2024-01-01T00:00:00.000Z\",\n  \"error\": \"User not found\"\n}"
+        }
+      ]
+    },
+    {
+      "name": "Change Password",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Authorization", "value": "Bearer {{accessToken}}" }
+        ],
+        "url": { "raw": "{{baseUrl}}/auth/change-password", "host": ["{{baseUrl}}"], "path": ["auth", "change-password"] },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"mobileNumber\": \"+919876543210\",\n  \"oldPassword\": \"Password@123\",\n  \"newPassword\": \"NewPassword@456\",\n  \"confirmPassword\": \"NewPassword@456\"\n}"
+        }
+      },
+      "response": [
+        {
+          "name": "200 - Password Changed",
+          "status": "OK",
+          "code": 200,
+          "body": "{\n  \"success\": true,\n  \"timestamp\": \"2024-01-01T00:00:00.000Z\",\n  \"data\": {\n    \"message\": \"Password changed successfully\"\n  }\n}"
+        },
+        {
+          "name": "400 - Old Password Incorrect",
+          "status": "Bad Request",
+          "code": 400,
+          "body": "{\n  \"success\": false,\n  \"timestamp\": \"2024-01-01T00:00:00.000Z\",\n  \"error\": \"Old password is incorrect\"\n}"
+        },
+        {
+          "name": "400 - Same Password",
+          "status": "Bad Request",
+          "code": 400,
+          "body": "{\n  \"success\": false,\n  \"timestamp\": \"2024-01-01T00:00:00.000Z\",\n  \"error\": \"New password must be different from old password\"\n}"
+        },
+        {
+          "name": "401 - Unauthorized",
+          "status": "Unauthorized",
+          "code": 401,
+          "body": "{\n  \"success\": false,\n  \"timestamp\": \"2024-01-01T00:00:00.000Z\",\n  \"error\": \"Access token is required\"\n}"
+        },
+        {
+          "name": "404 - User Not Found",
+          "status": "Not Found",
+          "code": 404,
+          "body": "{\n  \"success\": false,\n  \"timestamp\": \"2024-01-01T00:00:00.000Z\",\n  \"error\": \"User not found\"\n}"
+        }
+      ]
+    },
+    {
+      "name": "Logout",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Authorization", "value": "Bearer {{accessToken}}" }
+        ],
+        "url": { "raw": "{{baseUrl}}/auth/logout", "host": ["{{baseUrl}}"], "path": ["auth", "logout"] },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"refreshToken\": \"{{refreshToken}}\"\n}"
+        }
+      },
+      "response": [
+        {
+          "name": "200 - Logged Out",
+          "status": "OK",
+          "code": 200,
+          "body": "{\n  \"success\": true,\n  \"timestamp\": \"2024-01-01T00:00:00.000Z\",\n  \"data\": {\n    \"message\": \"Logged out successfully\"\n  }\n}"
+        },
+        {
+          "name": "401 - Unauthorized",
+          "status": "Unauthorized",
+          "code": 401,
+          "body": "{\n  \"success\": false,\n  \"timestamp\": \"2024-01-01T00:00:00.000Z\",\n  \"error\": \"Access token is required\"\n}"
+        }
+      ]
+    },
+    {
+      "name": "Validate Token",
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+        "url": { "raw": "{{baseUrl}}/auth/validate-token", "host": ["{{baseUrl}}"], "path": ["auth", "validate-token"] }
+      },
+      "response": [
+        {
+          "name": "200 - Token Valid",
+          "status": "OK",
+          "code": 200,
+          "body": "{\n  \"success\": true,\n  \"timestamp\": \"2024-01-01T00:00:00.000Z\",\n  \"data\": {\n    \"message\": \"Token is valid\",\n    \"valid\": true,\n    \"user\": {\n      \"_id\": \"64f1a2b3c4d5e6f7a8b9c0d1\",\n      \"name\": \"John Doe\",\n      \"username\": \"johndoe\",\n      \"mobileNumber\": \"+919876543210\",\n      \"email\": \"john@example.com\",\n      \"isActive\": true\n    }\n  }\n}"
+        },
+        {
+          "name": "401 - Invalid Token",
+          "status": "Unauthorized",
+          "code": 401,
+          "body": "{\n  \"success\": false,\n  \"timestamp\": \"2024-01-01T00:00:00.000Z\",\n  \"error\": \"Invalid or expired token\"\n}"
+        }
+      ]
+    }
+  ]
+}

@@ -21,6 +21,11 @@ const options = {
           in: 'header',
           name: 'X-API-Key',
         },
+        BearerAuth: {
+          type: 'http',
+          scheme: 'bearer',
+          bearerFormat: 'JWT',
+        },
       },
     },
     security: [{ ApiKeyAuth: [] }],
