@@ -14,7 +14,7 @@ const verifySlackConnection = async () => {
     });
     return true;
   } catch (error) {
-    logger.warn('Slack connection skipped (temp)', { error: error.message });
+    logger.warn('Slack connection skipped', { error: error.message });
     return false;
   }
 };
