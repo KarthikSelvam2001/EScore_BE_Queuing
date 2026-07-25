@@ -21,9 +21,11 @@ const startServer = async () => {
     logger.info('Connecting to MongoDB...');
     await connectDB();
 
-    // Verify Slack connection before starting server
+    // Verify Slack connection (non-blocking)
     logger.info('Verifying Slack connection...');
-    await verifySlackConnection();
+    verifySlackConnection().catch((err) =>
+      logger.warn('Slack connection skipped', { error: err.message })
+    );
 
     // Start Express server
     server = app.listen(config.PORT, () => {
