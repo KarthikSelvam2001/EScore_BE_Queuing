@@ -186,7 +186,7 @@ router.post('/auth/login', ...loginValidator, authController.login.bind(authCont
  *             $ref: '#/components/schemas/RefreshTokenRequest'
  *     responses:
  *       200:
- *         description: New access token and refresh token returned
+ *         description: New access token, refresh token and user returned
  *       401:
  *         description: Invalid or expired refresh token
  */
@@ -240,7 +240,7 @@ router.post('/auth/verify-otp', ...verifyOtpValidator, authController.verifyOtp.
  * @swagger
  * /auth/reset-password:
  *   post:
- *     summary: Reset password using old password
+ *     summary: Reset password after OTP verification (no old password required)
  *     tags: [Auth]
  *     requestBody:
  *       required: true
@@ -252,7 +252,7 @@ router.post('/auth/verify-otp', ...verifyOtpValidator, authController.verifyOtp.
  *       200:
  *         description: Password reset successfully
  *       400:
- *         description: Validation error or same password
+ *         description: Validation error (returns plain string message) or same password
  *       404:
  *         description: User not found
  */

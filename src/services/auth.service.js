@@ -83,7 +83,7 @@ class AuthService {
     await userRepository.removeRefreshToken(user._id, token);
     await userRepository.addRefreshToken(user._id, newRefreshToken);
 
-    return { accessToken: newAccessToken, refreshToken: newRefreshToken };
+    return { accessToken: newAccessToken, refreshToken: newRefreshToken, user: user.toSafeObject() };
   }
 
   // ─── Forgot Password ─────────────────────────────────────────────────────────
@@ -169,7 +169,7 @@ class AuthService {
     } else {
       await userRepository.clearAllRefreshTokens(userId);
     }
-    return { message: MESSAGES.LOGOUT_SUCCESS };
+    return { message: MESSAGES.LOGOUT_SUCCESS, accessToken: null, refreshToken: null };
   }
 
   // ─── Validate Access Token ───────────────────────────────────────────────────

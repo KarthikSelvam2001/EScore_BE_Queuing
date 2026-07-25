@@ -53,7 +53,7 @@ module.exports = {
   },
 
   AUTH: {
-    ACCESS_TOKEN_EXPIRY: '15m',
+    ACCESS_TOKEN_EXPIRY: '1h',
     REFRESH_TOKEN_EXPIRY: '1d',
     BCRYPT_ROUNDS: 12,
     OTP_EXPIRY_MINUTES: 5,

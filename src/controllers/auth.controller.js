@@ -15,6 +15,17 @@ class AuthController {
     return true;
   }
 
+  _validateSimple(req, res) {
+    const errors = validationResult(req);
+    if (!errors.isEmpty()) {
+      res
+        .status(HTTP_STATUS.BAD_REQUEST)
+        .json(ApiResponse.error(errors.array()[0].msg));
+      return false;
+    }
+    return true;
+  }
+
   async register(req, res, next) {
     try {
       if (!this._validate(req, res)) return;
@@ -72,7 +83,7 @@ class AuthController {
 
   async resetPassword(req, res, next) {
     try {
-      if (!this._validate(req, res)) return;
+      if (!this._validateSimple(req, res)) return;
       const { mobileNumber, newPassword } = req.body;
       const result = await authService.resetPassword(mobileNumber, newPassword);
       res.status(HTTP_STATUS.OK).json(ApiResponse.success(result));

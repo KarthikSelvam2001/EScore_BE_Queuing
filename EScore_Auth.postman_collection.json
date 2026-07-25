@@ -112,7 +112,7 @@
           "name": "200 - Success",
           "status": "OK",
           "code": 200,
-          "body": "{\n  \"success\": true,\n  \"timestamp\": \"2024-01-01T00:00:00.000Z\",\n  \"data\": {\n    \"message\": \"Access token refreshed\",\n    \"accessToken\": \"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...\",\n    \"refreshToken\": \"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...\"\n  }\n}"
+          "body": "{\n  \"success\": true,\n  \"timestamp\": \"2024-01-01T00:00:00.000Z\",\n  \"data\": {\n    \"message\": \"Access token refreshed\",\n    \"accessToken\": \"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...\",\n    \"refreshToken\": \"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...\",\n    \"user\": {\n      \"_id\": \"64f1a2b3c4d5e6f7a8b9c0d1\",\n      \"name\": \"John Doe\",\n      \"username\": \"johndoe\",\n      \"mobileNumber\": \"+919876543210\",\n      \"email\": \"john@example.com\",\n      \"isActive\": true\n    }\n  }\n}"
         },
         {
           "name": "401 - Invalid Refresh Token",
@@ -182,6 +182,7 @@
     },
     {
       "name": "Reset Password",
+      "description": "Reset password after OTP verification. Validation errors return a plain string (not fields array).",
       "request": {
         "method": "POST",
         "header": [{ "key": "Content-Type", "value": "application/json" }],
@@ -197,6 +198,12 @@
           "status": "OK",
           "code": 200,
           "body": "{\n  \"success\": true,\n  \"timestamp\": \"2024-01-01T00:00:00.000Z\",\n  \"data\": {\n    \"message\": \"Password reset successfully\"\n  }\n}"
+        },
+        {
+          "name": "400 - Validation Error",
+          "status": "Bad Request",
+          "code": 400,
+          "body": "{\n  \"success\": false,\n  \"timestamp\": \"2024-01-01T00:00:00.000Z\",\n  \"error\": \"Mobile number must be in E.164 format\"\n}"
         },
         {
           "name": "400 - Same Password",
@@ -278,7 +285,7 @@
           "name": "200 - Logged Out",
           "status": "OK",
           "code": 200,
-          "body": "{\n  \"success\": true,\n  \"timestamp\": \"2024-01-01T00:00:00.000Z\",\n  \"data\": {\n    \"message\": \"Logged out successfully\"\n  }\n}"
+          "body": "{\n  \"success\": true,\n  \"timestamp\": \"2024-01-01T00:00:00.000Z\",\n  \"data\": {\n    \"message\": \"Logged out successfully\",\n    \"accessToken\": null,\n    \"refreshToken\": null\n  }\n}"
         },
         {
           "name": "401 - Unauthorized",
