@@ -12,11 +12,6 @@ const errorHandler = (err, req, res, _next) => {
     body: req.body,
   });
 
-  // Handle specific Slack errors
-  if (err.data?.error === 'name_taken') {
-    return res.status(HTTP_STATUS.CONFLICT).json(ApiResponse.error(MESSAGES.CHANNEL_EXISTS));
-  }
-
   const statusCode = err.statusCode || HTTP_STATUS.INTERNAL_ERROR;
   const message = config.NODE_ENV === 'production' ? MESSAGES.SERVER_ERROR : err.message;
 

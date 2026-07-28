@@ -6,7 +6,7 @@ const options = {
     info: {
       title: 'EScore API',
       version: '1.0.0',
-      description: 'API to create Slack channels and invite users by email',
+      description: 'EScore REST API — Auth, Permissions, Roles, Organizations, Channels',
     },
     servers: [
       {

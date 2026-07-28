@@ -1,5 +1,8 @@
 require('dotenv').config();
 const mongoose = require('mongoose');
+const logger = require('../utils/logger');
+
+const isStandalone = require.main === module;
 const Permission = require('../models/permission.model');
 const Role = require('../models/role.model');
 const User = require('../models/user.model');
@@ -77,9 +80,7 @@ const SAMPLE_USERS = [
 const audit = (userId, action, module, newData, oldData = null) =>
   AuditLog.create({ userId, action, module, oldData, newData, ipAddress: SEEDER_IP });
 
-const seed = async () => {
-  await mongoose.connect(process.env.MONGODB_URI);
-  console.log('Connected to MongoDB');
+const runSeed = async () => {
 
   // ── 1. Permissions ──────────────────────────────────────────────────────────
   console.log('\nSeeding permissions...');
@@ -184,11 +185,18 @@ const seed = async () => {
   });
   console.log('  Role permission audit logs created');
 
-  await mongoose.disconnect();
-  console.log('\nSeeding complete ✓');
+  logger.info('Seeding complete ✓');
 };
 
-seed().catch((err) => {
-  console.error('Seeder failed:', err.message);
-  process.exit(1);
-});
+// Standalone mode: npm run seed
+if (isStandalone) {
+  mongoose.connect(process.env.MONGODB_URI)
+    .then(() => runSeed())
+    .then(() => mongoose.disconnect())
+    .catch((err) => {
+      console.error('Seeder failed:', err.message);
+      process.exit(1);
+    });
+}
+
+module.exports = runSeed;
