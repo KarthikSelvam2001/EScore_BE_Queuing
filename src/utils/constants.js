@@ -12,13 +12,7 @@ module.exports = {
   },
 
   MESSAGES: {
-    // Channel
-    SUCCESS: 'Channel created successfully',
-    UNAUTHORIZED: 'API key is required',
-    FORBIDDEN: 'Invalid API key',
-    RATE_LIMIT: 'Too many requests, please try again later',
-    CHANNEL_EXISTS: 'Channel with this name already exists',
-    INVALID_EMAILS: 'Some emails could not be found in workspace',
+    // General
     SERVER_ERROR: 'Internal server error',
 
     // Auth
@@ -30,6 +24,32 @@ module.exports = {
     OTP_VERIFIED: 'OTP verified successfully',
     PASSWORD_RESET_SUCCESS: 'Password reset successfully',
     TOKEN_VALID: 'Token is valid',
+
+    // Permissions
+    PERMISSION_NOT_FOUND: 'Permission not found',
+    PERMISSION_EXISTS: 'Permission already exists',
+    PERMISSION_DELETED: 'Permission deleted successfully',
+    PERMISSIONS_SEEDED: 'Default permissions seeded successfully',
+
+    // Roles
+    ROLE_NOT_FOUND: 'Role not found',
+    ROLE_CODE_EXISTS: 'Role code already exists',
+    ROLE_DELETED: 'Role deleted successfully',
+    ROLE_SYSTEM_MODIFY: 'System roles cannot be modified',
+    ROLE_SYSTEM_DELETE: 'System roles cannot be deleted',
+    PERMISSIONS_ASSIGNED: 'Permissions assigned successfully',
+
+    // Organizations
+    ORG_NOT_FOUND: 'Organization not found',
+    ORG_CODE_EXISTS: 'Organization code already exists',
+    ORG_EMAIL_EXISTS: 'Organization email already registered',
+    ORG_DELETED: 'Organization deleted successfully',
+    ORG_STATUS_UPDATED: 'Organization status updated successfully',
+
+    // RBAC
+    ACCESS_DENIED: 'Access denied',
+    NO_ROLE_ASSIGNED: 'Access denied: no role assigned',
+    ROLE_INACTIVE: 'Access denied: role not found or inactive',
 
     // Auth Errors
     INVALID_CREDENTIALS: 'Invalid username/mobile or password',
@@ -47,9 +67,37 @@ module.exports = {
     TOKEN_REQUIRED: 'Access token is required',
   },
 
-  CHANNEL_DEFAULTS: {
-    MAX_NAME_LENGTH: 80,
-    MAX_DESCRIPTION_LENGTH: 250,
+  ROLES: {
+    SUPER_ADMIN: 'SUPER_ADMIN',
+    ORG_ADMIN: 'ORG_ADMIN',
+    ADMIN: 'ADMIN',
+    SHOP_OWNER: 'SHOP_OWNER',
+    USER: 'USER',
+  },
+
+  PERMISSIONS: {
+    DEFAULTS: [
+      // Organization
+      { module: 'organization', action: 'create', description: 'Create organization' },
+      { module: 'organization', action: 'read',   description: 'Read organization' },
+      { module: 'organization', action: 'update', description: 'Update organization' },
+      { module: 'organization', action: 'delete', description: 'Delete organization' },
+      // Users
+      { module: 'user', action: 'create', description: 'Create user' },
+      { module: 'user', action: 'read',   description: 'Read user' },
+      { module: 'user', action: 'update', description: 'Update user' },
+      { module: 'user', action: 'delete', description: 'Delete user' },
+      // Roles
+      { module: 'role', action: 'create', description: 'Create role' },
+      { module: 'role', action: 'read',   description: 'Read role' },
+      { module: 'role', action: 'update', description: 'Update role' },
+      { module: 'role', action: 'delete', description: 'Delete role' },
+      // Permissions
+      { module: 'permission', action: 'create', description: 'Create permission' },
+      { module: 'permission', action: 'read',   description: 'Read permission' },
+      { module: 'permission', action: 'update', description: 'Update permission' },
+      { module: 'permission', action: 'delete', description: 'Delete permission' },
+    ],
   },
 
   AUTH: {

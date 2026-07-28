@@ -1,0 +1,41 @@
+const mongoose = require('mongoose');
+
+const permissionSchema = new mongoose.Schema(
+  {
+    module: {
+      type: String,
+      required: true,
+      trim: true,
+      lowercase: true,
+    },
+    action: {
+      type: String,
+      required: true,
+      trim: true,
+      lowercase: true,
+    },
+    permissionCode: {
+      type: String,
+      unique: true,
+      trim: true,
+      lowercase: true,
+    },
+    description: {
+      type: String,
+      trim: true,
+      default: null,
+    },
+  },
+  {
+    timestamps: true,
+  }
+);
+
+// Auto-generate permissionCode from module.action before saving
+permissionSchema.pre('save', function () {
+  if (!this.permissionCode) {
+    this.permissionCode = `${this.module}.${this.action}`;
+  }
+});
+
+module.exports = mongoose.model('Permission', permissionSchema);
