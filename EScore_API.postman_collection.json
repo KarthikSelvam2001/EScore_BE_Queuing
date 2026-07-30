@@ -10,7 +10,8 @@
     { "key": "refreshToken",   "value": "" },
     { "key": "permissionId",   "value": "" },
     { "key": "roleId",         "value": "" },
-    { "key": "organizationId", "value": "" }
+    { "key": "organizationId", "value": "" },
+    { "key": "lendId",         "value": "" }
   ],
   "item": [
 
@@ -677,6 +678,193 @@
             "method": "DELETE",
             "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
             "url": { "raw": "{{baseUrl}}/organizations/{{organizationId}}", "host": ["{{baseUrl}}"], "path": ["organizations", "{{organizationId}}"] }
+          }
+        }
+      ]
+    }
+
+,
+
+    {
+      "name": "Credit Score",
+      "item": [
+        {
+          "name": "Request OTP",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": { "raw": "{{baseUrl}}/credit-score/request-otp", "host": ["{{baseUrl}}"], "path": ["credit-score", "request-otp"] },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"mobileNumber\": \"+919876543210\"\n}"
+            }
+          }
+        },
+
+        {
+          "name": "Verify OTP — New Customer (score 100)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": { "raw": "{{baseUrl}}/credit-score/verify-otp", "host": ["{{baseUrl}}"], "path": ["credit-score", "verify-otp"] },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"mobileNumber\": \"+919876543210\",\n  \"otp\": \"1234\"\n}"
+            }
+          }
+        },
+
+        {
+          "name": "Verify OTP — Wrong OTP (400)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": { "raw": "{{baseUrl}}/credit-score/verify-otp", "host": ["{{baseUrl}}"], "path": ["credit-score", "verify-otp"] },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"mobileNumber\": \"+919876543210\",\n  \"otp\": \"0000\"\n}"
+            }
+          }
+        },
+
+        {
+          "name": "Verify OTP — No Request First (404)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": { "raw": "{{baseUrl}}/credit-score/verify-otp", "host": ["{{baseUrl}}"], "path": ["credit-score", "verify-otp"] },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"mobileNumber\": \"+919999999999\",\n  \"otp\": \"1234\"\n}"
+            }
+          }
+        }
+      ]
+    },
+
+    {
+      "name": "Lends",
+      "item": [
+        {
+          "name": "Create Lend",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const res = pm.response.json();",
+                  "if (res.success) {",
+                  "  pm.collectionVariables.set('lendId', res.data.lend._id);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{accessToken}}" }
+            ],
+            "url": { "raw": "{{baseUrl}}/lends", "host": ["{{baseUrl}}"], "path": ["lends"] },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Murugan Paints\",\n  \"aadhaarNumber\": \"123456789012\",\n  \"phoneNumber\": \"+919876543210\",\n  \"endDate\": \"2025-12-31\",\n  \"totalAmount\": 50000,\n  \"lendAmount\": 20000,\n  \"remarks\": \"Regular dealer, trusted\",\n  \"gstInvoiceNumber\": \"GST2025001\",\n  \"gstBillFile\": \"https://example.com/bills/gst2025001.pdf\",\n  \"confirmed\": true\n}"
+            }
+          }
+        },
+
+        {
+          "name": "Create Lend — confirmed false (400)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{accessToken}}" }
+            ],
+            "url": { "raw": "{{baseUrl}}/lends", "host": ["{{baseUrl}}"], "path": ["lends"] },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Murugan Paints\",\n  \"aadhaarNumber\": \"123456789012\",\n  \"phoneNumber\": \"+919876543210\",\n  \"endDate\": \"2025-12-31\",\n  \"totalAmount\": 50000,\n  \"lendAmount\": 20000,\n  \"remarks\": \"Regular dealer\",\n  \"confirmed\": false\n}"
+            }
+          }
+        },
+
+        {
+          "name": "Create Lend — Invalid Aadhaar 11-digit (400)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{accessToken}}" }
+            ],
+            "url": { "raw": "{{baseUrl}}/lends", "host": ["{{baseUrl}}"], "path": ["lends"] },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Murugan Paints\",\n  \"aadhaarNumber\": \"12345678901\",\n  \"phoneNumber\": \"+919876543210\",\n  \"endDate\": \"2025-12-31\",\n  \"totalAmount\": 50000,\n  \"lendAmount\": 20000,\n  \"remarks\": \"Test\",\n  \"confirmed\": true\n}"
+            }
+          }
+        },
+
+        {
+          "name": "Create Lend — No Token (401)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": { "raw": "{{baseUrl}}/lends", "host": ["{{baseUrl}}"], "path": ["lends"] },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Murugan Paints\",\n  \"aadhaarNumber\": \"123456789012\",\n  \"phoneNumber\": \"+919876543210\",\n  \"endDate\": \"2025-12-31\",\n  \"totalAmount\": 50000,\n  \"lendAmount\": 20000,\n  \"remarks\": \"Test\",\n  \"confirmed\": true\n}"
+            }
+          }
+        },
+
+        {
+          "name": "Get All Lends",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+            "url": { "raw": "{{baseUrl}}/lends", "host": ["{{baseUrl}}"], "path": ["lends"] }
+          }
+        },
+
+        {
+          "name": "Get Lend By ID",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+            "url": { "raw": "{{baseUrl}}/lends/{{lendId}}", "host": ["{{baseUrl}}"], "path": ["lends", "{{lendId}}"] }
+          }
+        },
+
+        {
+          "name": "Get Lend By ID — Invalid Mongo ID (400)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+            "url": { "raw": "{{baseUrl}}/lends/not-a-valid-id", "host": ["{{baseUrl}}"], "path": ["lends", "not-a-valid-id"] }
+          }
+        },
+
+        {
+          "name": "Get Lend By ID — Not Found (404)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+            "url": { "raw": "{{baseUrl}}/lends/000000000000000000000000", "host": ["{{baseUrl}}"], "path": ["lends", "000000000000000000000000"] }
+          }
+        },
+
+        {
+          "name": "Verify OTP After Lend (score reflects history)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": { "raw": "{{baseUrl}}/credit-score/verify-otp", "host": ["{{baseUrl}}"], "path": ["credit-score", "verify-otp"] },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"mobileNumber\": \"+919876543210\",\n  \"otp\": \"1234\"\n}"
+            }
           }
         }
       ]

@@ -1,6 +1,6 @@
 # OneScore — EScore API
 
-A production-ready RESTful API built with **Node.js**, **Express**, and **MongoDB** featuring JWT authentication, role-based access control (RBAC), organization management, and full audit logging.
+A production-ready RESTful API built with **Node.js**, **Express**, and **MongoDB** featuring JWT authentication, role-based access control (RBAC), organization management, lend tracking, credit scoring, and full audit logging.
 
 ---
 
@@ -15,6 +15,8 @@ A production-ready RESTful API built with **Node.js**, **Express**, and **MongoD
 - [Authentication](#authentication)
 - [RBAC — Role & Permission System](#rbac--role--permission-system)
 - [Default Roles & Permissions](#default-roles--permissions)
+- [Seeded Sample Data](#seeded-sample-data)
+- [Credit Score System](#credit-score-system)
 - [Audit Logging](#audit-logging)
 - [Error Handling](#error-handling)
 - [Logging](#logging)
@@ -26,18 +28,18 @@ A production-ready RESTful API built with **Node.js**, **Express**, and **MongoD
 
 ## Tech Stack
 
-| Layer          | Technology                          |
-| -------------- | ----------------------------------- |
-| Runtime        | Node.js v18+                        |
-| Framework      | Express.js v4                       |
-| Database       | MongoDB (Mongoose v9)               |
-| Authentication | JWT (Access + Refresh Token)        |
-| Validation     | express-validator                   |
-| Documentation  | Swagger UI (swagger-jsdoc)          |
-| Logging        | Winston + Daily Rotate File         |
-| Testing        | Jest + Supertest                    |
+| Layer          | Technology                                               |
+| -------------- | -------------------------------------------------------- |
+| Runtime        | Node.js v18+                                             |
+| Framework      | Express.js v4                                            |
+| Database       | MongoDB (Mongoose v9)                                    |
+| Authentication | JWT (Access + Refresh Token)                             |
+| Validation     | express-validator                                        |
+| Documentation  | Swagger UI (swagger-jsdoc)                               |
+| Logging        | Winston + Daily Rotate File                              |
+| Testing        | Jest + Supertest                                         |
 | Security       | Helmet, CORS, express-mongo-sanitize, express-rate-limit |
-| Code Quality   | ESLint, Prettier                    |
+| Code Quality   | ESLint, Prettier                                         |
 
 ---
 
@@ -86,7 +88,7 @@ npm install
 copy .env.example .env
 # Edit .env with your values
 
-# 4. Seed default roles, permissions, and Super Admin user
+# 4. Seed default roles, permissions, and all sample data
 npm run seed
 
 # 5. Start the development server
@@ -99,32 +101,32 @@ npm run dev
 
 Copy `.env.example` to `.env` and fill in the values.
 
-| Variable                  | Required | Default       | Description                          |
-| ------------------------- | -------- | ------------- | ------------------------------------ |
+| Variable                  | Required | Default       | Description                               |
+| ------------------------- | -------- | ------------- | ----------------------------------------- |
 | `NODE_ENV`                | No       | `development` | Environment (`development`, `production`) |
-| `PORT`                    | No       | `3000`        | Server port                          |
-| `API_VERSION`             | No       | `v1`          | API version prefix                   |
-| `MONGODB_URI`             | Yes      | —             | MongoDB connection string            |
-| `JWT_SECRET`              | Yes      | —             | Secret for signing access tokens     |
-| `JWT_REFRESH_SECRET`      | Yes      | —             | Secret for signing refresh tokens    |
-| `RATE_LIMIT_WINDOW_MS`    | No       | `900000`      | Rate limit window in ms (15 min)     |
-| `RATE_LIMIT_MAX_REQUESTS` | No       | `100`         | Max requests per window              |
-| `ALLOWED_ORIGINS`         | No       | `*`           | Comma-separated allowed CORS origins |
-| `LOG_LEVEL`               | No       | `info`        | Winston log level                    |
+| `PORT`                    | No       | `3000`        | Server port                               |
+| `API_VERSION`             | No       | `v1`          | API version prefix                        |
+| `MONGODB_URI`             | Yes      | —             | MongoDB connection string                 |
+| `JWT_SECRET`              | Yes      | —             | Secret for signing access tokens          |
+| `JWT_REFRESH_SECRET`      | Yes      | —             | Secret for signing refresh tokens         |
+| `RATE_LIMIT_WINDOW_MS`    | No       | `900000`      | Rate limit window in ms (15 min)          |
+| `RATE_LIMIT_MAX_REQUESTS` | No       | `100`         | Max requests per window                   |
+| `ALLOWED_ORIGINS`         | No       | `*`           | Comma-separated allowed CORS origins      |
+| `LOG_LEVEL`               | No       | `info`        | Winston log level                         |
 
 ---
 
 ## Scripts
 
-| Command            | Description                              |
-| ------------------ | ---------------------------------------- |
-| `npm run dev`      | Start with nodemon (development)         |
-| `npm start`        | Start server (production)                |
-| `npm run seed`     | Seed default roles, permissions & Super Admin |
-| `npm test`         | Run all tests with coverage              |
-| `npm run lint`     | Run ESLint                               |
-| `npm run lint:fix` | Auto-fix lint errors                     |
-| `npm run format`   | Format code with Prettier                |
+| Command            | Description                                    |
+| ------------------ | ---------------------------------------------- |
+| `npm run dev`      | Start with nodemon (development)               |
+| `npm start`        | Start server (production)                      |
+| `npm run seed`     | Seed roles, permissions, orgs, and sample users |
+| `npm test`         | Run all tests with coverage                    |
+| `npm run lint`     | Run ESLint                                     |
+| `npm run lint:fix` | Auto-fix lint errors                           |
+| `npm run format`   | Format code with Prettier                      |
 
 ---
 
@@ -134,56 +136,71 @@ Base URL: `http://localhost:3000/api/v1`
 
 ### Health
 
-| Method | Endpoint        | Auth | Description   |
-| ------ | --------------- | ---- | ------------- |
-| GET    | `/health`       | No   | Health check  |
+| Method | Endpoint  | Auth | Description  |
+| ------ | --------- | ---- | ------------ |
+| GET    | `/health` | No   | Health check |
 
 ### Auth
 
-| Method | Endpoint                  | Auth    | Description                  |
-| ------ | ------------------------- | ------- | ---------------------------- |
-| POST   | `/auth/register`          | No      | Register a new user          |
-| POST   | `/auth/login`             | No      | Login, returns tokens        |
-| POST   | `/auth/refresh-token`     | No      | Rotate access & refresh token |
-| POST   | `/auth/forgot-password`   | No      | Send OTP to mobile           |
-| POST   | `/auth/verify-otp`        | No      | Verify OTP                   |
-| POST   | `/auth/reset-password`    | No      | Reset password via OTP       |
-| POST   | `/auth/change-password`   | Bearer  | Change password (logged in)  |
-| POST   | `/auth/logout`            | Bearer  | Logout, invalidate token     |
-| GET    | `/auth/validate-token`    | Bearer  | Validate access token        |
+| Method | Endpoint                | Auth   | Description                   |
+| ------ | ----------------------- | ------ | ----------------------------- |
+| POST   | `/auth/register`        | No     | Register a new user           |
+| POST   | `/auth/login`           | No     | Login, returns tokens         |
+| POST   | `/auth/refresh-token`   | No     | Rotate access & refresh token |
+| POST   | `/auth/forgot-password` | No     | Send OTP to mobile            |
+| POST   | `/auth/verify-otp`      | No     | Verify OTP                    |
+| POST   | `/auth/reset-password`  | No     | Reset password via OTP        |
+| POST   | `/auth/change-password` | Bearer | Change password (logged in)   |
+| POST   | `/auth/logout`          | Bearer | Logout, invalidate token      |
+| GET    | `/auth/validate-token`  | Bearer | Validate access token         |
 
 ### Permissions
 
-| Method | Endpoint                  | Auth   | Description                    |
-| ------ | ------------------------- | ------ | ------------------------------ |
-| POST   | `/permissions/default`    | Bearer | Seed 16 default permissions    |
-| POST   | `/permissions`            | Bearer | Create a permission            |
-| GET    | `/permissions`            | Bearer | List all permissions           |
-| GET    | `/permissions/:id`        | Bearer | Get permission by ID           |
-| PUT    | `/permissions/:id`        | Bearer | Update a permission            |
-| DELETE | `/permissions/:id`        | Bearer | Delete a permission            |
+| Method | Endpoint               | Auth   | Description                  |
+| ------ | ---------------------- | ------ | ---------------------------- |
+| POST   | `/permissions/default` | Bearer | Seed default permissions     |
+| POST   | `/permissions`         | Bearer | Create a permission          |
+| GET    | `/permissions`         | Bearer | List all permissions         |
+| GET    | `/permissions/:id`     | Bearer | Get permission by ID         |
+| PUT    | `/permissions/:id`     | Bearer | Update a permission          |
+| DELETE | `/permissions/:id`     | Bearer | Delete a permission          |
 
 ### Roles
 
-| Method | Endpoint                  | Auth   | Description                    |
-| ------ | ------------------------- | ------ | ------------------------------ |
-| POST   | `/roles`                  | Bearer | Create a role                  |
-| GET    | `/roles`                  | Bearer | List all roles                 |
-| GET    | `/roles/:id`              | Bearer | Get role by ID                 |
-| PUT    | `/roles/:id`              | Bearer | Update a role                  |
-| DELETE | `/roles/:id`              | Bearer | Delete a role                  |
-| POST   | `/roles/:id/permissions`  | Bearer | Assign permissions to a role   |
+| Method | Endpoint                 | Auth   | Description                  |
+| ------ | ------------------------ | ------ | ---------------------------- |
+| POST   | `/roles`                 | Bearer | Create a role                |
+| GET    | `/roles`                 | Bearer | List all roles               |
+| GET    | `/roles/:id`             | Bearer | Get role by ID               |
+| PUT    | `/roles/:id`             | Bearer | Update a role                |
+| DELETE | `/roles/:id`             | Bearer | Delete a role                |
+| POST   | `/roles/:id/permissions` | Bearer | Assign permissions to a role |
 
 ### Organizations
 
-| Method | Endpoint                       | Auth   | Description                    |
-| ------ | ------------------------------ | ------ | ------------------------------ |
-| POST   | `/organizations`               | Bearer | Create an organization         |
-| GET    | `/organizations`               | Bearer | List all organizations         |
-| GET    | `/organizations/:id`           | Bearer | Get organization by ID         |
-| PUT    | `/organizations/:id`           | Bearer | Update an organization         |
-| DELETE | `/organizations/:id`           | Bearer | Soft delete an organization    |
-| PATCH  | `/organizations/:id/status`    | Bearer | Update organization status     |
+| Method | Endpoint                    | Auth   | Description                 |
+| ------ | --------------------------- | ------ | --------------------------- |
+| POST   | `/organizations`            | Bearer | Create an organization      |
+| GET    | `/organizations`            | Bearer | List all organizations      |
+| GET    | `/organizations/:id`        | Bearer | Get organization by ID      |
+| PUT    | `/organizations/:id`        | Bearer | Update an organization      |
+| DELETE | `/organizations/:id`        | Bearer | Soft delete an organization |
+| PATCH  | `/organizations/:id/status` | Bearer | Update organization status  |
+
+### Lends
+
+| Method | Endpoint     | Auth   | Description                                    |
+| ------ | ------------ | ------ | ---------------------------------------------- |
+| POST   | `/lends`     | Bearer | Create a lend record for a customer            |
+| GET    | `/lends`     | Bearer | List lends (filtered by role — see RBAC below) |
+| GET    | `/lends/:id` | Bearer | Get lend by ID                                 |
+
+### Credit Score
+
+| Method | Endpoint                      | Auth | Description                          |
+| ------ | ----------------------------- | ---- | ------------------------------------ |
+| POST   | `/credit-score/request-otp`   | No   | Send OTP to customer mobile          |
+| POST   | `/credit-score/verify-otp`    | No   | Verify OTP and return credit score   |
 
 ---
 
@@ -201,6 +218,10 @@ Authorization: Bearer <accessToken>
 | ------------- | ------ |
 | Access Token  | 1 hour |
 | Refresh Token | 1 day  |
+
+**OTP Expiry (forgot-password flow):** 5 minutes
+
+> In `development` mode, OTP `123456` is accepted as a static bypass for `/auth/verify-otp`.
 
 ---
 
@@ -225,6 +246,14 @@ Request → authenticateJwt → Load User → Load Role → Check Permissions �
 
 Returns `HTTP 403` if the user's role does not have the required permission.
 
+**Lend access is filtered by role — no permission code required, scoped by identity:**
+
+| Role                  | `GET /lends` returns                 |
+| --------------------- | ------------------------------------ |
+| `SUPER_ADMIN`         | All lends in the system              |
+| `ORG_ADMIN` / `ADMIN` | All lends under their organization   |
+| `SHOP_OWNER`          | Only lends they personally created   |
+
 ---
 
 ## Default Roles & Permissions
@@ -241,16 +270,28 @@ Run `npm run seed` to generate:
 | Shop Owner         | `SHOP_OWNER`  | System |
 | User               | `USER`        | System |
 
-**Permissions** (16 defaults across 4 modules)
+> System roles (`isSystemRole: true`) cannot be modified or deleted via the API.
 
-| Module         | Permissions                                          |
-| -------------- | ---------------------------------------------------- |
-| `organization` | `create`, `read`, `update`, `delete`                 |
-| `user`         | `create`, `read`, `update`, `delete`                 |
-| `role`         | `create`, `read`, `update`, `delete`                 |
-| `permission`   | `create`, `read`, `update`, `delete`                 |
+**Permissions (21 defaults across 6 modules)**
 
-Super Admin is automatically assigned all 16 permissions.
+| Module         | Permissions                          |
+| -------------- | ------------------------------------ |
+| `organization` | `create`, `read`, `update`, `delete` |
+| `user`         | `create`, `read`, `update`, `delete` |
+| `role`         | `create`, `read`, `update`, `delete` |
+| `permission`   | `create`, `read`, `update`, `delete` |
+| `credit_score` | `read`                               |
+| `lend`         | `create`, `read`, `update`, `delete` |
+
+**Permissions assigned per role:**
+
+| Role          | Permissions                                                                                          |
+| ------------- | ---------------------------------------------------------------------------------------------------- |
+| `SUPER_ADMIN` | All 21 permissions                                                                                   |
+| `ORG_ADMIN`   | `organization.read/update`, `user.create/read/update/delete`, `role.read`, `permission.read`         |
+| `ADMIN`       | `organization.read`, `user.create/read/update`, `role.read`, `permission.read`                       |
+| `SHOP_OWNER`  | `organization.read`, `user.read`                                                                     |
+| `USER`        | `organization.read`, `user.read`                                                                     |
 
 **Default Super Admin credentials:**
 
@@ -260,6 +301,93 @@ Password : SuperAdmin@123
 ```
 
 > Change the password immediately after first login in production.
+
+---
+
+## Seeded Sample Data
+
+Running `npm run seed` also creates the following sample organizations and users for testing. The seeder is **idempotent** — safe to run multiple times.
+
+**Sample Organizations**
+
+| Name                    | Code         | Email                       | Phone          | Status |
+| ----------------------- | ------------ | --------------------------- | -------------- | ------ |
+| ColorCraft Paints Pvt Ltd | `COLORCRAFT` | admin@colorcraft.com        | +11000000001   | active |
+| PrimePlus Dealers       | `PRIMEPLUS`  | admin@primeplusdealers.com  | +11000000002   | active |
+
+**Sample Users**
+
+| Role          | Username           | Mobile        | Password        | Organization       |
+| ------------- | ------------------ | ------------- | --------------- | ------------------ |
+| `ORG_ADMIN`   | rajan_orgadmin     | +11000000010  | OrgAdmin@123    | ColorCraft         |
+| `ORG_ADMIN`   | meena_orgadmin     | +11000000011  | OrgAdmin@123    | PrimePlus          |
+| `ADMIN`       | arjun_admin        | +11000000020  | Admin@123       | ColorCraft         |
+| `ADMIN`       | priya_admin        | +11000000021  | Admin@123       | PrimePlus          |
+| `SHOP_OWNER`  | selvam_shopowner   | +11000000030  | ShopOwner@123   | ColorCraft         |
+| `SHOP_OWNER`  | kavitha_shopowner  | +11000000031  | ShopOwner@123   | PrimePlus          |
+| `USER`        | dinesh_user        | +11000000040  | User@123        | ColorCraft         |
+| `USER`        | lakshmi_user       | +11000000041  | User@123        | PrimePlus          |
+
+---
+
+## Credit Score System
+
+The credit score flow is **public** (no authentication required) and is designed for shop owners to check a customer's creditworthiness via mobile OTP.
+
+**Flow:**
+
+```
+POST /credit-score/request-otp  →  OTP sent to customer mobile (static: 1234)
+POST /credit-score/verify-otp   →  OTP verified → credit score returned
+```
+
+> The OTP for credit score is always `1234` (static, for development/demo).  
+> If the customer does not exist, a new customer record is created automatically on `request-otp`.
+
+**Score Formula:**
+
+```
+creditScore = max(0, 100 - overdue_lends × 10)
+```
+
+**Score Labels:**
+
+| Range   | Label     |
+| ------- | --------- |
+| 81–100  | Excellent |
+| 61–80   | Good      |
+| 41–60   | Fair      |
+| 21–40   | Poor      |
+| 0–20    | Very Poor |
+
+**Lend Breakdown Ranges returned in response:**
+
+| Label                  | Range              |
+| ---------------------- | ------------------ |
+| Less than ₹10,000      | ₹0 – ₹9,999        |
+| ₹10,000 – ₹50,000      | ₹10,000 – ₹50,000  |
+| Greater than ₹50,000   | ₹50,001+           |
+
+---
+
+## Lend Management
+
+Lend records are created by authenticated users (typically `SHOP_OWNER`) to track credit extended to customers.
+
+**Validation Rules:**
+
+| Field           | Rule                                              |
+| --------------- | ------------------------------------------------- |
+| `aadhaarNumber` | Exactly 12 numeric digits                         |
+| `endDate`       | Must be a future date (ISO 8601)                  |
+| `lendAmount`    | Must be > 0 and ≤ `totalAmount`                   |
+| `totalAmount`   | Must be > 0                                       |
+| `phoneNumber`   | Valid mobile number — used to find/create customer |
+| `confirmed`     | Must be `true` to submit                          |
+
+**Lend Status Values:** `pending` · `completed` · `overdue`
+
+> `createdBy` and `organizationId` are automatically set from the logged-in user's token.
 
 ---
 
@@ -307,10 +435,10 @@ All errors follow a consistent response format:
 
 Logs are written to the `logs/` directory using **Winston Daily Rotate File**:
 
-| File                        | Content              | Retention |
-| --------------------------- | -------------------- | --------- |
-| `combined-YYYY-MM-DD.log`   | All log levels       | 7 days    |
-| `error-YYYY-MM-DD.log`      | Error logs only      | 7 days    |
+| File                      | Content        | Retention |
+| ------------------------- | -------------- | --------- |
+| `combined-YYYY-MM-DD.log` | All log levels | 7 days    |
+| `error-YYYY-MM-DD.log`    | Error logs only | 7 days   |
 
 Older files are automatically deleted and archived as `.gz`.
 
@@ -352,10 +480,10 @@ http://localhost:3000/api-docs
 
 ## Signals & Graceful Shutdown
 
-| Signal    | Description                                   |
-| --------- | --------------------------------------------- |
-| `SIGTERM` | Graceful shutdown (production / Docker)       |
-| `SIGINT`  | Graceful shutdown (Ctrl+C)                    |
-| `SIGUSR2` | Graceful shutdown (nodemon restart)           |
+| Signal    | Description                             |
+| --------- | --------------------------------------- |
+| `SIGTERM` | Graceful shutdown (production / Docker) |
+| `SIGINT`  | Graceful shutdown (Ctrl+C)              |
+| `SIGUSR2` | Graceful shutdown (nodemon restart)     |
 
 On shutdown, the server stops accepting new connections and waits up to **5 seconds** for in-flight requests to complete before forcing exit.
