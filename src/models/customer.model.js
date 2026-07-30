@@ -9,8 +9,8 @@ const customerSchema = new mongoose.Schema(
       trim: true,
     },
     otp: {
-      code:      { type: String, default: null },
-      expiresAt: { type: Date,   default: null },
+      code: { type: String, default: null },
+      expiresAt: { type: Date, default: null },
     },
     isVerified: {
       type: Boolean,

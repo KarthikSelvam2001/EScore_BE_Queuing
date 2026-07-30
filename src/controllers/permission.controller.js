@@ -67,7 +67,9 @@ class PermissionController {
         oldData: old,
         ipAddress: req.ip,
       });
-      res.status(HTTP_STATUS.OK).json(ApiResponse.success({ message: 'Permission deleted successfully' }));
+      res
+        .status(HTTP_STATUS.OK)
+        .json(ApiResponse.success({ message: 'Permission deleted successfully' }));
     } catch (error) {
       next(error);
     }
@@ -83,7 +85,9 @@ class PermissionController {
         newData: { seeded: true },
         ipAddress: req.ip,
       });
-      res.status(HTTP_STATUS.CREATED).json(ApiResponse.success({ message: 'Default permissions seeded', result }));
+      res
+        .status(HTTP_STATUS.CREATED)
+        .json(ApiResponse.success({ message: 'Default permissions seeded', result }));
     } catch (error) {
       next(error);
     }

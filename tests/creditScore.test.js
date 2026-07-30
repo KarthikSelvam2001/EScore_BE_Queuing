@@ -22,7 +22,7 @@ jest.mock('../src/repositories/lend.repository', () => ({
 }));
 
 const customerRepo = require('../src/repositories/customer.repository');
-const lendRepo     = require('../src/repositories/lend.repository');
+const lendRepo = require('../src/repositories/lend.repository');
 
 describe('Credit Score', () => {
   beforeEach(() => jest.clearAllMocks());
@@ -59,9 +59,7 @@ describe('Credit Score', () => {
     });
 
     it('should return 400 if mobileNumber is missing', async () => {
-      const res = await request(app)
-        .post('/api/v1/credit-score/request-otp')
-        .send({});
+      const res = await request(app).post('/api/v1/credit-score/request-otp').send({});
 
       expect(res.statusCode).toBe(400);
       expect(res.body.success).toBe(false);
@@ -140,8 +138,8 @@ describe('Credit Score', () => {
       customerRepo.findByMobile.mockResolvedValue(mockCustomer);
       customerRepo.setVerified.mockResolvedValue(mockCustomer);
       lendRepo.findByCustomerId.mockResolvedValue([
-        { status: 'pending',   lendAmount: 5000  },
-        { status: 'pending',   lendAmount: 25000 },
+        { status: 'pending', lendAmount: 5000 },
+        { status: 'pending', lendAmount: 25000 },
         { status: 'completed', lendAmount: 75000 },
       ]);
 
@@ -185,9 +183,7 @@ describe('Credit Score', () => {
     });
 
     it('should return 400 if mobileNumber is missing', async () => {
-      const res = await request(app)
-        .post('/api/v1/credit-score/verify-otp')
-        .send({ otp: '1234' });
+      const res = await request(app).post('/api/v1/credit-score/verify-otp').send({ otp: '1234' });
 
       expect(res.statusCode).toBe(400);
       expect(res.body.success).toBe(false);

@@ -17,9 +17,7 @@ const authenticateJwt = async (req, res, next) => {
   const token = _extractToken(req);
 
   if (!token) {
-    return res
-      .status(HTTP_STATUS.UNAUTHORIZED)
-      .json(ApiResponse.error(MESSAGES.TOKEN_REQUIRED));
+    return res.status(HTTP_STATUS.UNAUTHORIZED).json(ApiResponse.error(MESSAGES.TOKEN_REQUIRED));
   }
 
   try {
@@ -27,17 +25,13 @@ const authenticateJwt = async (req, res, next) => {
     const user = await userRepository.findById(decoded.sub);
 
     if (!user) {
-      return res
-        .status(HTTP_STATUS.UNAUTHORIZED)
-        .json(ApiResponse.error(MESSAGES.USER_NOT_FOUND));
+      return res.status(HTTP_STATUS.UNAUTHORIZED).json(ApiResponse.error(MESSAGES.USER_NOT_FOUND));
     }
 
     req.user = user;
     next();
   } catch {
-    return res
-      .status(HTTP_STATUS.UNAUTHORIZED)
-      .json(ApiResponse.error(MESSAGES.INVALID_TOKEN));
+    return res.status(HTTP_STATUS.UNAUTHORIZED).json(ApiResponse.error(MESSAGES.INVALID_TOKEN));
   }
 };
 
@@ -46,9 +40,7 @@ const extractToken = (req, res, next) => {
   const token = _extractToken(req);
 
   if (!token) {
-    return res
-      .status(HTTP_STATUS.UNAUTHORIZED)
-      .json(ApiResponse.error(MESSAGES.TOKEN_REQUIRED));
+    return res.status(HTTP_STATUS.UNAUTHORIZED).json(ApiResponse.error(MESSAGES.TOKEN_REQUIRED));
   }
 
   req.token = token;

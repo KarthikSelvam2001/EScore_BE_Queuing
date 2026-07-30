@@ -79,10 +79,7 @@ const assignPermissionsValidator = [
   handleValidation,
 ];
 
-const mongoIdParamValidator = [
-  param('id').isMongoId().withMessage('Invalid ID'),
-  handleValidation,
-];
+const mongoIdParamValidator = [param('id').isMongoId().withMessage('Invalid ID'), handleValidation];
 
 module.exports = {
   createRoleValidator,

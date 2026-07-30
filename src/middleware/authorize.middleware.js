@@ -21,7 +21,9 @@ const authorize = (permissionCode) => {
     if (!hasPermission) {
       return res
         .status(HTTP_STATUS.FORBIDDEN)
-        .json(ApiResponse.error(`${MESSAGES.ACCESS_DENIED}: missing permission '${permissionCode}'`));
+        .json(
+          ApiResponse.error(`${MESSAGES.ACCESS_DENIED}: missing permission '${permissionCode}'`)
+        );
     }
 
     req.role = role;

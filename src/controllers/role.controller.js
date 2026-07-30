@@ -68,7 +68,9 @@ class RoleController {
         oldData: old,
         ipAddress: req.ip,
       });
-      res.status(HTTP_STATUS.OK).json(ApiResponse.success({ message: 'Role deleted successfully' }));
+      res
+        .status(HTTP_STATUS.OK)
+        .json(ApiResponse.success({ message: 'Role deleted successfully' }));
     } catch (error) {
       next(error);
     }

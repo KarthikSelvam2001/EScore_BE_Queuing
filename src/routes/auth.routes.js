@@ -190,7 +190,11 @@ router.post('/auth/login', ...loginValidator, authController.login.bind(authCont
  *       401:
  *         description: Invalid or expired refresh token
  */
-router.post('/auth/refresh-token', ...refreshTokenValidator, authController.refreshToken.bind(authController));
+router.post(
+  '/auth/refresh-token',
+  ...refreshTokenValidator,
+  authController.refreshToken.bind(authController)
+);
 
 /**
  * @swagger
@@ -212,7 +216,11 @@ router.post('/auth/refresh-token', ...refreshTokenValidator, authController.refr
  *       404:
  *         description: User not found
  */
-router.post('/auth/forgot-password', ...forgotPasswordValidator, authController.forgotPassword.bind(authController));
+router.post(
+  '/auth/forgot-password',
+  ...forgotPasswordValidator,
+  authController.forgotPassword.bind(authController)
+);
 
 /**
  * @swagger
@@ -234,7 +242,11 @@ router.post('/auth/forgot-password', ...forgotPasswordValidator, authController.
  *       404:
  *         description: User not found
  */
-router.post('/auth/verify-otp', ...verifyOtpValidator, authController.verifyOtp.bind(authController));
+router.post(
+  '/auth/verify-otp',
+  ...verifyOtpValidator,
+  authController.verifyOtp.bind(authController)
+);
 
 /**
  * @swagger
@@ -256,7 +268,11 @@ router.post('/auth/verify-otp', ...verifyOtpValidator, authController.verifyOtp.
  *       404:
  *         description: User not found
  */
-router.post('/auth/reset-password', ...resetPasswordValidator, authController.resetPassword.bind(authController));
+router.post(
+  '/auth/reset-password',
+  ...resetPasswordValidator,
+  authController.resetPassword.bind(authController)
+);
 
 /**
  * @swagger
@@ -280,7 +296,12 @@ router.post('/auth/reset-password', ...resetPasswordValidator, authController.re
  *       404:
  *         description: User not found
  */
-router.post('/auth/change-password', authenticateJwt, ...changePasswordValidator, authController.changePassword.bind(authController));
+router.post(
+  '/auth/change-password',
+  authenticateJwt,
+  ...changePasswordValidator,
+  authController.changePassword.bind(authController)
+);
 
 /**
  * @swagger
@@ -302,7 +323,12 @@ router.post('/auth/change-password', authenticateJwt, ...changePasswordValidator
  *       401:
  *         description: Unauthorized
  */
-router.post('/auth/logout', authenticateJwt, ...logoutValidator, authController.logout.bind(authController));
+router.post(
+  '/auth/logout',
+  authenticateJwt,
+  ...logoutValidator,
+  authController.logout.bind(authController)
+);
 
 /**
  * @swagger

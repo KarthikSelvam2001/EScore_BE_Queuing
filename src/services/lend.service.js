@@ -1,4 +1,4 @@
-const lendRepo     = require('../repositories/lend.repository');
+const lendRepo = require('../repositories/lend.repository');
 const customerRepo = require('../repositories/customer.repository');
 const auditLogService = require('./auditLog.service');
 const { MESSAGES, HTTP_STATUS, ROLES } = require('../utils/constants');

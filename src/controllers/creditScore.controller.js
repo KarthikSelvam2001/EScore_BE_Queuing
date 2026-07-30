@@ -1,6 +1,6 @@
 const creditScoreService = require('../services/creditScore.service');
-const ApiResponse        = require('../models/response.model');
-const { HTTP_STATUS }    = require('../utils/constants');
+const ApiResponse = require('../models/response.model');
+const { HTTP_STATUS } = require('../utils/constants');
 
 const requestOtp = async (req, res) => {
   const data = await creditScoreService.requestOtp(req.body.mobileNumber);

@@ -19,7 +19,13 @@ const registerValidator = [
     .isMobilePhone()
     .withMessage('Invalid mobile number'),
 
-  body('email').trim().notEmpty().withMessage('Email is required').isEmail().withMessage('Invalid email address').normalizeEmail(),
+  body('email')
+    .trim()
+    .notEmpty()
+    .withMessage('Email is required')
+    .isEmail()
+    .withMessage('Invalid email address')
+    .normalizeEmail(),
 
   body('password')
     .notEmpty()
@@ -27,7 +33,9 @@ const registerValidator = [
     .isLength({ min: 8 })
     .withMessage('Password must be at least 8 characters')
     .matches(/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)/)
-    .withMessage('Password must contain at least one uppercase letter, one lowercase letter, and one number'),
+    .withMessage(
+      'Password must contain at least one uppercase letter, one lowercase letter, and one number'
+    ),
 
   body('confirmPassword')
     .notEmpty()
@@ -42,10 +50,7 @@ const registerValidator = [
     .isMongoId()
     .withMessage('Invalid organization ID'),
 
-  body('roleId')
-    .optional({ nullable: true })
-    .isMongoId()
-    .withMessage('Invalid role ID'),
+  body('roleId').optional({ nullable: true }).isMongoId().withMessage('Invalid role ID'),
 ];
 
 const loginValidator = [
@@ -99,7 +104,9 @@ const resetPasswordValidator = [
     .isLength({ min: 8 })
     .withMessage('New password must be at least 8 characters')
     .matches(/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)/)
-    .withMessage('Password must contain at least one uppercase letter, one lowercase letter, and one number'),
+    .withMessage(
+      'Password must contain at least one uppercase letter, one lowercase letter, and one number'
+    ),
 
   body('confirmPassword')
     .notEmpty()
@@ -126,7 +133,9 @@ const changePasswordValidator = [
     .isLength({ min: 8 })
     .withMessage('New password must be at least 8 characters')
     .matches(/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)/)
-    .withMessage('Password must contain at least one uppercase letter, one lowercase letter, and one number'),
+    .withMessage(
+      'Password must contain at least one uppercase letter, one lowercase letter, and one number'
+    ),
 
   body('confirmPassword')
     .notEmpty()
@@ -138,7 +147,11 @@ const changePasswordValidator = [
 ];
 
 const logoutValidator = [
-  body('refreshToken').optional().trim().notEmpty().withMessage('Refresh token cannot be empty if provided'),
+  body('refreshToken')
+    .optional()
+    .trim()
+    .notEmpty()
+    .withMessage('Refresh token cannot be empty if provided'),
 ];
 
 module.exports = {

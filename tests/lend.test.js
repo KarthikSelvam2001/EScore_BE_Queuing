@@ -23,9 +23,15 @@ const mockLend = {
   confirmed: true,
   status: 'pending',
   customerId: { _id: '64f1a2b3c4d5e6f7a8b9c0e1', mobileNumber: '+919876543210' },
-  createdBy: { _id: '64f1a2b3c4d5e6f7a8b9c0d9', name: 'Selvam Paints', username: 'selvam_shopowner' },
+  createdBy: {
+    _id: '64f1a2b3c4d5e6f7a8b9c0d9',
+    name: 'Selvam Paints',
+    username: 'selvam_shopowner',
+  },
   organizationId: '64f1a2b3c4d5e6f7a8b9c0d4',
-  toObject() { return { ...this, toObject: undefined }; },
+  toObject() {
+    return { ...this, toObject: undefined };
+  },
 };
 
 jest.mock('../src/repositories/lend.repository', () => ({
@@ -47,9 +53,9 @@ jest.mock('../src/repositories/auditLog.repository', () => ({
   create: jest.fn().mockResolvedValue(true),
 }));
 
-const lendRepo     = require('../src/repositories/lend.repository');
+const lendRepo = require('../src/repositories/lend.repository');
 const customerRepo = require('../src/repositories/customer.repository');
-const userRepo     = require('../src/repositories/user.repository');
+const userRepo = require('../src/repositories/user.repository');
 
 const mockUser = {
   _id: '64f1a2b3c4d5e6f7a8b9c0d9',
@@ -59,7 +65,10 @@ const mockUser = {
 };
 
 const getToken = () =>
-  jwt.sign({ sub: mockUser._id, username: mockUser.username }, process.env.JWT_SECRET || 'test_secret');
+  jwt.sign(
+    { sub: mockUser._id, username: mockUser.username },
+    process.env.JWT_SECRET || 'test_secret'
+  );
 
 const authHeader = () => ({ Authorization: `Bearer ${getToken()}` });
 
@@ -87,10 +96,7 @@ describe('Lends', () => {
       customerRepo.findByMobile.mockResolvedValue(mockCustomer);
       lendRepo.create.mockResolvedValue(mockLend);
 
-      const res = await request(app)
-        .post('/api/v1/lends')
-        .set(authHeader())
-        .send(validBody);
+      const res = await request(app).post('/api/v1/lends').set(authHeader()).send(validBody);
 
       expect(res.statusCode).toBe(201);
       expect(res.body.success).toBe(true);
@@ -102,10 +108,7 @@ describe('Lends', () => {
       customerRepo.create.mockResolvedValue(mockCustomer);
       lendRepo.create.mockResolvedValue(mockLend);
 
-      const res = await request(app)
-        .post('/api/v1/lends')
-        .set(authHeader())
-        .send(validBody);
+      const res = await request(app).post('/api/v1/lends').set(authHeader()).send(validBody);
 
       expect(res.statusCode).toBe(201);
       expect(customerRepo.create).toHaveBeenCalledWith({ mobileNumber: validBody.phoneNumber });
@@ -168,10 +171,7 @@ describe('Lends', () => {
     });
 
     it('should return 400 if required fields are missing', async () => {
-      const res = await request(app)
-        .post('/api/v1/lends')
-        .set(authHeader())
-        .send({});
+      const res = await request(app).post('/api/v1/lends').set(authHeader()).send({});
 
       expect(res.statusCode).toBe(400);
       expect(res.body.success).toBe(false);
@@ -213,9 +213,7 @@ describe('Lends', () => {
     it('should return 200 with lend', async () => {
       lendRepo.findById.mockResolvedValue(mockLend);
 
-      const res = await request(app)
-        .get(`/api/v1/lends/${mockLend._id}`)
-        .set(authHeader());
+      const res = await request(app).get(`/api/v1/lends/${mockLend._id}`).set(authHeader());
 
       expect(res.statusCode).toBe(200);
       expect(res.body.success).toBe(true);
@@ -225,18 +223,14 @@ describe('Lends', () => {
     it('should return 404 if lend not found', async () => {
       lendRepo.findById.mockResolvedValue(null);
 
-      const res = await request(app)
-        .get(`/api/v1/lends/${mockLend._id}`)
-        .set(authHeader());
+      const res = await request(app).get(`/api/v1/lends/${mockLend._id}`).set(authHeader());
 
       expect(res.statusCode).toBe(404);
       expect(res.body.success).toBe(false);
     });
 
     it('should return 400 for invalid mongo ID', async () => {
-      const res = await request(app)
-        .get('/api/v1/lends/not-a-valid-id')
-        .set(authHeader());
+      const res = await request(app).get('/api/v1/lends/not-a-valid-id').set(authHeader());
 
       expect(res.statusCode).toBe(400);
       expect(res.body.success).toBe(false);

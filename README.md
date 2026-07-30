@@ -118,15 +118,15 @@ Copy `.env.example` to `.env` and fill in the values.
 
 ## Scripts
 
-| Command            | Description                                    |
-| ------------------ | ---------------------------------------------- |
-| `npm run dev`      | Start with nodemon (development)               |
-| `npm start`        | Start server (production)                      |
+| Command            | Description                                     |
+| ------------------ | ----------------------------------------------- |
+| `npm run dev`      | Start with nodemon (development)                |
+| `npm start`        | Start server (production)                       |
 | `npm run seed`     | Seed roles, permissions, orgs, and sample users |
-| `npm test`         | Run all tests with coverage                    |
-| `npm run lint`     | Run ESLint                                     |
-| `npm run lint:fix` | Auto-fix lint errors                           |
-| `npm run format`   | Format code with Prettier                      |
+| `npm test`         | Run all tests with coverage                     |
+| `npm run lint`     | Run ESLint                                      |
+| `npm run lint:fix` | Auto-fix lint errors                            |
+| `npm run format`   | Format code with Prettier                       |
 
 ---
 
@@ -156,14 +156,14 @@ Base URL: `http://localhost:3000/api/v1`
 
 ### Permissions
 
-| Method | Endpoint               | Auth   | Description                  |
-| ------ | ---------------------- | ------ | ---------------------------- |
-| POST   | `/permissions/default` | Bearer | Seed default permissions     |
-| POST   | `/permissions`         | Bearer | Create a permission          |
-| GET    | `/permissions`         | Bearer | List all permissions         |
-| GET    | `/permissions/:id`     | Bearer | Get permission by ID         |
-| PUT    | `/permissions/:id`     | Bearer | Update a permission          |
-| DELETE | `/permissions/:id`     | Bearer | Delete a permission          |
+| Method | Endpoint               | Auth   | Description              |
+| ------ | ---------------------- | ------ | ------------------------ |
+| POST   | `/permissions/default` | Bearer | Seed default permissions |
+| POST   | `/permissions`         | Bearer | Create a permission      |
+| GET    | `/permissions`         | Bearer | List all permissions     |
+| GET    | `/permissions/:id`     | Bearer | Get permission by ID     |
+| PUT    | `/permissions/:id`     | Bearer | Update a permission      |
+| DELETE | `/permissions/:id`     | Bearer | Delete a permission      |
 
 ### Roles
 
@@ -197,10 +197,10 @@ Base URL: `http://localhost:3000/api/v1`
 
 ### Credit Score
 
-| Method | Endpoint                      | Auth | Description                          |
-| ------ | ----------------------------- | ---- | ------------------------------------ |
-| POST   | `/credit-score/request-otp`   | No   | Send OTP to customer mobile          |
-| POST   | `/credit-score/verify-otp`    | No   | Verify OTP and return credit score   |
+| Method | Endpoint                    | Auth | Description                        |
+| ------ | --------------------------- | ---- | ---------------------------------- |
+| POST   | `/credit-score/request-otp` | No   | Send OTP to customer mobile        |
+| POST   | `/credit-score/verify-otp`  | No   | Verify OTP and return credit score |
 
 ---
 
@@ -248,11 +248,11 @@ Returns `HTTP 403` if the user's role does not have the required permission.
 
 **Lend access is filtered by role — no permission code required, scoped by identity:**
 
-| Role                  | `GET /lends` returns                 |
-| --------------------- | ------------------------------------ |
-| `SUPER_ADMIN`         | All lends in the system              |
-| `ORG_ADMIN` / `ADMIN` | All lends under their organization   |
-| `SHOP_OWNER`          | Only lends they personally created   |
+| Role                  | `GET /lends` returns               |
+| --------------------- | ---------------------------------- |
+| `SUPER_ADMIN`         | All lends in the system            |
+| `ORG_ADMIN` / `ADMIN` | All lends under their organization |
+| `SHOP_OWNER`          | Only lends they personally created |
 
 ---
 
@@ -285,13 +285,13 @@ Run `npm run seed` to generate:
 
 **Permissions assigned per role:**
 
-| Role          | Permissions                                                                                          |
-| ------------- | ---------------------------------------------------------------------------------------------------- |
-| `SUPER_ADMIN` | All 21 permissions                                                                                   |
-| `ORG_ADMIN`   | `organization.read/update`, `user.create/read/update/delete`, `role.read`, `permission.read`         |
-| `ADMIN`       | `organization.read`, `user.create/read/update`, `role.read`, `permission.read`                       |
-| `SHOP_OWNER`  | `organization.read`, `user.read`                                                                     |
-| `USER`        | `organization.read`, `user.read`                                                                     |
+| Role          | Permissions                                                                                  |
+| ------------- | -------------------------------------------------------------------------------------------- |
+| `SUPER_ADMIN` | All 21 permissions                                                                           |
+| `ORG_ADMIN`   | `organization.read/update`, `user.create/read/update/delete`, `role.read`, `permission.read` |
+| `ADMIN`       | `organization.read`, `user.create/read/update`, `role.read`, `permission.read`               |
+| `SHOP_OWNER`  | `organization.read`, `user.read`                                                             |
+| `USER`        | `organization.read`, `user.read`                                                             |
 
 **Default Super Admin credentials:**
 
@@ -310,23 +310,23 @@ Running `npm run seed` also creates the following sample organizations and users
 
 **Sample Organizations**
 
-| Name                    | Code         | Email                       | Phone          | Status |
-| ----------------------- | ------------ | --------------------------- | -------------- | ------ |
-| ColorCraft Paints Pvt Ltd | `COLORCRAFT` | admin@colorcraft.com        | +11000000001   | active |
-| PrimePlus Dealers       | `PRIMEPLUS`  | admin@primeplusdealers.com  | +11000000002   | active |
+| Name                      | Code         | Email                      | Phone        | Status |
+| ------------------------- | ------------ | -------------------------- | ------------ | ------ |
+| ColorCraft Paints Pvt Ltd | `COLORCRAFT` | admin@colorcraft.com       | +11000000001 | active |
+| PrimePlus Dealers         | `PRIMEPLUS`  | admin@primeplusdealers.com | +11000000002 | active |
 
 **Sample Users**
 
-| Role          | Username           | Mobile        | Password        | Organization       |
-| ------------- | ------------------ | ------------- | --------------- | ------------------ |
-| `ORG_ADMIN`   | rajan_orgadmin     | +11000000010  | OrgAdmin@123    | ColorCraft         |
-| `ORG_ADMIN`   | meena_orgadmin     | +11000000011  | OrgAdmin@123    | PrimePlus          |
-| `ADMIN`       | arjun_admin        | +11000000020  | Admin@123       | ColorCraft         |
-| `ADMIN`       | priya_admin        | +11000000021  | Admin@123       | PrimePlus          |
-| `SHOP_OWNER`  | selvam_shopowner   | +11000000030  | ShopOwner@123   | ColorCraft         |
-| `SHOP_OWNER`  | kavitha_shopowner  | +11000000031  | ShopOwner@123   | PrimePlus          |
-| `USER`        | dinesh_user        | +11000000040  | User@123        | ColorCraft         |
-| `USER`        | lakshmi_user       | +11000000041  | User@123        | PrimePlus          |
+| Role         | Username          | Mobile       | Password      | Organization |
+| ------------ | ----------------- | ------------ | ------------- | ------------ |
+| `ORG_ADMIN`  | rajan_orgadmin    | +11000000010 | OrgAdmin@123  | ColorCraft   |
+| `ORG_ADMIN`  | meena_orgadmin    | +11000000011 | OrgAdmin@123  | PrimePlus    |
+| `ADMIN`      | arjun_admin       | +11000000020 | Admin@123     | ColorCraft   |
+| `ADMIN`      | priya_admin       | +11000000021 | Admin@123     | PrimePlus    |
+| `SHOP_OWNER` | selvam_shopowner  | +11000000030 | ShopOwner@123 | ColorCraft   |
+| `SHOP_OWNER` | kavitha_shopowner | +11000000031 | ShopOwner@123 | PrimePlus    |
+| `USER`       | dinesh_user       | +11000000040 | User@123      | ColorCraft   |
+| `USER`       | lakshmi_user      | +11000000041 | User@123      | PrimePlus    |
 
 ---
 
@@ -352,21 +352,21 @@ creditScore = max(0, 100 - overdue_lends × 10)
 
 **Score Labels:**
 
-| Range   | Label     |
-| ------- | --------- |
-| 81–100  | Excellent |
-| 61–80   | Good      |
-| 41–60   | Fair      |
-| 21–40   | Poor      |
-| 0–20    | Very Poor |
+| Range  | Label     |
+| ------ | --------- |
+| 81–100 | Excellent |
+| 61–80  | Good      |
+| 41–60  | Fair      |
+| 21–40  | Poor      |
+| 0–20   | Very Poor |
 
 **Lend Breakdown Ranges returned in response:**
 
-| Label                  | Range              |
-| ---------------------- | ------------------ |
-| Less than ₹10,000      | ₹0 – ₹9,999        |
-| ₹10,000 – ₹50,000      | ₹10,000 – ₹50,000  |
-| Greater than ₹50,000   | ₹50,001+           |
+| Label                | Range             |
+| -------------------- | ----------------- |
+| Less than ₹10,000    | ₹0 – ₹9,999       |
+| ₹10,000 – ₹50,000    | ₹10,000 – ₹50,000 |
+| Greater than ₹50,000 | ₹50,001+          |
 
 ---
 
@@ -376,14 +376,14 @@ Lend records are created by authenticated users (typically `SHOP_OWNER`) to trac
 
 **Validation Rules:**
 
-| Field           | Rule                                              |
-| --------------- | ------------------------------------------------- |
-| `aadhaarNumber` | Exactly 12 numeric digits                         |
-| `endDate`       | Must be a future date (ISO 8601)                  |
-| `lendAmount`    | Must be > 0 and ≤ `totalAmount`                   |
-| `totalAmount`   | Must be > 0                                       |
+| Field           | Rule                                               |
+| --------------- | -------------------------------------------------- |
+| `aadhaarNumber` | Exactly 12 numeric digits                          |
+| `endDate`       | Must be a future date (ISO 8601)                   |
+| `lendAmount`    | Must be > 0 and ≤ `totalAmount`                    |
+| `totalAmount`   | Must be > 0                                        |
 | `phoneNumber`   | Valid mobile number — used to find/create customer |
-| `confirmed`     | Must be `true` to submit                          |
+| `confirmed`     | Must be `true` to submit                           |
 
 **Lend Status Values:** `pending` · `completed` · `overdue`
 
@@ -435,10 +435,10 @@ All errors follow a consistent response format:
 
 Logs are written to the `logs/` directory using **Winston Daily Rotate File**:
 
-| File                      | Content        | Retention |
-| ------------------------- | -------------- | --------- |
-| `combined-YYYY-MM-DD.log` | All log levels | 7 days    |
-| `error-YYYY-MM-DD.log`    | Error logs only | 7 days   |
+| File                      | Content         | Retention |
+| ------------------------- | --------------- | --------- |
+| `combined-YYYY-MM-DD.log` | All log levels  | 7 days    |
+| `error-YYYY-MM-DD.log`    | Error logs only | 7 days    |
 
 Older files are automatically deleted and archived as `.gz`.
 

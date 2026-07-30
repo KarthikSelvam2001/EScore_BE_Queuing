@@ -1,5 +1,5 @@
-const express    = require('express');
-const router     = express.Router();
+const express = require('express');
+const router = express.Router();
 const controller = require('../controllers/lend.controller');
 const { authenticateJwt } = require('../middleware/jwt.middleware');
 const { createLendValidator, mongoIdParamValidator } = require('../validators/lend.validator');

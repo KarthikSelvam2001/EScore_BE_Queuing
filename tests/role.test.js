@@ -55,7 +55,10 @@ const userRepo = require('../src/repositories/user.repository');
 const mockUser = { _id: '64f1a2b3c4d5e6f7a8b9c0d9', username: 'superadmin', roleId: null };
 
 const getToken = () =>
-  jwt.sign({ sub: mockUser._id, username: mockUser.username }, process.env.JWT_SECRET || 'test_secret');
+  jwt.sign(
+    { sub: mockUser._id, username: mockUser.username },
+    process.env.JWT_SECRET || 'test_secret'
+  );
 
 const authHeader = () => ({ Authorization: `Bearer ${getToken()}` });
 
@@ -89,9 +92,7 @@ describe('Roles', () => {
     it('should return 200 with role', async () => {
       roleRepo.findById.mockResolvedValue(mockRole);
 
-      const res = await request(app)
-        .get(`/api/v1/roles/${mockRole._id}`)
-        .set(authHeader());
+      const res = await request(app).get(`/api/v1/roles/${mockRole._id}`).set(authHeader());
 
       expect(res.statusCode).toBe(200);
       expect(res.body.data.role.roleCode).toBe('PAINT_SUPERVISOR');
@@ -100,9 +101,7 @@ describe('Roles', () => {
     it('should return 404 if role not found', async () => {
       roleRepo.findById.mockResolvedValue(null);
 
-      const res = await request(app)
-        .get(`/api/v1/roles/${mockRole._id}`)
-        .set(authHeader());
+      const res = await request(app).get(`/api/v1/roles/${mockRole._id}`).set(authHeader());
 
       expect(res.statusCode).toBe(404);
     });
@@ -180,9 +179,7 @@ describe('Roles', () => {
       roleRepo.findById.mockResolvedValue(mockRole);
       roleRepo.deleteById.mockResolvedValue(mockRole);
 
-      const res = await request(app)
-        .delete(`/api/v1/roles/${mockRole._id}`)
-        .set(authHeader());
+      const res = await request(app).delete(`/api/v1/roles/${mockRole._id}`).set(authHeader());
 
       expect(res.statusCode).toBe(200);
     });

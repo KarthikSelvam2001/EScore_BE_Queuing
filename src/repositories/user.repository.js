@@ -33,11 +33,7 @@ class UserRepository {
   }
 
   updateOtp(mobileNumber, code, expiresAt) {
-    return User.findOneAndUpdate(
-      { mobileNumber },
-      { otp: { code, expiresAt } },
-      { new: true }
-    );
+    return User.findOneAndUpdate({ mobileNumber }, { otp: { code, expiresAt } }, { new: true });
   }
 
   clearOtp(mobileNumber) {
@@ -49,35 +45,19 @@ class UserRepository {
   }
 
   updatePassword(mobileNumber, hashedPassword) {
-    return User.findOneAndUpdate(
-      { mobileNumber },
-      { password: hashedPassword },
-      { new: true }
-    );
+    return User.findOneAndUpdate({ mobileNumber }, { password: hashedPassword }, { new: true });
   }
 
   addRefreshToken(userId, token) {
-    return User.findByIdAndUpdate(
-      userId,
-      { $push: { refreshTokens: token } },
-      { new: true }
-    );
+    return User.findByIdAndUpdate(userId, { $push: { refreshTokens: token } }, { new: true });
   }
 
   removeRefreshToken(userId, token) {
-    return User.findByIdAndUpdate(
-      userId,
-      { $pull: { refreshTokens: token } },
-      { new: true }
-    );
+    return User.findByIdAndUpdate(userId, { $pull: { refreshTokens: token } }, { new: true });
   }
 
   clearAllRefreshTokens(userId) {
-    return User.findByIdAndUpdate(
-      userId,
-      { $set: { refreshTokens: [] } },
-      { new: true }
-    );
+    return User.findByIdAndUpdate(userId, { $set: { refreshTokens: [] } }, { new: true });
   }
 }
 

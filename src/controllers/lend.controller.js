@@ -1,5 +1,5 @@
-const lendService     = require('../services/lend.service');
-const ApiResponse     = require('../models/response.model');
+const lendService = require('../services/lend.service');
+const ApiResponse = require('../models/response.model');
 const { HTTP_STATUS } = require('../utils/constants');
 
 const create = async (req, res) => {

@@ -41,7 +41,10 @@ const mockUser = {
 };
 
 const getToken = () =>
-  jwt.sign({ sub: mockUser._id, username: mockUser.username }, process.env.JWT_SECRET || 'test_secret');
+  jwt.sign(
+    { sub: mockUser._id, username: mockUser.username },
+    process.env.JWT_SECRET || 'test_secret'
+  );
 
 const authHeader = () => ({ Authorization: `Bearer ${getToken()}` });
 
@@ -95,9 +98,7 @@ describe('Permissions', () => {
     });
 
     it('should return 400 for invalid mongo ID', async () => {
-      const res = await request(app)
-        .get('/api/v1/permissions/invalid-id')
-        .set(authHeader());
+      const res = await request(app).get('/api/v1/permissions/invalid-id').set(authHeader());
 
       expect(res.statusCode).toBe(400);
     });

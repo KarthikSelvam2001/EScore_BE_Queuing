@@ -1,5 +1,5 @@
 const customerRepo = require('../repositories/customer.repository');
-const lendRepo     = require('../repositories/lend.repository');
+const lendRepo = require('../repositories/lend.repository');
 const { MESSAGES, HTTP_STATUS, CREDIT_SCORE } = require('../utils/constants');
 
 const STATIC_OTP = '1234';
@@ -32,9 +32,9 @@ const verifyOtp = async (mobileNumber, otp) => {
   // ── Calculate credit score from lend history ──────────────────────────────
   const lends = await lendRepo.findByCustomerId(customer._id);
 
-  const totalLend  = lends.length;
-  const completed  = lends.filter((l) => l.status === 'completed').length;
-  const overdue    = lends.filter((l) => l.status === 'overdue').length;
+  const totalLend = lends.length;
+  const completed = lends.filter((l) => l.status === 'completed').length;
+  const overdue = lends.filter((l) => l.status === 'overdue').length;
 
   const creditScore = Math.max(0, 100 - overdue * 10);
 

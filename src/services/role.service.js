@@ -4,9 +4,7 @@ const { MESSAGES } = require('../utils/constants');
 
 class RoleService {
   async getAll(organizationId) {
-    const filter = organizationId
-      ? { $or: [{ organizationId }, { isSystemRole: true }] }
-      : {};
+    const filter = organizationId ? { $or: [{ organizationId }, { isSystemRole: true }] } : {};
     return roleRepository.findAll(filter);
   }
 

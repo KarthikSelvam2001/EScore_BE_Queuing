@@ -39,7 +39,10 @@ const userRepo = require('../src/repositories/user.repository');
 const mockUser = { _id: '64f1a2b3c4d5e6f7a8b9c0d9', username: 'superadmin', roleId: null };
 
 const getToken = () =>
-  jwt.sign({ sub: mockUser._id, username: mockUser.username }, process.env.JWT_SECRET || 'test_secret');
+  jwt.sign(
+    { sub: mockUser._id, username: mockUser.username },
+    process.env.JWT_SECRET || 'test_secret'
+  );
 
 const authHeader = () => ({ Authorization: `Bearer ${getToken()}` });
 
@@ -73,9 +76,7 @@ describe('Organizations', () => {
     it('should return 200 with organization', async () => {
       orgRepo.findById.mockResolvedValue(mockOrg);
 
-      const res = await request(app)
-        .get(`/api/v1/organizations/${mockOrg._id}`)
-        .set(authHeader());
+      const res = await request(app).get(`/api/v1/organizations/${mockOrg._id}`).set(authHeader());
 
       expect(res.statusCode).toBe(200);
       expect(res.body.data.organization.code).toBe('COLORCRAFT');
@@ -84,17 +85,13 @@ describe('Organizations', () => {
     it('should return 404 if organization not found', async () => {
       orgRepo.findById.mockResolvedValue(null);
 
-      const res = await request(app)
-        .get(`/api/v1/organizations/${mockOrg._id}`)
-        .set(authHeader());
+      const res = await request(app).get(`/api/v1/organizations/${mockOrg._id}`).set(authHeader());
 
       expect(res.statusCode).toBe(404);
     });
 
     it('should return 400 for invalid mongo ID', async () => {
-      const res = await request(app)
-        .get('/api/v1/organizations/invalid-id')
-        .set(authHeader());
+      const res = await request(app).get('/api/v1/organizations/invalid-id').set(authHeader());
 
       expect(res.statusCode).toBe(400);
     });
@@ -111,7 +108,11 @@ describe('Organizations', () => {
       const res = await request(app)
         .post('/api/v1/organizations')
         .set(authHeader())
-        .send({ name: 'ColorCraft Paints Pvt Ltd', code: 'COLORCRAFT', email: 'admin@colorcraft.com' });
+        .send({
+          name: 'ColorCraft Paints Pvt Ltd',
+          code: 'COLORCRAFT',
+          email: 'admin@colorcraft.com',
+        });
 
       expect(res.statusCode).toBe(201);
       expect(res.body.success).toBe(true);
@@ -133,7 +134,11 @@ describe('Organizations', () => {
       const res = await request(app)
         .post('/api/v1/organizations')
         .set(authHeader())
-        .send({ name: 'ColorCraft Paints Pvt Ltd', code: 'COLORCRAFT', email: 'admin@colorcraft.com' });
+        .send({
+          name: 'ColorCraft Paints Pvt Ltd',
+          code: 'COLORCRAFT',
+          email: 'admin@colorcraft.com',
+        });
 
       expect(res.statusCode).toBe(409);
     });
@@ -145,7 +150,11 @@ describe('Organizations', () => {
       const res = await request(app)
         .post('/api/v1/organizations')
         .set(authHeader())
-        .send({ name: 'ColorCraft Paints Pvt Ltd', code: 'COLORCRAFT', email: 'admin@colorcraft.com' });
+        .send({
+          name: 'ColorCraft Paints Pvt Ltd',
+          code: 'COLORCRAFT',
+          email: 'admin@colorcraft.com',
+        });
 
       expect(res.statusCode).toBe(409);
     });

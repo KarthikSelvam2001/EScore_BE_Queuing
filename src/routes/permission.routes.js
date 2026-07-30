@@ -66,7 +66,11 @@ const {
  *       401:
  *         description: Unauthorized
  */
-router.post('/permissions/default', authenticateJwt, permissionController.seedDefaults.bind(permissionController));
+router.post(
+  '/permissions/default',
+  authenticateJwt,
+  permissionController.seedDefaults.bind(permissionController)
+);
 
 /**
  * @swagger
@@ -90,7 +94,12 @@ router.post('/permissions/default', authenticateJwt, permissionController.seedDe
  *       409:
  *         description: Permission already exists
  */
-router.post('/permissions', authenticateJwt, ...createPermissionValidator, permissionController.create.bind(permissionController));
+router.post(
+  '/permissions',
+  authenticateJwt,
+  ...createPermissionValidator,
+  permissionController.create.bind(permissionController)
+);
 
 /**
  * @swagger
@@ -128,7 +137,12 @@ router.get('/permissions', authenticateJwt, permissionController.getAll.bind(per
  *       404:
  *         description: Permission not found
  */
-router.get('/permissions/:id', authenticateJwt, ...mongoIdParamValidator, permissionController.getById.bind(permissionController));
+router.get(
+  '/permissions/:id',
+  authenticateJwt,
+  ...mongoIdParamValidator,
+  permissionController.getById.bind(permissionController)
+);
 
 /**
  * @swagger
@@ -160,7 +174,12 @@ router.get('/permissions/:id', authenticateJwt, ...mongoIdParamValidator, permis
  *       409:
  *         description: Permission already exists
  */
-router.put('/permissions/:id', authenticateJwt, ...updatePermissionValidator, permissionController.update.bind(permissionController));
+router.put(
+  '/permissions/:id',
+  authenticateJwt,
+  ...updatePermissionValidator,
+  permissionController.update.bind(permissionController)
+);
 
 /**
  * @swagger
@@ -182,6 +201,11 @@ router.put('/permissions/:id', authenticateJwt, ...updatePermissionValidator, pe
  *       404:
  *         description: Permission not found
  */
-router.delete('/permissions/:id', authenticateJwt, ...mongoIdParamValidator, permissionController.remove.bind(permissionController));
+router.delete(
+  '/permissions/:id',
+  authenticateJwt,
+  ...mongoIdParamValidator,
+  permissionController.remove.bind(permissionController)
+);
 
 module.exports = router;

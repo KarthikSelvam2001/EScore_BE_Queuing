@@ -1,5 +1,5 @@
-const express    = require('express');
-const router     = express.Router();
+const express = require('express');
+const router = express.Router();
 const controller = require('../controllers/creditScore.controller');
 const { requestOtpValidator, verifyOtpValidator } = require('../validators/creditScore.validator');
 

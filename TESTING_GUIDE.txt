@@ -84,6 +84,7 @@ POST /auth/change-password
 Header: Authorization: Bearer <accessToken>
 Body:
   {
+    "mobileNumber": "+10000000000",
     "oldPassword": "SuperAdmin@123",
     "newPassword": "SuperAdmin@456",
     "confirmPassword": "SuperAdmin@456"

@@ -36,7 +36,8 @@ class AuthService {
       userRepository.findByEmail(data.email),
     ]);
 
-    if (byUsername) throw Object.assign(new Error(MESSAGES.DUPLICATE_USERNAME), { statusCode: 409 });
+    if (byUsername)
+      throw Object.assign(new Error(MESSAGES.DUPLICATE_USERNAME), { statusCode: 409 });
     if (byMobile) throw Object.assign(new Error(MESSAGES.DUPLICATE_MOBILE), { statusCode: 409 });
     if (byEmail) throw Object.assign(new Error(MESSAGES.DUPLICATE_EMAIL), { statusCode: 409 });
 
@@ -83,7 +84,11 @@ class AuthService {
     await userRepository.removeRefreshToken(user._id, token);
     await userRepository.addRefreshToken(user._id, newRefreshToken);
 
-    return { accessToken: newAccessToken, refreshToken: newRefreshToken, user: user.toSafeObject() };
+    return {
+      accessToken: newAccessToken,
+      refreshToken: newRefreshToken,
+      user: user.toSafeObject(),
+    };
   }
 
   // ─── Forgot Password ─────────────────────────────────────────────────────────
@@ -154,7 +159,8 @@ class AuthService {
     if (!user) throw Object.assign(new Error(MESSAGES.USER_NOT_FOUND), { statusCode: 404 });
 
     const isMatch = await user.comparePassword(oldPassword);
-    if (!isMatch) throw Object.assign(new Error(MESSAGES.OLD_PASSWORD_INCORRECT), { statusCode: 400 });
+    if (!isMatch)
+      throw Object.assign(new Error(MESSAGES.OLD_PASSWORD_INCORRECT), { statusCode: 400 });
 
     const isSame = await bcrypt.compare(newPassword, user.password);
     if (isSame) throw Object.assign(new Error(MESSAGES.SAME_PASSWORD), { statusCode: 400 });

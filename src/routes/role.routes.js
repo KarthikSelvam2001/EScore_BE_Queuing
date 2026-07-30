@@ -108,7 +108,12 @@ const {
  *       409:
  *         description: Role code already exists
  */
-router.post('/roles', authenticateJwt, ...createRoleValidator, roleController.create.bind(roleController));
+router.post(
+  '/roles',
+  authenticateJwt,
+  ...createRoleValidator,
+  roleController.create.bind(roleController)
+);
 
 /**
  * @swagger
@@ -146,7 +151,12 @@ router.get('/roles', authenticateJwt, roleController.getAll.bind(roleController)
  *       404:
  *         description: Role not found
  */
-router.get('/roles/:id', authenticateJwt, ...mongoIdParamValidator, roleController.getById.bind(roleController));
+router.get(
+  '/roles/:id',
+  authenticateJwt,
+  ...mongoIdParamValidator,
+  roleController.getById.bind(roleController)
+);
 
 /**
  * @swagger
@@ -180,7 +190,12 @@ router.get('/roles/:id', authenticateJwt, ...mongoIdParamValidator, roleControll
  *       409:
  *         description: Role code already exists
  */
-router.put('/roles/:id', authenticateJwt, ...updateRoleValidator, roleController.update.bind(roleController));
+router.put(
+  '/roles/:id',
+  authenticateJwt,
+  ...updateRoleValidator,
+  roleController.update.bind(roleController)
+);
 
 /**
  * @swagger
@@ -204,7 +219,12 @@ router.put('/roles/:id', authenticateJwt, ...updateRoleValidator, roleController
  *       404:
  *         description: Role not found
  */
-router.delete('/roles/:id', authenticateJwt, ...mongoIdParamValidator, roleController.remove.bind(roleController));
+router.delete(
+  '/roles/:id',
+  authenticateJwt,
+  ...mongoIdParamValidator,
+  roleController.remove.bind(roleController)
+);
 
 /**
  * @swagger
@@ -234,6 +254,11 @@ router.delete('/roles/:id', authenticateJwt, ...mongoIdParamValidator, roleContr
  *       404:
  *         description: Role or permission not found
  */
-router.post('/roles/:id/permissions', authenticateJwt, ...assignPermissionsValidator, roleController.assignPermissions.bind(roleController));
+router.post(
+  '/roles/:id/permissions',
+  authenticateJwt,
+  ...assignPermissionsValidator,
+  roleController.assignPermissions.bind(roleController)
+);
 
 module.exports = router;

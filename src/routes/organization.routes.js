@@ -112,7 +112,12 @@ const {
  *       409:
  *         description: Organization code or email already exists
  */
-router.post('/organizations', authenticateJwt, ...createOrganizationValidator, organizationController.create.bind(organizationController));
+router.post(
+  '/organizations',
+  authenticateJwt,
+  ...createOrganizationValidator,
+  organizationController.create.bind(organizationController)
+);
 
 /**
  * @swagger
@@ -128,7 +133,11 @@ router.post('/organizations', authenticateJwt, ...createOrganizationValidator, o
  *       401:
  *         description: Unauthorized
  */
-router.get('/organizations', authenticateJwt, organizationController.getAll.bind(organizationController));
+router.get(
+  '/organizations',
+  authenticateJwt,
+  organizationController.getAll.bind(organizationController)
+);
 
 /**
  * @swagger
@@ -150,7 +159,12 @@ router.get('/organizations', authenticateJwt, organizationController.getAll.bind
  *       404:
  *         description: Organization not found
  */
-router.get('/organizations/:id', authenticateJwt, ...mongoIdParamValidator, organizationController.getById.bind(organizationController));
+router.get(
+  '/organizations/:id',
+  authenticateJwt,
+  ...mongoIdParamValidator,
+  organizationController.getById.bind(organizationController)
+);
 
 /**
  * @swagger
@@ -182,7 +196,12 @@ router.get('/organizations/:id', authenticateJwt, ...mongoIdParamValidator, orga
  *       409:
  *         description: Code or email already exists
  */
-router.put('/organizations/:id', authenticateJwt, ...updateOrganizationValidator, organizationController.update.bind(organizationController));
+router.put(
+  '/organizations/:id',
+  authenticateJwt,
+  ...updateOrganizationValidator,
+  organizationController.update.bind(organizationController)
+);
 
 /**
  * @swagger
@@ -204,7 +223,12 @@ router.put('/organizations/:id', authenticateJwt, ...updateOrganizationValidator
  *       404:
  *         description: Organization not found
  */
-router.delete('/organizations/:id', authenticateJwt, ...mongoIdParamValidator, organizationController.remove.bind(organizationController));
+router.delete(
+  '/organizations/:id',
+  authenticateJwt,
+  ...mongoIdParamValidator,
+  organizationController.remove.bind(organizationController)
+);
 
 /**
  * @swagger
@@ -234,6 +258,11 @@ router.delete('/organizations/:id', authenticateJwt, ...mongoIdParamValidator, o
  *       404:
  *         description: Organization not found
  */
-router.patch('/organizations/:id/status', authenticateJwt, ...updateStatusValidator, organizationController.updateStatus.bind(organizationController));
+router.patch(
+  '/organizations/:id/status',
+  authenticateJwt,
+  ...updateStatusValidator,
+  organizationController.updateStatus.bind(organizationController)
+);
 
 module.exports = router;

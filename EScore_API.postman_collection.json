@@ -5,16 +5,15 @@
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [
-    { "key": "baseUrl",        "value": "http://localhost:3000/api/v1" },
-    { "key": "accessToken",    "value": "" },
-    { "key": "refreshToken",   "value": "" },
-    { "key": "permissionId",   "value": "" },
-    { "key": "roleId",         "value": "" },
+    { "key": "baseUrl", "value": "http://localhost:3000/api/v1" },
+    { "key": "accessToken", "value": "" },
+    { "key": "refreshToken", "value": "" },
+    { "key": "permissionId", "value": "" },
+    { "key": "roleId", "value": "" },
     { "key": "organizationId", "value": "" },
-    { "key": "lendId",         "value": "" }
+    { "key": "lendId", "value": "" }
   ],
   "item": [
-
     {
       "name": "Health",
       "item": [
@@ -51,7 +50,11 @@
           "request": {
             "method": "POST",
             "header": [{ "key": "Content-Type", "value": "application/json" }],
-            "url": { "raw": "{{baseUrl}}/auth/register", "host": ["{{baseUrl}}"], "path": ["auth", "register"] },
+            "url": {
+              "raw": "{{baseUrl}}/auth/register",
+              "host": ["{{baseUrl}}"],
+              "path": ["auth", "register"]
+            },
             "body": {
               "mode": "raw",
               "raw": "{\n  \"name\": \"Suresh Painter\",\n  \"username\": \"suresh_painter\",\n  \"mobileNumber\": \"+919876543210\",\n  \"email\": \"suresh@colorcraft.com\",\n  \"password\": \"Paint@123\",\n  \"confirmPassword\": \"Paint@123\",\n  \"organizationId\": null,\n  \"roleId\": null\n}"
@@ -78,7 +81,11 @@
           "request": {
             "method": "POST",
             "header": [{ "key": "Content-Type", "value": "application/json" }],
-            "url": { "raw": "{{baseUrl}}/auth/login", "host": ["{{baseUrl}}"], "path": ["auth", "login"] },
+            "url": {
+              "raw": "{{baseUrl}}/auth/login",
+              "host": ["{{baseUrl}}"],
+              "path": ["auth", "login"]
+            },
             "body": {
               "mode": "raw",
               "raw": "{\n  \"usernameOrMobile\": \"superadmin\",\n  \"password\": \"SuperAdmin@123\"\n}"
@@ -105,7 +112,11 @@
           "request": {
             "method": "POST",
             "header": [{ "key": "Content-Type", "value": "application/json" }],
-            "url": { "raw": "{{baseUrl}}/auth/login", "host": ["{{baseUrl}}"], "path": ["auth", "login"] },
+            "url": {
+              "raw": "{{baseUrl}}/auth/login",
+              "host": ["{{baseUrl}}"],
+              "path": ["auth", "login"]
+            },
             "body": {
               "mode": "raw",
               "raw": "{\n  \"usernameOrMobile\": \"rajan_orgadmin\",\n  \"password\": \"OrgAdmin@123\"\n}"
@@ -132,7 +143,11 @@
           "request": {
             "method": "POST",
             "header": [{ "key": "Content-Type", "value": "application/json" }],
-            "url": { "raw": "{{baseUrl}}/auth/login", "host": ["{{baseUrl}}"], "path": ["auth", "login"] },
+            "url": {
+              "raw": "{{baseUrl}}/auth/login",
+              "host": ["{{baseUrl}}"],
+              "path": ["auth", "login"]
+            },
             "body": {
               "mode": "raw",
               "raw": "{\n  \"usernameOrMobile\": \"meena_orgadmin\",\n  \"password\": \"OrgAdmin@123\"\n}"
@@ -159,7 +174,11 @@
           "request": {
             "method": "POST",
             "header": [{ "key": "Content-Type", "value": "application/json" }],
-            "url": { "raw": "{{baseUrl}}/auth/login", "host": ["{{baseUrl}}"], "path": ["auth", "login"] },
+            "url": {
+              "raw": "{{baseUrl}}/auth/login",
+              "host": ["{{baseUrl}}"],
+              "path": ["auth", "login"]
+            },
             "body": {
               "mode": "raw",
               "raw": "{\n  \"usernameOrMobile\": \"arjun_admin\",\n  \"password\": \"Admin@123\"\n}"
@@ -186,7 +205,11 @@
           "request": {
             "method": "POST",
             "header": [{ "key": "Content-Type", "value": "application/json" }],
-            "url": { "raw": "{{baseUrl}}/auth/login", "host": ["{{baseUrl}}"], "path": ["auth", "login"] },
+            "url": {
+              "raw": "{{baseUrl}}/auth/login",
+              "host": ["{{baseUrl}}"],
+              "path": ["auth", "login"]
+            },
             "body": {
               "mode": "raw",
               "raw": "{\n  \"usernameOrMobile\": \"priya_admin\",\n  \"password\": \"Admin@123\"\n}"
@@ -213,7 +236,11 @@
           "request": {
             "method": "POST",
             "header": [{ "key": "Content-Type", "value": "application/json" }],
-            "url": { "raw": "{{baseUrl}}/auth/login", "host": ["{{baseUrl}}"], "path": ["auth", "login"] },
+            "url": {
+              "raw": "{{baseUrl}}/auth/login",
+              "host": ["{{baseUrl}}"],
+              "path": ["auth", "login"]
+            },
             "body": {
               "mode": "raw",
               "raw": "{\n  \"usernameOrMobile\": \"selvam_shopowner\",\n  \"password\": \"ShopOwner@123\"\n}"
@@ -240,7 +267,11 @@
           "request": {
             "method": "POST",
             "header": [{ "key": "Content-Type", "value": "application/json" }],
-            "url": { "raw": "{{baseUrl}}/auth/login", "host": ["{{baseUrl}}"], "path": ["auth", "login"] },
+            "url": {
+              "raw": "{{baseUrl}}/auth/login",
+              "host": ["{{baseUrl}}"],
+              "path": ["auth", "login"]
+            },
             "body": {
               "mode": "raw",
               "raw": "{\n  \"usernameOrMobile\": \"kavitha_shopowner\",\n  \"password\": \"ShopOwner@123\"\n}"
@@ -267,7 +298,11 @@
           "request": {
             "method": "POST",
             "header": [{ "key": "Content-Type", "value": "application/json" }],
-            "url": { "raw": "{{baseUrl}}/auth/login", "host": ["{{baseUrl}}"], "path": ["auth", "login"] },
+            "url": {
+              "raw": "{{baseUrl}}/auth/login",
+              "host": ["{{baseUrl}}"],
+              "path": ["auth", "login"]
+            },
             "body": {
               "mode": "raw",
               "raw": "{\n  \"usernameOrMobile\": \"dinesh_user\",\n  \"password\": \"User@123\"\n}"
@@ -294,7 +329,11 @@
           "request": {
             "method": "POST",
             "header": [{ "key": "Content-Type", "value": "application/json" }],
-            "url": { "raw": "{{baseUrl}}/auth/login", "host": ["{{baseUrl}}"], "path": ["auth", "login"] },
+            "url": {
+              "raw": "{{baseUrl}}/auth/login",
+              "host": ["{{baseUrl}}"],
+              "path": ["auth", "login"]
+            },
             "body": {
               "mode": "raw",
               "raw": "{\n  \"usernameOrMobile\": \"lakshmi_user\",\n  \"password\": \"User@123\"\n}"
@@ -307,7 +346,11 @@
           "request": {
             "method": "GET",
             "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
-            "url": { "raw": "{{baseUrl}}/auth/validate-token", "host": ["{{baseUrl}}"], "path": ["auth", "validate-token"] }
+            "url": {
+              "raw": "{{baseUrl}}/auth/validate-token",
+              "host": ["{{baseUrl}}"],
+              "path": ["auth", "validate-token"]
+            }
           }
         },
 
@@ -330,7 +373,11 @@
           "request": {
             "method": "POST",
             "header": [{ "key": "Content-Type", "value": "application/json" }],
-            "url": { "raw": "{{baseUrl}}/auth/refresh-token", "host": ["{{baseUrl}}"], "path": ["auth", "refresh-token"] },
+            "url": {
+              "raw": "{{baseUrl}}/auth/refresh-token",
+              "host": ["{{baseUrl}}"],
+              "path": ["auth", "refresh-token"]
+            },
             "body": {
               "mode": "raw",
               "raw": "{\n  \"refreshToken\": \"{{refreshToken}}\"\n}"
@@ -343,7 +390,11 @@
           "request": {
             "method": "POST",
             "header": [{ "key": "Content-Type", "value": "application/json" }],
-            "url": { "raw": "{{baseUrl}}/auth/forgot-password", "host": ["{{baseUrl}}"], "path": ["auth", "forgot-password"] },
+            "url": {
+              "raw": "{{baseUrl}}/auth/forgot-password",
+              "host": ["{{baseUrl}}"],
+              "path": ["auth", "forgot-password"]
+            },
             "body": {
               "mode": "raw",
               "raw": "{\n  \"mobileNumber\": \"+11000000030\"\n}"
@@ -356,7 +407,11 @@
           "request": {
             "method": "POST",
             "header": [{ "key": "Content-Type", "value": "application/json" }],
-            "url": { "raw": "{{baseUrl}}/auth/verify-otp", "host": ["{{baseUrl}}"], "path": ["auth", "verify-otp"] },
+            "url": {
+              "raw": "{{baseUrl}}/auth/verify-otp",
+              "host": ["{{baseUrl}}"],
+              "path": ["auth", "verify-otp"]
+            },
             "body": {
               "mode": "raw",
               "raw": "{\n  \"mobileNumber\": \"+11000000030\",\n  \"otp\": \"123456\"\n}"
@@ -369,7 +424,11 @@
           "request": {
             "method": "POST",
             "header": [{ "key": "Content-Type", "value": "application/json" }],
-            "url": { "raw": "{{baseUrl}}/auth/reset-password", "host": ["{{baseUrl}}"], "path": ["auth", "reset-password"] },
+            "url": {
+              "raw": "{{baseUrl}}/auth/reset-password",
+              "host": ["{{baseUrl}}"],
+              "path": ["auth", "reset-password"]
+            },
             "body": {
               "mode": "raw",
               "raw": "{\n  \"mobileNumber\": \"+11000000030\",\n  \"newPassword\": \"ShopOwner@456\",\n  \"confirmPassword\": \"ShopOwner@456\"\n}"
@@ -385,10 +444,14 @@
               { "key": "Content-Type", "value": "application/json" },
               { "key": "Authorization", "value": "Bearer {{accessToken}}" }
             ],
-            "url": { "raw": "{{baseUrl}}/auth/change-password", "host": ["{{baseUrl}}"], "path": ["auth", "change-password"] },
+            "url": {
+              "raw": "{{baseUrl}}/auth/change-password",
+              "host": ["{{baseUrl}}"],
+              "path": ["auth", "change-password"]
+            },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"oldPassword\": \"ShopOwner@123\",\n  \"newPassword\": \"ShopOwner@456\",\n  \"confirmPassword\": \"ShopOwner@456\"\n}"
+              "raw": "{\n  \"mobileNumber\": \"+11000000030\",\n  \"oldPassword\": \"ShopOwner@123\",\n  \"newPassword\": \"ShopOwner@456\",\n  \"confirmPassword\": \"ShopOwner@456\"\n}"
             }
           }
         },
@@ -401,7 +464,11 @@
               { "key": "Content-Type", "value": "application/json" },
               { "key": "Authorization", "value": "Bearer {{accessToken}}" }
             ],
-            "url": { "raw": "{{baseUrl}}/auth/logout", "host": ["{{baseUrl}}"], "path": ["auth", "logout"] },
+            "url": {
+              "raw": "{{baseUrl}}/auth/logout",
+              "host": ["{{baseUrl}}"],
+              "path": ["auth", "logout"]
+            },
             "body": {
               "mode": "raw",
               "raw": "{\n  \"refreshToken\": \"{{refreshToken}}\"\n}"
@@ -419,7 +486,11 @@
           "request": {
             "method": "POST",
             "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
-            "url": { "raw": "{{baseUrl}}/permissions/default", "host": ["{{baseUrl}}"], "path": ["permissions", "default"] }
+            "url": {
+              "raw": "{{baseUrl}}/permissions/default",
+              "host": ["{{baseUrl}}"],
+              "path": ["permissions", "default"]
+            }
           }
         },
 
@@ -444,7 +515,11 @@
               { "key": "Content-Type", "value": "application/json" },
               { "key": "Authorization", "value": "Bearer {{accessToken}}" }
             ],
-            "url": { "raw": "{{baseUrl}}/permissions", "host": ["{{baseUrl}}"], "path": ["permissions"] },
+            "url": {
+              "raw": "{{baseUrl}}/permissions",
+              "host": ["{{baseUrl}}"],
+              "path": ["permissions"]
+            },
             "body": {
               "mode": "raw",
               "raw": "{\n  \"module\": \"paint\",\n  \"action\": \"create\",\n  \"description\": \"Create paint product\"\n}"
@@ -457,7 +532,11 @@
           "request": {
             "method": "GET",
             "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
-            "url": { "raw": "{{baseUrl}}/permissions", "host": ["{{baseUrl}}"], "path": ["permissions"] }
+            "url": {
+              "raw": "{{baseUrl}}/permissions",
+              "host": ["{{baseUrl}}"],
+              "path": ["permissions"]
+            }
           }
         },
 
@@ -466,7 +545,11 @@
           "request": {
             "method": "GET",
             "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
-            "url": { "raw": "{{baseUrl}}/permissions/{{permissionId}}", "host": ["{{baseUrl}}"], "path": ["permissions", "{{permissionId}}"] }
+            "url": {
+              "raw": "{{baseUrl}}/permissions/{{permissionId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["permissions", "{{permissionId}}"]
+            }
           }
         },
 
@@ -478,7 +561,11 @@
               { "key": "Content-Type", "value": "application/json" },
               { "key": "Authorization", "value": "Bearer {{accessToken}}" }
             ],
-            "url": { "raw": "{{baseUrl}}/permissions/{{permissionId}}", "host": ["{{baseUrl}}"], "path": ["permissions", "{{permissionId}}"] },
+            "url": {
+              "raw": "{{baseUrl}}/permissions/{{permissionId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["permissions", "{{permissionId}}"]
+            },
             "body": {
               "mode": "raw",
               "raw": "{\n  \"description\": \"Create a new paint product entry\"\n}"
@@ -491,7 +578,11 @@
           "request": {
             "method": "DELETE",
             "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
-            "url": { "raw": "{{baseUrl}}/permissions/{{permissionId}}", "host": ["{{baseUrl}}"], "path": ["permissions", "{{permissionId}}"] }
+            "url": {
+              "raw": "{{baseUrl}}/permissions/{{permissionId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["permissions", "{{permissionId}}"]
+            }
           }
         }
       ]
@@ -543,7 +634,11 @@
           "request": {
             "method": "GET",
             "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
-            "url": { "raw": "{{baseUrl}}/roles/{{roleId}}", "host": ["{{baseUrl}}"], "path": ["roles", "{{roleId}}"] }
+            "url": {
+              "raw": "{{baseUrl}}/roles/{{roleId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["roles", "{{roleId}}"]
+            }
           }
         },
 
@@ -555,7 +650,11 @@
               { "key": "Content-Type", "value": "application/json" },
               { "key": "Authorization", "value": "Bearer {{accessToken}}" }
             ],
-            "url": { "raw": "{{baseUrl}}/roles/{{roleId}}", "host": ["{{baseUrl}}"], "path": ["roles", "{{roleId}}"] },
+            "url": {
+              "raw": "{{baseUrl}}/roles/{{roleId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["roles", "{{roleId}}"]
+            },
             "body": {
               "mode": "raw",
               "raw": "{\n  \"description\": \"Supervises paint mixing, tinting and dispatch\",\n  \"isActive\": true\n}"
@@ -571,7 +670,11 @@
               { "key": "Content-Type", "value": "application/json" },
               { "key": "Authorization", "value": "Bearer {{accessToken}}" }
             ],
-            "url": { "raw": "{{baseUrl}}/roles/{{roleId}}/permissions", "host": ["{{baseUrl}}"], "path": ["roles", "{{roleId}}", "permissions"] },
+            "url": {
+              "raw": "{{baseUrl}}/roles/{{roleId}}/permissions",
+              "host": ["{{baseUrl}}"],
+              "path": ["roles", "{{roleId}}", "permissions"]
+            },
             "body": {
               "mode": "raw",
               "raw": "{\n  \"permissions\": [\"{{permissionId}}\"]\n}"
@@ -584,7 +687,11 @@
           "request": {
             "method": "DELETE",
             "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
-            "url": { "raw": "{{baseUrl}}/roles/{{roleId}}", "host": ["{{baseUrl}}"], "path": ["roles", "{{roleId}}"] }
+            "url": {
+              "raw": "{{baseUrl}}/roles/{{roleId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["roles", "{{roleId}}"]
+            }
           }
         }
       ]
@@ -614,7 +721,11 @@
               { "key": "Content-Type", "value": "application/json" },
               { "key": "Authorization", "value": "Bearer {{accessToken}}" }
             ],
-            "url": { "raw": "{{baseUrl}}/organizations", "host": ["{{baseUrl}}"], "path": ["organizations"] },
+            "url": {
+              "raw": "{{baseUrl}}/organizations",
+              "host": ["{{baseUrl}}"],
+              "path": ["organizations"]
+            },
             "body": {
               "mode": "raw",
               "raw": "{\n  \"name\": \"BrushMaster Paints\",\n  \"code\": \"BRUSHMASTER\",\n  \"email\": \"admin@brushmaster.com\",\n  \"phone\": \"+11000000099\",\n  \"address\": \"77 Enamel Street, Madurai\",\n  \"website\": \"https://brushmaster.com\",\n  \"status\": \"active\"\n}"
@@ -627,7 +738,11 @@
           "request": {
             "method": "GET",
             "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
-            "url": { "raw": "{{baseUrl}}/organizations", "host": ["{{baseUrl}}"], "path": ["organizations"] }
+            "url": {
+              "raw": "{{baseUrl}}/organizations",
+              "host": ["{{baseUrl}}"],
+              "path": ["organizations"]
+            }
           }
         },
 
@@ -636,7 +751,11 @@
           "request": {
             "method": "GET",
             "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
-            "url": { "raw": "{{baseUrl}}/organizations/{{organizationId}}", "host": ["{{baseUrl}}"], "path": ["organizations", "{{organizationId}}"] }
+            "url": {
+              "raw": "{{baseUrl}}/organizations/{{organizationId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["organizations", "{{organizationId}}"]
+            }
           }
         },
 
@@ -648,7 +767,11 @@
               { "key": "Content-Type", "value": "application/json" },
               { "key": "Authorization", "value": "Bearer {{accessToken}}" }
             ],
-            "url": { "raw": "{{baseUrl}}/organizations/{{organizationId}}", "host": ["{{baseUrl}}"], "path": ["organizations", "{{organizationId}}"] },
+            "url": {
+              "raw": "{{baseUrl}}/organizations/{{organizationId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["organizations", "{{organizationId}}"]
+            },
             "body": {
               "mode": "raw",
               "raw": "{\n  \"name\": \"BrushMaster Paints & Coatings\",\n  \"address\": \"77 Enamel Street, Madurai — 625001\"\n}"
@@ -664,7 +787,11 @@
               { "key": "Content-Type", "value": "application/json" },
               { "key": "Authorization", "value": "Bearer {{accessToken}}" }
             ],
-            "url": { "raw": "{{baseUrl}}/organizations/{{organizationId}}/status", "host": ["{{baseUrl}}"], "path": ["organizations", "{{organizationId}}", "status"] },
+            "url": {
+              "raw": "{{baseUrl}}/organizations/{{organizationId}}/status",
+              "host": ["{{baseUrl}}"],
+              "path": ["organizations", "{{organizationId}}", "status"]
+            },
             "body": {
               "mode": "raw",
               "raw": "{\n  \"status\": \"inactive\"\n}"
@@ -677,13 +804,15 @@
           "request": {
             "method": "DELETE",
             "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
-            "url": { "raw": "{{baseUrl}}/organizations/{{organizationId}}", "host": ["{{baseUrl}}"], "path": ["organizations", "{{organizationId}}"] }
+            "url": {
+              "raw": "{{baseUrl}}/organizations/{{organizationId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["organizations", "{{organizationId}}"]
+            }
           }
         }
       ]
-    }
-
-,
+    },
 
     {
       "name": "Credit Score",
@@ -693,7 +822,11 @@
           "request": {
             "method": "POST",
             "header": [{ "key": "Content-Type", "value": "application/json" }],
-            "url": { "raw": "{{baseUrl}}/credit-score/request-otp", "host": ["{{baseUrl}}"], "path": ["credit-score", "request-otp"] },
+            "url": {
+              "raw": "{{baseUrl}}/credit-score/request-otp",
+              "host": ["{{baseUrl}}"],
+              "path": ["credit-score", "request-otp"]
+            },
             "body": {
               "mode": "raw",
               "raw": "{\n  \"mobileNumber\": \"+919876543210\"\n}"
@@ -706,7 +839,11 @@
           "request": {
             "method": "POST",
             "header": [{ "key": "Content-Type", "value": "application/json" }],
-            "url": { "raw": "{{baseUrl}}/credit-score/verify-otp", "host": ["{{baseUrl}}"], "path": ["credit-score", "verify-otp"] },
+            "url": {
+              "raw": "{{baseUrl}}/credit-score/verify-otp",
+              "host": ["{{baseUrl}}"],
+              "path": ["credit-score", "verify-otp"]
+            },
             "body": {
               "mode": "raw",
               "raw": "{\n  \"mobileNumber\": \"+919876543210\",\n  \"otp\": \"1234\"\n}"
@@ -719,7 +856,11 @@
           "request": {
             "method": "POST",
             "header": [{ "key": "Content-Type", "value": "application/json" }],
-            "url": { "raw": "{{baseUrl}}/credit-score/verify-otp", "host": ["{{baseUrl}}"], "path": ["credit-score", "verify-otp"] },
+            "url": {
+              "raw": "{{baseUrl}}/credit-score/verify-otp",
+              "host": ["{{baseUrl}}"],
+              "path": ["credit-score", "verify-otp"]
+            },
             "body": {
               "mode": "raw",
               "raw": "{\n  \"mobileNumber\": \"+919876543210\",\n  \"otp\": \"0000\"\n}"
@@ -732,7 +873,11 @@
           "request": {
             "method": "POST",
             "header": [{ "key": "Content-Type", "value": "application/json" }],
-            "url": { "raw": "{{baseUrl}}/credit-score/verify-otp", "host": ["{{baseUrl}}"], "path": ["credit-score", "verify-otp"] },
+            "url": {
+              "raw": "{{baseUrl}}/credit-score/verify-otp",
+              "host": ["{{baseUrl}}"],
+              "path": ["credit-score", "verify-otp"]
+            },
             "body": {
               "mode": "raw",
               "raw": "{\n  \"mobileNumber\": \"+919999999999\",\n  \"otp\": \"1234\"\n}"
@@ -833,7 +978,11 @@
           "request": {
             "method": "GET",
             "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
-            "url": { "raw": "{{baseUrl}}/lends/{{lendId}}", "host": ["{{baseUrl}}"], "path": ["lends", "{{lendId}}"] }
+            "url": {
+              "raw": "{{baseUrl}}/lends/{{lendId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["lends", "{{lendId}}"]
+            }
           }
         },
 
@@ -842,7 +991,11 @@
           "request": {
             "method": "GET",
             "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
-            "url": { "raw": "{{baseUrl}}/lends/not-a-valid-id", "host": ["{{baseUrl}}"], "path": ["lends", "not-a-valid-id"] }
+            "url": {
+              "raw": "{{baseUrl}}/lends/not-a-valid-id",
+              "host": ["{{baseUrl}}"],
+              "path": ["lends", "not-a-valid-id"]
+            }
           }
         },
 
@@ -851,7 +1004,11 @@
           "request": {
             "method": "GET",
             "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
-            "url": { "raw": "{{baseUrl}}/lends/000000000000000000000000", "host": ["{{baseUrl}}"], "path": ["lends", "000000000000000000000000"] }
+            "url": {
+              "raw": "{{baseUrl}}/lends/000000000000000000000000",
+              "host": ["{{baseUrl}}"],
+              "path": ["lends", "000000000000000000000000"]
+            }
           }
         },
 
@@ -860,7 +1017,11 @@
           "request": {
             "method": "POST",
             "header": [{ "key": "Content-Type", "value": "application/json" }],
-            "url": { "raw": "{{baseUrl}}/credit-score/verify-otp", "host": ["{{baseUrl}}"], "path": ["credit-score", "verify-otp"] },
+            "url": {
+              "raw": "{{baseUrl}}/credit-score/verify-otp",
+              "host": ["{{baseUrl}}"],
+              "path": ["credit-score", "verify-otp"]
+            },
             "body": {
               "mode": "raw",
               "raw": "{\n  \"mobileNumber\": \"+919876543210\",\n  \"otp\": \"1234\"\n}"
@@ -869,6 +1030,5 @@
         }
       ]
     }
-
   ]
 }

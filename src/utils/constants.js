@@ -52,12 +52,12 @@ module.exports = {
     ROLE_INACTIVE: 'Access denied: role not found or inactive',
 
     // Credit Score
-    CREDIT_SCORE_OTP_SENT:     'OTP sent successfully',
+    CREDIT_SCORE_OTP_SENT: 'OTP sent successfully',
     CREDIT_SCORE_OTP_VERIFIED: 'OTP verified successfully',
-    CUSTOMER_NOT_FOUND:        'Customer not found',
+    CUSTOMER_NOT_FOUND: 'Customer not found',
 
     // Lend
-    LEND_CREATED:   'Lend created successfully',
+    LEND_CREATED: 'Lend created successfully',
     LEND_NOT_FOUND: 'Lend not found',
 
     // Auth Errors
@@ -88,46 +88,46 @@ module.exports = {
     DEFAULTS: [
       // Organization
       { module: 'organization', action: 'create', description: 'Create organization' },
-      { module: 'organization', action: 'read',   description: 'Read organization' },
+      { module: 'organization', action: 'read', description: 'Read organization' },
       { module: 'organization', action: 'update', description: 'Update organization' },
       { module: 'organization', action: 'delete', description: 'Delete organization' },
       // Users
       { module: 'user', action: 'create', description: 'Create user' },
-      { module: 'user', action: 'read',   description: 'Read user' },
+      { module: 'user', action: 'read', description: 'Read user' },
       { module: 'user', action: 'update', description: 'Update user' },
       { module: 'user', action: 'delete', description: 'Delete user' },
       // Roles
       { module: 'role', action: 'create', description: 'Create role' },
-      { module: 'role', action: 'read',   description: 'Read role' },
+      { module: 'role', action: 'read', description: 'Read role' },
       { module: 'role', action: 'update', description: 'Update role' },
       { module: 'role', action: 'delete', description: 'Delete role' },
       // Permissions
-      { module: 'permission',   action: 'create', description: 'Create permission' },
-      { module: 'permission',   action: 'read',   description: 'Read permission' },
-      { module: 'permission',   action: 'update', description: 'Update permission' },
-      { module: 'permission',   action: 'delete', description: 'Delete permission' },
+      { module: 'permission', action: 'create', description: 'Create permission' },
+      { module: 'permission', action: 'read', description: 'Read permission' },
+      { module: 'permission', action: 'update', description: 'Update permission' },
+      { module: 'permission', action: 'delete', description: 'Delete permission' },
       // Credit Score
-      { module: 'credit_score', action: 'read',   description: 'Read credit score' },
+      { module: 'credit_score', action: 'read', description: 'Read credit score' },
       // Lend
-      { module: 'lend',         action: 'create', description: 'Create lend' },
-      { module: 'lend',         action: 'read',   description: 'Read lend' },
-      { module: 'lend',         action: 'update', description: 'Update lend' },
-      { module: 'lend',         action: 'delete', description: 'Delete lend' },
+      { module: 'lend', action: 'create', description: 'Create lend' },
+      { module: 'lend', action: 'read', description: 'Read lend' },
+      { module: 'lend', action: 'update', description: 'Update lend' },
+      { module: 'lend', action: 'delete', description: 'Delete lend' },
     ],
   },
 
   CREDIT_SCORE: {
     SCORE_LABELS: [
       { min: 81, max: 100, label: 'Excellent' },
-      { min: 61, max: 80,  label: 'Good'      },
-      { min: 41, max: 60,  label: 'Fair'      },
-      { min: 21, max: 40,  label: 'Poor'      },
-      { min: 0,  max: 20,  label: 'Very Poor' },
+      { min: 61, max: 80, label: 'Good' },
+      { min: 41, max: 60, label: 'Fair' },
+      { min: 21, max: 40, label: 'Poor' },
+      { min: 0, max: 20, label: 'Very Poor' },
     ],
     LEND_BREAKDOWN_RANGES: [
-      { label: 'Less than ₹10,000',       min: 0,     max: 9999  },
-      { label: '₹10,000 – ₹50,000',       min: 10000, max: 50000 },
-      { label: 'Greater than ₹50,000',    min: 50001, max: Infinity },
+      { label: 'Less than ₹10,000', min: 0, max: 9999 },
+      { label: '₹10,000 – ₹50,000', min: 10000, max: 50000 },
+      { label: 'Greater than ₹50,000', min: 50001, max: Infinity },
     ],
   },
 

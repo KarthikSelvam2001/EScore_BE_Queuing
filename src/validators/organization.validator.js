@@ -29,13 +29,21 @@ const createOrganizationValidator = [
     .withMessage('Invalid email address')
     .normalizeEmail(),
 
-  body('phone').optional({ nullable: true }).trim().isMobilePhone().withMessage('Invalid phone number'),
+  body('phone')
+    .optional({ nullable: true })
+    .trim()
+    .isMobilePhone()
+    .withMessage('Invalid phone number'),
 
   body('address').optional({ nullable: true }).trim(),
 
   body('logo').optional({ nullable: true }).trim().isURL().withMessage('Logo must be a valid URL'),
 
-  body('website').optional({ nullable: true }).trim().isURL().withMessage('Website must be a valid URL'),
+  body('website')
+    .optional({ nullable: true })
+    .trim()
+    .isURL()
+    .withMessage('Website must be a valid URL'),
 
   body('status')
     .optional()
@@ -67,13 +75,21 @@ const updateOrganizationValidator = [
     .withMessage('Invalid email address')
     .normalizeEmail(),
 
-  body('phone').optional({ nullable: true }).trim().isMobilePhone().withMessage('Invalid phone number'),
+  body('phone')
+    .optional({ nullable: true })
+    .trim()
+    .isMobilePhone()
+    .withMessage('Invalid phone number'),
 
   body('address').optional({ nullable: true }).trim(),
 
   body('logo').optional({ nullable: true }).trim().isURL().withMessage('Logo must be a valid URL'),
 
-  body('website').optional({ nullable: true }).trim().isURL().withMessage('Website must be a valid URL'),
+  body('website')
+    .optional({ nullable: true })
+    .trim()
+    .isURL()
+    .withMessage('Website must be a valid URL'),
 
   handleValidation,
 ];
@@ -91,10 +107,7 @@ const updateStatusValidator = [
   handleValidation,
 ];
 
-const mongoIdParamValidator = [
-  param('id').isMongoId().withMessage('Invalid ID'),
-  handleValidation,
-];
+const mongoIdParamValidator = [param('id').isMongoId().withMessage('Invalid ID'), handleValidation];
 
 module.exports = {
   createOrganizationValidator,
