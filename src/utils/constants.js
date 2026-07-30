@@ -51,6 +51,15 @@ module.exports = {
     NO_ROLE_ASSIGNED: 'Access denied: no role assigned',
     ROLE_INACTIVE: 'Access denied: role not found or inactive',
 
+    // Credit Score
+    CREDIT_SCORE_OTP_SENT:     'OTP sent successfully',
+    CREDIT_SCORE_OTP_VERIFIED: 'OTP verified successfully',
+    CUSTOMER_NOT_FOUND:        'Customer not found',
+
+    // Lend
+    LEND_CREATED:   'Lend created successfully',
+    LEND_NOT_FOUND: 'Lend not found',
+
     // Auth Errors
     INVALID_CREDENTIALS: 'Invalid username/mobile or password',
     USER_NOT_FOUND: 'User not found',
@@ -93,10 +102,32 @@ module.exports = {
       { module: 'role', action: 'update', description: 'Update role' },
       { module: 'role', action: 'delete', description: 'Delete role' },
       // Permissions
-      { module: 'permission', action: 'create', description: 'Create permission' },
-      { module: 'permission', action: 'read',   description: 'Read permission' },
-      { module: 'permission', action: 'update', description: 'Update permission' },
-      { module: 'permission', action: 'delete', description: 'Delete permission' },
+      { module: 'permission',   action: 'create', description: 'Create permission' },
+      { module: 'permission',   action: 'read',   description: 'Read permission' },
+      { module: 'permission',   action: 'update', description: 'Update permission' },
+      { module: 'permission',   action: 'delete', description: 'Delete permission' },
+      // Credit Score
+      { module: 'credit_score', action: 'read',   description: 'Read credit score' },
+      // Lend
+      { module: 'lend',         action: 'create', description: 'Create lend' },
+      { module: 'lend',         action: 'read',   description: 'Read lend' },
+      { module: 'lend',         action: 'update', description: 'Update lend' },
+      { module: 'lend',         action: 'delete', description: 'Delete lend' },
+    ],
+  },
+
+  CREDIT_SCORE: {
+    SCORE_LABELS: [
+      { min: 81, max: 100, label: 'Excellent' },
+      { min: 61, max: 80,  label: 'Good'      },
+      { min: 41, max: 60,  label: 'Fair'      },
+      { min: 21, max: 40,  label: 'Poor'      },
+      { min: 0,  max: 20,  label: 'Very Poor' },
+    ],
+    LEND_BREAKDOWN_RANGES: [
+      { label: 'Less than ₹10,000',       min: 0,     max: 9999  },
+      { label: '₹10,000 – ₹50,000',       min: 10000, max: 50000 },
+      { label: 'Greater than ₹50,000',    min: 50001, max: Infinity },
     ],
   },
 
