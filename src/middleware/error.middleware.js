@@ -12,7 +12,7 @@ const errorHandler = (err, req, res, _next) => {
     body: req.body,
   });
 
-  const statusCode = err.statusCode || HTTP_STATUS.INTERNAL_ERROR;
+  const statusCode = err.statusCode || err.status || HTTP_STATUS.INTERNAL_ERROR;
   const message = config.NODE_ENV === 'production' ? MESSAGES.SERVER_ERROR : err.message;
 
   res.status(statusCode).json(ApiResponse.error(message));

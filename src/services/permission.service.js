@@ -1,5 +1,5 @@
 const permissionRepository = require('../repositories/permission.repository');
-const { PERMISSIONS } = require('../utils/constants');
+const { PERMISSIONS, MESSAGES } = require('../utils/constants');
 
 class PermissionService {
   async getAll() {
@@ -9,7 +9,7 @@ class PermissionService {
   async getById(id) {
     const permission = await permissionRepository.findById(id);
     if (!permission) {
-      const error = new Error('Permission not found');
+      const error = new Error(MESSAGES.PERMISSION_NOT_FOUND);
       error.statusCode = 404;
       throw error;
     }
@@ -20,7 +20,7 @@ class PermissionService {
     const code = `${data.module}.${data.action}`.toLowerCase();
     const existing = await permissionRepository.findByCode(code);
     if (existing) {
-      const error = new Error('Permission already exists');
+      const error = new Error(MESSAGES.PERMISSION_EXISTS);
       error.statusCode = 409;
       throw error;
     }
@@ -38,7 +38,7 @@ class PermissionService {
 
       const existing = await permissionRepository.findByCode(code);
       if (existing && existing._id.toString() !== id) {
-        const error = new Error('Permission with this module and action already exists');
+        const error = new Error(MESSAGES.PERMISSION_EXISTS);
         error.statusCode = 409;
         throw error;
       }

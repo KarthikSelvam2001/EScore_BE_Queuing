@@ -1,4 +1,5 @@
 const organizationRepository = require('../repositories/organization.repository');
+const { MESSAGES } = require('../utils/constants');
 
 class OrganizationService {
   async getAll() {
@@ -8,7 +9,7 @@ class OrganizationService {
   async getById(id) {
     const organization = await organizationRepository.findById(id);
     if (!organization) {
-      const error = new Error('Organization not found');
+      const error = new Error(MESSAGES.ORG_NOT_FOUND);
       error.statusCode = 404;
       throw error;
     }
@@ -22,13 +23,13 @@ class OrganizationService {
     ]);
 
     if (existingCode) {
-      const error = new Error('Organization code already exists');
+      const error = new Error(MESSAGES.ORG_CODE_EXISTS);
       error.statusCode = 409;
       throw error;
     }
 
     if (existingEmail) {
-      const error = new Error('Organization email already registered');
+      const error = new Error(MESSAGES.ORG_EMAIL_EXISTS);
       error.statusCode = 409;
       throw error;
     }
@@ -42,7 +43,7 @@ class OrganizationService {
     if (data.code) {
       const existing = await organizationRepository.findByCode(data.code);
       if (existing && existing._id.toString() !== id) {
-        const error = new Error('Organization code already exists');
+        const error = new Error(MESSAGES.ORG_CODE_EXISTS);
         error.statusCode = 409;
         throw error;
       }
@@ -51,7 +52,7 @@ class OrganizationService {
     if (data.email) {
       const existing = await organizationRepository.findByEmail(data.email);
       if (existing && existing._id.toString() !== id) {
-        const error = new Error('Organization email already registered');
+        const error = new Error(MESSAGES.ORG_EMAIL_EXISTS);
         error.statusCode = 409;
         throw error;
       }

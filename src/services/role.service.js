@@ -1,5 +1,6 @@
 const roleRepository = require('../repositories/role.repository');
 const permissionRepository = require('../repositories/permission.repository');
+const { MESSAGES } = require('../utils/constants');
 
 class RoleService {
   async getAll(organizationId) {
@@ -12,7 +13,7 @@ class RoleService {
   async getById(id) {
     const role = await roleRepository.findById(id);
     if (!role) {
-      const error = new Error('Role not found');
+      const error = new Error(MESSAGES.ROLE_NOT_FOUND);
       error.statusCode = 404;
       throw error;
     }
@@ -22,7 +23,7 @@ class RoleService {
   async create(data) {
     const existing = await roleRepository.findByCode(data.roleCode);
     if (existing) {
-      const error = new Error('Role code already exists');
+      const error = new Error(MESSAGES.ROLE_CODE_EXISTS);
       error.statusCode = 409;
       throw error;
     }
@@ -33,7 +34,7 @@ class RoleService {
     const role = await this.getById(id);
 
     if (role.isSystemRole) {
-      const error = new Error('System roles cannot be modified');
+      const error = new Error(MESSAGES.ROLE_SYSTEM_MODIFY);
       error.statusCode = 403;
       throw error;
     }
@@ -41,7 +42,7 @@ class RoleService {
     if (data.roleCode) {
       const existing = await roleRepository.findByCode(data.roleCode);
       if (existing && existing._id.toString() !== id) {
-        const error = new Error('Role code already exists');
+        const error = new Error(MESSAGES.ROLE_CODE_EXISTS);
         error.statusCode = 409;
         throw error;
       }
@@ -54,7 +55,7 @@ class RoleService {
     const role = await this.getById(id);
 
     if (role.isSystemRole) {
-      const error = new Error('System roles cannot be deleted');
+      const error = new Error(MESSAGES.ROLE_SYSTEM_DELETE);
       error.statusCode = 403;
       throw error;
     }
@@ -67,7 +68,7 @@ class RoleService {
 
     const permissions = await permissionRepository.findByIds(permissionIds);
     if (permissions.length !== permissionIds.length) {
-      const error = new Error('One or more permissions not found');
+      const error = new Error(MESSAGES.PERMISSION_NOT_FOUND);
       error.statusCode = 404;
       throw error;
     }

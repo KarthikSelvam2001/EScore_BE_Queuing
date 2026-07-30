@@ -28,7 +28,7 @@ class AuthController {
 
   async register(req, res, next) {
     try {
-      if (!this._validate(req, res)) return;
+      if (!this._validateSimple(req, res)) return;
       const { confirmPassword, ...data } = req.body;
       const user = await authService.register(data);
       res.status(HTTP_STATUS.CREATED).json(ApiResponse.success({ message: MESSAGES.REGISTER_SUCCESS, user }));
@@ -39,7 +39,7 @@ class AuthController {
 
   async login(req, res, next) {
     try {
-      if (!this._validate(req, res)) return;
+      if (!this._validateSimple(req, res)) return;
       const { usernameOrMobile, password } = req.body;
       const result = await authService.login(usernameOrMobile, password);
       res.status(HTTP_STATUS.OK).json(ApiResponse.success({ message: MESSAGES.LOGIN_SUCCESS, ...result }));
@@ -50,7 +50,7 @@ class AuthController {
 
   async refreshToken(req, res, next) {
     try {
-      if (!this._validate(req, res)) return;
+      if (!this._validateSimple(req, res)) return;
       const { refreshToken } = req.body;
       const result = await authService.refreshToken(refreshToken);
       res.status(HTTP_STATUS.OK).json(ApiResponse.success({ message: MESSAGES.TOKEN_REFRESHED, ...result }));
@@ -61,7 +61,7 @@ class AuthController {
 
   async forgotPassword(req, res, next) {
     try {
-      if (!this._validate(req, res)) return;
+      if (!this._validateSimple(req, res)) return;
       const { mobileNumber } = req.body;
       const result = await authService.forgotPassword(mobileNumber);
       res.status(HTTP_STATUS.OK).json(ApiResponse.success(result));
@@ -72,7 +72,7 @@ class AuthController {
 
   async verifyOtp(req, res, next) {
     try {
-      if (!this._validate(req, res)) return;
+      if (!this._validateSimple(req, res)) return;
       const { mobileNumber, otp } = req.body;
       const result = await authService.verifyOtp(mobileNumber, otp);
       res.status(HTTP_STATUS.OK).json(ApiResponse.success(result));
@@ -94,7 +94,7 @@ class AuthController {
 
   async changePassword(req, res, next) {
     try {
-      if (!this._validate(req, res)) return;
+      if (!this._validateSimple(req, res)) return;
       const { mobileNumber, oldPassword, newPassword } = req.body;
       const result = await authService.changePassword(mobileNumber, oldPassword, newPassword);
       res.status(HTTP_STATUS.OK).json(ApiResponse.success(result));
@@ -105,7 +105,7 @@ class AuthController {
 
   async logout(req, res, next) {
     try {
-      if (!this._validate(req, res)) return;
+      if (!this._validateSimple(req, res)) return;
       const { refreshToken } = req.body;
       const result = await authService.logout(req.user._id, refreshToken);
       res.status(HTTP_STATUS.OK).json(ApiResponse.success(result));

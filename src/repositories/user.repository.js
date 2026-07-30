@@ -2,7 +2,7 @@ const User = require('../models/user.model');
 
 class UserRepository {
   findById(id) {
-    return User.findById(id);
+    return User.findById(id).populate({ path: 'roleId', populate: { path: 'permissions' } });
   }
 
   findByUsername(username) {

@@ -171,19 +171,23 @@ const runSeed = async () => {
     }
   }
 
-  // ── 8. Audit log for role permission assignments ───────────────────────────────
+  // ── 8. Audit log for role permission assignments (once only) ─────────────────
   console.log('\nLogging role permission assignments...');
-  for (const [roleCode, codes] of Object.entries(ROLE_PERMISSION_MAP)) {
-    const role = roleByCode[roleCode];
-    if (!role) continue;
-    await audit(superAdmin._id, 'permission_change', 'role', { roleCode, permissionsAssigned: codes });
+  const existingAudit = await AuditLog.findOne({ action: 'permission_change', module: 'role', ipAddress: SEEDER_IP });
+  if (!existingAudit) {
+    for (const [roleCode, codes] of Object.entries(ROLE_PERMISSION_MAP)) {
+      const role = roleByCode[roleCode];
+      if (!role) continue;
+      await audit(superAdmin._id, 'permission_change', 'role', { roleCode, permissionsAssigned: codes });
+    }
+    await audit(superAdmin._id, 'permission_change', 'role', {
+      roleCode: ROLES.SUPER_ADMIN,
+      permissionsAssigned: allPermissions.map((p) => p.permissionCode),
+    });
+    console.log('  Role permission audit logs created');
+  } else {
+    console.log('  Role permission audit logs already exist, skipping');
   }
-  // Super Admin assignment log
-  await audit(superAdmin._id, 'permission_change', 'role', {
-    roleCode: ROLES.SUPER_ADMIN,
-    permissionsAssigned: allPermissions.map((p) => p.permissionCode),
-  });
-  console.log('  Role permission audit logs created');
 
   logger.info('Seeding complete ✓');
 };
