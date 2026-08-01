@@ -75,6 +75,19 @@ userSchema.methods.toSafeObject = function () {
   delete obj.password;
   delete obj.refreshTokens;
   delete obj.otp;
+
+  obj.role =
+    obj.roleId && typeof obj.roleId === 'object'
+      ? { _id: obj.roleId._id, roleName: obj.roleId.roleName, roleCode: obj.roleId.roleCode }
+      : obj.roleId ?? null;
+  delete obj.roleId;
+
+  obj.organization =
+    obj.organizationId && typeof obj.organizationId === 'object'
+      ? { _id: obj.organizationId._id, name: obj.organizationId.name, code: obj.organizationId.code }
+      : obj.organizationId ?? null;
+  delete obj.organizationId;
+
   return obj;
 };
 

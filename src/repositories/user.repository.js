@@ -20,11 +20,13 @@ class UserRepository {
   findByUsernameOrMobile(usernameOrMobile) {
     return User.findOne({
       $or: [{ username: usernameOrMobile.toLowerCase() }, { mobileNumber: usernameOrMobile }],
-    });
+    })
+      .populate('roleId')
+      .populate('organizationId');
   }
 
   findByRefreshToken(token) {
-    return User.findOne({ refreshTokens: token });
+    return User.findOne({ refreshTokens: token }).populate('roleId').populate('organizationId');
   }
 
   create(data) {
