@@ -1,4 +1,3 @@
-const { authorize } = require('../middleware/authorize.middleware');
 const ApiResponse = require('../models/response.model');
 const { HTTP_STATUS, MESSAGES } = require('../utils/constants');
 

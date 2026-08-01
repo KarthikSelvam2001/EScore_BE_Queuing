@@ -20,6 +20,13 @@ const auditLogSchema = new mongoose.Schema(
         'organization_change',
         'login',
         'logout',
+        'register',
+        'forgot_password',
+        'reset_password',
+        'change_password',
+        'settings_update',
+        'otp_request',
+        'credit_score_view',
       ],
     },
     module: {

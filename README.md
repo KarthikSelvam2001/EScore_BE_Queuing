@@ -201,6 +201,12 @@ Base URL: `http://localhost:3000/api/v1`
 | GET    | `/lends`     | Bearer | List lends (filtered by role — see RBAC below) |
 | GET    | `/lends/:id` | Bearer | Get lend by ID                                 |
 
+### Audit Logs
+
+| Method | Endpoint       | Auth   | Description                          |
+| ------ | -------------- | ------ | ------------------------------------ |
+| GET    | `/audit-logs`  | Bearer | Get paginated audit logs (SUPER_ADMIN only) |
+
 ### Credit Score
 
 | Method | Endpoint                    | Auth   | Description                        |

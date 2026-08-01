@@ -6,6 +6,7 @@ const permissionRoutes = require('./permission.routes');
 const roleRoutes = require('./role.routes');
 const organizationRoutes = require('./organization.routes');
 const userRoutes = require('./user.routes');
+const auditLogRoutes = require('./auditLog.routes');
 const creditScoreRoutes = require('./creditScore.routes');
 const lendRoutes = require('./lend.routes');
 
@@ -15,6 +16,7 @@ router.use(permissionRoutes);
 router.use(roleRoutes);
 router.use(organizationRoutes);
 router.use(userRoutes);
+router.use(auditLogRoutes);
 router.use(creditScoreRoutes);
 router.use(lendRoutes);
 

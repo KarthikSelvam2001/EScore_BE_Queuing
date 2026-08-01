@@ -3,6 +3,7 @@ const bcrypt = require('bcryptjs');
 const crypto = require('crypto');
 const userRepository = require('../repositories/user.repository');
 const smsService = require('./sms.service');
+const auditLogService = require('./auditLog.service');
 const config = require('../config/env.config');
 const { AUTH, MESSAGES } = require('../utils/constants');
 
@@ -42,6 +43,7 @@ class AuthService {
     if (byEmail) throw Object.assign(new Error(MESSAGES.DUPLICATE_EMAIL), { statusCode: 409 });
 
     const user = await userRepository.create(data);
+    auditLogService.log({ userId: user._id, action: 'register', module: 'auth', newData: { username: user.username, mobileNumber: user.mobileNumber } });
     return user.toSafeObject();
   }
 
@@ -64,7 +66,7 @@ class AuthService {
     const refreshToken = this._generateRefreshToken(payload);
 
     await userRepository.addRefreshToken(user._id, refreshToken);
-
+    auditLogService.log({ userId: user._id, action: 'login', module: 'auth', newData: { username: user.username } });
     return { accessToken, refreshToken, user: user.toSafeObject() };
   }
 
@@ -93,7 +95,7 @@ class AuthService {
 
     await userRepository.removeRefreshToken(user._id, token);
     await userRepository.addRefreshToken(user._id, newRefreshToken);
-
+    auditLogService.log({ userId: user._id, action: 'login', module: 'auth', newData: { tokenRotated: true } });
     return {
       accessToken: newAccessToken,
       refreshToken: newRefreshToken,
@@ -112,7 +114,7 @@ class AuthService {
 
     await userRepository.updateOtp(mobileNumber, otp, expiresAt);
     await smsService.sendOtp(mobileNumber, otp);
-
+    auditLogService.log({ userId: user._id, action: 'forgot_password', module: 'auth', newData: { mobileNumber } });
     return { message: MESSAGES.OTP_SENT };
   }
 
@@ -158,7 +160,7 @@ class AuthService {
 
     const hashed = await bcrypt.hash(newPassword, AUTH.BCRYPT_ROUNDS);
     await userRepository.updatePassword(mobileNumber, hashed);
-
+    auditLogService.log({ userId: user._id, action: 'reset_password', module: 'auth', newData: { mobileNumber } });
     return { message: MESSAGES.PASSWORD_RESET_SUCCESS };
   }
 
@@ -177,7 +179,7 @@ class AuthService {
 
     const hashed = await bcrypt.hash(newPassword, AUTH.BCRYPT_ROUNDS);
     await userRepository.updatePassword(mobileNumber, hashed);
-
+    auditLogService.log({ userId: user._id, action: 'change_password', module: 'auth', newData: { mobileNumber } });
     return { message: MESSAGES.CHANGE_PASSWORD_SUCCESS };
   }
 
@@ -189,6 +191,7 @@ class AuthService {
     } else {
       await userRepository.clearAllRefreshTokens(userId);
     }
+    auditLogService.log({ userId, action: 'logout', module: 'auth', newData: { loggedOut: true } });
     return { message: MESSAGES.LOGOUT_SUCCESS, accessToken: null, refreshToken: null };
   }
 
