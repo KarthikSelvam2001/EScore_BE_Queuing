@@ -821,7 +821,10 @@
           "name": "Request OTP",
           "request": {
             "method": "POST",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{accessToken}}" }
+            ],
             "url": {
               "raw": "{{baseUrl}}/credit-score/request-otp",
               "host": ["{{baseUrl}}"],
@@ -838,7 +841,10 @@
           "name": "Verify OTP — New Customer (score 100)",
           "request": {
             "method": "POST",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{accessToken}}" }
+            ],
             "url": {
               "raw": "{{baseUrl}}/credit-score/verify-otp",
               "host": ["{{baseUrl}}"],
@@ -855,7 +861,10 @@
           "name": "Verify OTP — Wrong OTP (400)",
           "request": {
             "method": "POST",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{accessToken}}" }
+            ],
             "url": {
               "raw": "{{baseUrl}}/credit-score/verify-otp",
               "host": ["{{baseUrl}}"],
@@ -872,7 +881,10 @@
           "name": "Verify OTP — No Request First (404)",
           "request": {
             "method": "POST",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{accessToken}}" }
+            ],
             "url": {
               "raw": "{{baseUrl}}/credit-score/verify-otp",
               "host": ["{{baseUrl}}"],
@@ -1016,7 +1028,10 @@
           "name": "Verify OTP After Lend (score reflects history)",
           "request": {
             "method": "POST",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{accessToken}}" }
+            ],
             "url": {
               "raw": "{{baseUrl}}/credit-score/verify-otp",
               "host": ["{{baseUrl}}"],

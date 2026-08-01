@@ -197,10 +197,10 @@ Base URL: `http://localhost:3000/api/v1`
 
 ### Credit Score
 
-| Method | Endpoint                    | Auth | Description                        |
-| ------ | --------------------------- | ---- | ---------------------------------- |
-| POST   | `/credit-score/request-otp` | No   | Send OTP to customer mobile        |
-| POST   | `/credit-score/verify-otp`  | No   | Verify OTP and return credit score |
+| Method | Endpoint                    | Auth   | Description                        |
+| ------ | --------------------------- | ------ | ---------------------------------- |
+| POST   | `/credit-score/request-otp` | Bearer | Send OTP to customer mobile        |
+| POST   | `/credit-score/verify-otp`  | Bearer | Verify OTP and return credit score |
 
 ---
 
@@ -332,7 +332,7 @@ Running `npm run seed` also creates the following sample organizations and users
 
 ## Credit Score System
 
-The credit score flow is **public** (no authentication required) and is designed for shop owners to check a customer's creditworthiness via mobile OTP.
+The credit score flow requires **Bearer token authentication** and is designed for shop owners to check a customer's creditworthiness via mobile OTP.
 
 **Flow:**
 

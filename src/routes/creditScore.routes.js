@@ -1,13 +1,14 @@
 const express = require('express');
 const router = express.Router();
 const controller = require('../controllers/creditScore.controller');
+const { authenticateJwt } = require('../middleware/jwt.middleware');
 const { requestOtpValidator, verifyOtpValidator } = require('../validators/creditScore.validator');
 
 /**
  * @swagger
  * tags:
  *   name: Credit Score
- *   description: Credit score check via OTP
+ *   description: Credit score check via OTP — Bearer token required
  */
 
 /**
@@ -18,8 +19,10 @@ const { requestOtpValidator, verifyOtpValidator } = require('../validators/credi
  *     description: |
  *       Sends a static OTP (1234) to the given mobile number.
  *       If the customer does not exist, a new customer record is created automatically.
- *       No authentication required.
+ *       **Bearer token required.**
  *     tags: [Credit Score]
+ *     security:
+ *       - BearerAuth: []
  *     requestBody:
  *       required: true
  *       content:
@@ -44,8 +47,10 @@ const { requestOtpValidator, verifyOtpValidator } = require('../validators/credi
  *                 mobileNumber: "+916382542631"
  *       400:
  *         description: Invalid mobile number format
+ *       401:
+ *         description: Unauthorized — Bearer token required
  */
-router.post('/credit-score/request-otp', requestOtpValidator, controller.requestOtp);
+router.post('/credit-score/request-otp', authenticateJwt, requestOtpValidator, controller.requestOtp);
 
 /**
  * @swagger
@@ -55,6 +60,7 @@ router.post('/credit-score/request-otp', requestOtpValidator, controller.request
  *     description: |
  *       Verifies the OTP (static: 1234) and returns the customer's credit score
  *       calculated from their lend history.
+ *       **Bearer token required.**
  *
  *       **Score Formula:** `max(0, 100 - overdue_lends × 10)`
  *
@@ -71,9 +77,9 @@ router.post('/credit-score/request-otp', requestOtpValidator, controller.request
  *       - Less than ₹10,000
  *       - ₹10,000 – ₹50,000
  *       - Greater than ₹50,000
- *
- *       No authentication required.
  *     tags: [Credit Score]
+ *     security:
+ *       - BearerAuth: []
  *     requestBody:
  *       required: true
  *       content:
@@ -119,6 +125,8 @@ router.post('/credit-score/request-otp', requestOtpValidator, controller.request
  *               success: false
  *               timestamp: "2026-07-30T10:00:00.000Z"
  *               error: "Invalid or expired OTP"
+ *       401:
+ *         description: Unauthorized — Bearer token required
  *       404:
  *         description: Customer not found — request OTP first
  *         content:
@@ -128,6 +136,6 @@ router.post('/credit-score/request-otp', requestOtpValidator, controller.request
  *               timestamp: "2026-07-30T10:00:00.000Z"
  *               error: "Customer not found"
  */
-router.post('/credit-score/verify-otp', verifyOtpValidator, controller.verifyOtp);
+router.post('/credit-score/verify-otp', authenticateJwt, verifyOtpValidator, controller.verifyOtp);
 
 module.exports = router;
