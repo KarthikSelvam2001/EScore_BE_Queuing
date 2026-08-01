@@ -59,6 +59,11 @@ module.exports = {
     // Lend
     LEND_CREATED: 'Lend created successfully',
     LEND_NOT_FOUND: 'Lend not found',
+    AADHAAR_PHONE_MISMATCH: 'This Aadhaar number is already linked to a different phone number',
+    PHONE_AADHAAR_MISMATCH: 'This phone number is already linked to a different Aadhaar number',
+
+    // User
+    SETTINGS_UPDATED: 'Settings updated successfully',
 
     // Auth Errors
     INVALID_CREDENTIALS: 'Invalid username/mobile or password',

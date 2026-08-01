@@ -61,6 +61,10 @@ class UserRepository {
   clearAllRefreshTokens(userId) {
     return User.findByIdAndUpdate(userId, { $set: { refreshTokens: [] } }, { new: true });
   }
+
+  updateSettings(userId, update) {
+    return User.findByIdAndUpdate(userId, { $set: update }, { new: true }).populate('roleId').populate('organizationId');
+  }
 }
 
 module.exports = new UserRepository();

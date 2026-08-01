@@ -415,6 +415,14 @@ Invalid Aadhaar (11 digits):
   POST /lends  { ...body, "aadhaarNumber": "12345678901" }
   Expected: 400
 
+Aadhaar linked to different phone:
+  POST /lends  { ...body, "aadhaarNumber": "123456789012", "phoneNumber": "+919999999999" }
+  Expected: 409 — "This Aadhaar number is already linked to a different phone number"
+
+Phone linked to different Aadhaar:
+  POST /lends  { ...body, "aadhaarNumber": "999999999999", "phoneNumber": "+919876543210" }
+  Expected: 409 — "This phone number is already linked to a different Aadhaar number"
+
 No token:
   POST /lends  (no Authorization header)
   Expected: 401
@@ -428,11 +436,75 @@ Non-existent lend:
   Expected: 404
 
 ================================================================================
+PHASE 8 — USER SETTINGS
+================================================================================
+
+STEP 1 — Login (any user)
+──────────────────────────────
+POST /auth/login
+Body:
+  {
+    "usernameOrMobile": "selvam_shopowner",
+    "password": "ShopOwner@123"
+  }
+Expected: 200
+Note: login response includes settings { isDark, fontFamily, fontSize, colorCode, brightness, isDefault }
+Save: accessToken
+
+─────────────────────────────────────────────────────────────────────────────
+STEP 2 — Update Settings
+──────────────────────────────
+PATCH /users/settings
+Header: Authorization: Bearer <accessToken>
+Body:
+  {
+    "isDark": true,
+    "fontFamily": "Roboto",
+    "fontSize": 16,
+    "colorCode": "#FF5722",
+    "brightness": 80
+  }
+Expected: 200
+  {
+    "success": true,
+    "data": {
+      "message": "Settings updated successfully",
+      "user": {
+        ...user fields...
+        "settings": {
+          "isDark": true,
+          "fontFamily": "Roboto",
+          "fontSize": 16,
+          "colorCode": "#FF5722",
+          "brightness": 80,
+          "isDefault": false
+        }
+      }
+    }
+  }
+Note: isDefault auto-set to false when any setting is changed
+
+─────────────────────────────────────────────────────────────────────────────
+ERROR CASES
+──────────────────────────────
+Invalid colorCode:
+  PATCH /users/settings  { "colorCode": "red" }
+  Expected: 400 — "colorCode must be a valid hex color"
+
+fontSize out of range:
+  PATCH /users/settings  { "fontSize": 100 }
+  Expected: 400 — "fontSize must be between 8 and 32"
+
+No token:
+  PATCH /users/settings  (no Authorization header)
+  Expected: 401
+
+================================================================================
 FULL END-TO-END FLOW SUMMARY
 ================================================================================
 
 1.  GET  /health                          → server alive
-2.  POST /auth/login (superadmin)         → get accessToken
+2.  POST /auth/login (superadmin)         → get accessToken, note role+org+settings in response
 3.  POST /permissions/default             → seed 21 permissions
 4.  GET  /permissions                     → verify permissions exist
 5.  GET  /roles                           → verify 5 system roles exist
@@ -445,6 +517,7 @@ FULL END-TO-END FLOW SUMMARY
 12. GET  /lends/<lendId>                  → get single lend
 13. POST /credit-score/request-otp        → OTP sent again
 14. POST /credit-score/verify-otp         → score 100, totalLend: 1
+15. PATCH /users/settings                 → update UI settings, isDefault becomes false
 
 ================================================================================
 SEEDED TEST USERS

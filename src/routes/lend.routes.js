@@ -148,6 +148,7 @@ const { createLendValidator, mongoIdParamValidator } = require('../validators/le
  *       - `endDate` must be a future date
  *       - `lendAmount` must not exceed `totalAmount`
  *       - `confirmed` must be `true`
+ *       - One `aadhaarNumber` can only link to one `phoneNumber` (and vice versa)
  *     tags: [Lends]
  *     security:
  *       - BearerAuth: []
@@ -183,6 +184,8 @@ const { createLendValidator, mongoIdParamValidator } = require('../validators/le
  *         description: Validation error (invalid aadhaar / past endDate / lendAmount > totalAmount / confirmed false)
  *       401:
  *         description: Unauthorized — Bearer token required
+ *       409:
+ *         description: Aadhaar linked to different phone, or phone linked to different Aadhaar
  */
 router.post('/lends', authenticateJwt, createLendValidator, controller.create);
 

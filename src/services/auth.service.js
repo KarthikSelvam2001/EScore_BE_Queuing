@@ -54,7 +54,12 @@ class AuthService {
     const isMatch = await user.comparePassword(password);
     if (!isMatch) throw Object.assign(new Error(MESSAGES.INVALID_CREDENTIALS), { statusCode: 401 });
 
-    const payload = { sub: user._id, username: user.username };
+    const payload = {
+      sub: user._id,
+      username: user.username,
+      roleCode: user.roleId?.roleCode ?? null,
+      organizationId: user.organizationId?._id ?? user.organizationId ?? null,
+    };
     const accessToken = this._generateAccessToken(payload);
     const refreshToken = this._generateRefreshToken(payload);
 
@@ -77,7 +82,12 @@ class AuthService {
     if (!user) throw Object.assign(new Error(MESSAGES.INVALID_REFRESH_TOKEN), { statusCode: 401 });
 
     // Rotate refresh token
-    const payload = { sub: decoded.sub, username: decoded.username };
+    const payload = {
+      sub: decoded.sub,
+      username: decoded.username,
+      roleCode: decoded.roleCode ?? null,
+      organizationId: decoded.organizationId ?? null,
+    };
     const newAccessToken = this._generateAccessToken(payload);
     const newRefreshToken = this._generateRefreshToken(payload);
 

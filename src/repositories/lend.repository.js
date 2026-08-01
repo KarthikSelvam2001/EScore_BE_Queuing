@@ -18,6 +18,12 @@ class LendRepository {
   findByCustomerId(customerId) {
     return Lend.find({ customerId });
   }
+  findByAadhaar(aadhaarNumber) {
+    return Lend.findOne({ aadhaarNumber });
+  }
+  findByPhone(phoneNumber) {
+    return Lend.findOne({ phoneNumber });
+  }
   updateStatus(id, status) {
     return Lend.findByIdAndUpdate(id, { status }, { new: true });
   }

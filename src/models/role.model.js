@@ -41,6 +41,20 @@ const roleSchema = new mongoose.Schema(
   },
   {
     timestamps: true,
+    toJSON: {
+      transform(doc, ret) {
+        ret.organization = ret.organizationId ?? null;
+        delete ret.organizationId;
+        return ret;
+      },
+    },
+    toObject: {
+      transform(doc, ret) {
+        ret.organization = ret.organizationId ?? null;
+        delete ret.organizationId;
+        return ret;
+      },
+    },
   }
 );
 

@@ -1,23 +1,26 @@
 const Role = require('../models/role.model');
 
 class RoleRepository {
+  _withPopulate(query) {
+    return query.populate('permissions').populate('organizationId', '_id name code');
+  }
+
   findAll(filter = {}) {
-    return Role.find(filter).populate('permissions').sort({ roleName: 1 });
+    return this._withPopulate(Role.find(filter)).sort({ roleName: 1 });
   }
 
   findById(id) {
-    return Role.findById(id).populate('permissions');
+    return this._withPopulate(Role.findById(id));
   }
 
   findByCode(roleCode) {
-    return Role.findOne({ roleCode: roleCode.toUpperCase() }).populate('permissions');
+    return this._withPopulate(Role.findOne({ roleCode: roleCode.toUpperCase() }));
   }
 
   findByOrganization(organizationId) {
-    return Role.find({
-      $or: [{ organizationId }, { isSystemRole: true }],
-      isActive: true,
-    }).populate('permissions');
+    return this._withPopulate(
+      Role.find({ $or: [{ organizationId }, { isSystemRole: true }], isActive: true })
+    );
   }
 
   create(data) {
@@ -26,17 +29,15 @@ class RoleRepository {
   }
 
   updateById(id, data) {
-    return Role.findByIdAndUpdate(id, data, { new: true, runValidators: true }).populate(
-      'permissions'
+    return this._withPopulate(
+      Role.findByIdAndUpdate(id, data, { new: true, runValidators: true })
     );
   }
 
   assignPermissions(id, permissionIds) {
-    return Role.findByIdAndUpdate(
-      id,
-      { $set: { permissions: permissionIds } },
-      { new: true }
-    ).populate('permissions');
+    return this._withPopulate(
+      Role.findByIdAndUpdate(id, { $set: { permissions: permissionIds } }, { new: true })
+    );
   }
 
   deleteById(id) {

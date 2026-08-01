@@ -10,6 +10,22 @@ const create = async (data, userId, organizationId) => {
     customer = await customerRepo.create({ mobileNumber: data.phoneNumber });
   }
 
+  // aadhaarNumber must always link to the same phoneNumber
+  const existingByAadhaar = await lendRepo.findByAadhaar(data.aadhaarNumber);
+  if (existingByAadhaar && existingByAadhaar.phoneNumber !== data.phoneNumber) {
+    const err = new Error(MESSAGES.AADHAAR_PHONE_MISMATCH);
+    err.statusCode = 409;
+    throw err;
+  }
+
+  // phoneNumber must always link to the same aadhaarNumber
+  const existingByPhone = await lendRepo.findByPhone(data.phoneNumber);
+  if (existingByPhone && existingByPhone.aadhaarNumber !== data.aadhaarNumber) {
+    const err = new Error(MESSAGES.PHONE_AADHAAR_MISMATCH);
+    err.statusCode = 409;
+    throw err;
+  }
+
   const lend = await lendRepo.create({
     ...data,
     customerId: customer._id,

@@ -187,6 +187,12 @@ Base URL: `http://localhost:3000/api/v1`
 | DELETE | `/organizations/:id`        | Bearer | Soft delete an organization |
 | PATCH  | `/organizations/:id/status` | Bearer | Update organization status  |
 
+### Users
+
+| Method | Endpoint           | Auth   | Description                  |
+| ------ | ------------------ | ------ | ---------------------------- |
+| PATCH  | `/users/settings`  | Bearer | Update logged-in user settings |
+
 ### Lends
 
 | Method | Endpoint     | Auth   | Description                                    |
@@ -218,6 +224,46 @@ Authorization: Bearer <accessToken>
 | ------------- | ------ |
 | Access Token  | 1 hour |
 | Refresh Token | 1 day  |
+
+**JWT Payload (decoded):**
+
+```json
+{
+  "sub": "<userId>",
+  "username": "selvam_shopowner",
+  "roleCode": "SHOP_OWNER",
+  "organizationId": "<orgId>",
+  "iat": 1720000000,
+  "exp": 1720003600
+}
+```
+
+**Login / Refresh Token response includes populated `user` object:**
+
+```json
+{
+  "accessToken": "...",
+  "refreshToken": "...",
+  "user": {
+    "_id": "...",
+    "name": "Selvam",
+    "username": "selvam_shopowner",
+    "mobileNumber": "+11000000030",
+    "email": "selvam@colorcraft.com",
+    "role": { "_id": "...", "roleName": "Shop Owner", "roleCode": "SHOP_OWNER" },
+    "organization": { "_id": "...", "name": "ColorCraft Paints Pvt Ltd", "code": "COLORCRAFT" },
+    "settings": {
+      "isDark": false,
+      "fontFamily": "Inter",
+      "fontSize": 14,
+      "colorCode": "#1976D2",
+      "brightness": 100,
+      "isDefault": true
+    },
+    "isActive": true
+  }
+}
+```
 
 **OTP Expiry (forgot-password flow):** 5 minutes
 
@@ -385,6 +431,12 @@ Lend records are created by authenticated users (typically `SHOP_OWNER`) to trac
 | `phoneNumber`   | Valid mobile number — used to find/create customer |
 | `confirmed`     | Must be `true` to submit                           |
 
+**Aadhaar ↔ Phone Uniqueness:**
+
+- One `aadhaarNumber` can only ever be linked to one `phoneNumber`
+- One `phoneNumber` can only ever be linked to one `aadhaarNumber`
+- Submitting a mismatched pair returns `409 Conflict`
+
 **Lend Status Values:** `pending` · `completed` · `overdue`
 
 > `createdBy` and `organizationId` are automatically set from the logged-in user's token.
@@ -446,6 +498,23 @@ Console output is enabled in `development` mode only.
 
 ---
 
+## User Settings
+
+Each user has a `settings` object stored on their profile, returned in every login and refresh token response.
+
+| Field        | Type    | Default    | Description                        |
+| ------------ | ------- | ---------- | ---------------------------------- |
+| `isDark`     | Boolean | `false`    | Dark mode toggle                   |
+| `fontFamily` | String  | `Inter`    | UI font family                     |
+| `fontSize`   | Number  | `14`       | Font size (8–32)                   |
+| `colorCode`  | String  | `#1976D2`  | Primary color (hex)                |
+| `brightness` | Number  | `100`      | Brightness level (0–100)           |
+| `isDefault`  | Boolean | `true`     | `false` once user customizes       |
+
+Update via `PATCH /users/settings` with Bearer token. Only send fields you want to change.
+
+---
+
 ## Testing
 
 ```bash
@@ -461,7 +530,9 @@ tests/
 ├── auth.test.js            # Auth endpoints
 ├── permission.test.js      # Permission CRUD
 ├── role.test.js            # Role CRUD + permission assignment
-└── organization.test.js    # Organization CRUD + status
+├── organization.test.js    # Organization CRUD + status
+├── lend.test.js            # Lend CRUD
+└── creditScore.test.js     # Credit score flow
 ```
 
 Coverage report is generated in the `coverage/` directory.

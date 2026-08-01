@@ -55,6 +55,14 @@ const userSchema = new mongoose.Schema(
       type: Boolean,
       default: true,
     },
+    settings: {
+      isDark: { type: Boolean, default: false },
+      fontFamily: { type: String, default: 'Inter' },
+      fontSize: { type: Number, default: 14 },
+      colorCode: { type: String, default: '#25D366' },
+      brightness: { type: Number, default: 100 },
+      isDefault: { type: Boolean, default: true },
+    },
   },
   {
     timestamps: true,
