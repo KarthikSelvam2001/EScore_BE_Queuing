@@ -54,7 +54,13 @@ class PermissionService {
   }
 
   async seedDefaults() {
-    const results = await permissionRepository.insertMany(PERMISSIONS.DEFAULTS);
+    const permDocs = PERMISSIONS.DEFAULTS.map((p) => ({
+      module: p.module,
+      action: p.action,
+      description: p.description,
+      permissionCode: `${p.module}.${p.action}`,
+    }));
+    const results = await permissionRepository.insertMany(permDocs);
     return results;
   }
 }

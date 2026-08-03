@@ -2,7 +2,9 @@ const User = require('../models/user.model');
 
 class UserRepository {
   findById(id) {
-    return User.findById(id).populate({ path: 'roleId', populate: { path: 'permissions' } });
+    return User.findById(id)
+      .populate({ path: 'roleId', populate: { path: 'permissions' } })
+      .populate('shopId');
   }
 
   findByPrimaryMobile(number) {

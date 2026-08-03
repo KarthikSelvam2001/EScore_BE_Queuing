@@ -61,6 +61,9 @@ module.exports = {
     AADHAAR_PHONE_MISMATCH: 'This Aadhaar number is already linked to a different phone number',
     PHONE_AADHAAR_MISMATCH: 'This phone number is already linked to a different Aadhaar number',
 
+    // Rate limit
+    RATE_LIMIT: 'Too many requests, please try again later.',
+
     // User
     SETTINGS_UPDATED: 'Settings updated successfully',
     USER_CREATED: 'User created successfully',

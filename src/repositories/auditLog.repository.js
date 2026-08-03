@@ -22,7 +22,7 @@ class AuditLogRepository {
 
     return Promise.all([
       AuditLog.find(filter)
-        .populate('userId', 'name email username')
+        .populate('userId', 'name mobileNumbers')
         .sort({ createdAt: -1 })
         .skip(skip)
         .limit(limit),
