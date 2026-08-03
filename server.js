@@ -1,6 +1,7 @@
 const app = require('./app');
 const config = require('./src/config/env.config');
 const connectDB = require('./src/config/database');
+const runSeed = require('./src/seeders/index');
 const logger = require('./src/utils/logger');
 const fs = require('fs');
 const path = require('path');
@@ -14,7 +15,12 @@ let server;
 
 const startServer = async () => {
   try {
+
+    logger.info('Connecting to MongoDB...');
     await connectDB();
+
+    logger.info('Running seeder...');
+    await runSeed();
 
     server = app.listen(config.PORT, () => {
       const base = `http://localhost:${config.PORT}/api/${config.API_VERSION}`;
