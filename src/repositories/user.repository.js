@@ -5,49 +5,71 @@ class UserRepository {
     return User.findById(id).populate({ path: 'roleId', populate: { path: 'permissions' } });
   }
 
-  findByUsername(username) {
-    return User.findOne({ username: username.toLowerCase() });
+  findByPrimaryMobile(number) {
+    return User.findOne({ mobileNumbers: { $elemMatch: { number, isPrimary: true } } });
   }
 
-  findByMobile(mobileNumber) {
-    return User.findOne({ mobileNumber });
+  findByAnyMobile(number) {
+    return User.findOne({ 'mobileNumbers.number': number });
   }
 
-  findByEmail(email) {
-    return User.findOne({ email: email.toLowerCase() });
-  }
-
-  findByUsernameOrMobile(usernameOrMobile) {
-    return User.findOne({
-      $or: [{ username: usernameOrMobile.toLowerCase() }, { mobileNumber: usernameOrMobile }],
-    })
-      .populate('roleId')
-      .populate('organizationId');
+  // Login: match primary mobile
+  findByMobileForAuth(number) {
+    return User.findOne({ mobileNumbers: { $elemMatch: { number, isPrimary: true } } })
+      .populate({ path: 'roleId', populate: { path: 'permissions' } })
+      .populate('shopId');
   }
 
   findByRefreshToken(token) {
-    return User.findOne({ refreshTokens: token }).populate('roleId').populate('organizationId');
+    return User.findOne({ refreshTokens: token }).populate('roleId').populate('shopId');
+  }
+
+  findAll(filter = {}) {
+    return User.find(filter).populate('roleId').populate('shopId').sort({ createdAt: -1 });
   }
 
   create(data) {
-    const user = new User(data);
-    return user.save();
+    return new User(data).save();
   }
 
-  updateOtp(mobileNumber, code, expiresAt) {
-    return User.findOneAndUpdate({ mobileNumber }, { otp: { code, expiresAt } }, { new: true });
+  updateById(id, data) {
+    return User.findByIdAndUpdate(id, data, { new: true, runValidators: true })
+      .populate('roleId')
+      .populate('shopId');
   }
 
-  clearOtp(mobileNumber) {
+  updateStatus(id, isActive) {
+    return User.findByIdAndUpdate(id, { isActive }, { new: true })
+      .populate({ path: 'roleId', populate: { path: 'permissions' } })
+      .populate('shopId');
+  }
+
+  softDeleteById(id) {
+    return User.findByIdAndUpdate(id, { isActive: false }, { new: true });
+  }
+
+  updateOtp(primaryMobile, code, expiresAt) {
     return User.findOneAndUpdate(
-      { mobileNumber },
+      { mobileNumbers: { $elemMatch: { number: primaryMobile, isPrimary: true } } },
+      { otp: { code, expiresAt } },
+      { new: true }
+    );
+  }
+
+  clearOtp(primaryMobile) {
+    return User.findOneAndUpdate(
+      { mobileNumbers: { $elemMatch: { number: primaryMobile, isPrimary: true } } },
       { otp: { code: null, expiresAt: null } },
       { new: true }
     );
   }
 
-  updatePassword(mobileNumber, hashedPassword) {
-    return User.findOneAndUpdate({ mobileNumber }, { password: hashedPassword }, { new: true });
+  updatePassword(primaryMobile, hashedPassword) {
+    return User.findOneAndUpdate(
+      { mobileNumbers: { $elemMatch: { number: primaryMobile, isPrimary: true } } },
+      { password: hashedPassword },
+      { new: true }
+    );
   }
 
   addRefreshToken(userId, token) {
@@ -63,7 +85,9 @@ class UserRepository {
   }
 
   updateSettings(userId, update) {
-    return User.findByIdAndUpdate(userId, { $set: update }, { new: true }).populate('roleId').populate('organizationId');
+    return User.findByIdAndUpdate(userId, { $set: update }, { new: true })
+      .populate('roleId')
+      .populate('shopId');
   }
 }
 

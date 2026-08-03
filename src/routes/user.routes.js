@@ -2,56 +2,37 @@ const express = require('express');
 const router = express.Router();
 const userController = require('../controllers/user.controller');
 const { authenticateJwt } = require('../middleware/jwt.middleware');
-const { updateSettingsValidator } = require('../validators/user.validator');
+const { authorize } = require('../middleware/authorize.middleware');
+const {
+  createUserValidator,
+  updateUserValidator,
+  updateStatusValidator,
+  updateSettingsValidator,
+  mongoIdParamValidator,
+} = require('../validators/user.validator');
 
 /**
  * @swagger
  * tags:
  *   name: Users
- *   description: User profile management
+ *   description: |
+ *     User management — requires `user.*` permissions.
+ *
+ *     **Role creation rules:**
+ *     | Creator      | Can create roles          |
+ *     |--------------|---------------------------|
+ *     | SUPER_ADMIN  | ADMIN, STAFF, SHOP_OWNER, USER |
+ *     | ADMIN        | STAFF, SHOP_OWNER         |
+ *     | STAFF        | SHOP_OWNER                |
+ *
+ *     **Scope rules:** ADMIN and STAFF can only access users within their own shop.
  */
 
 /**
  * @swagger
- * components:
- *   schemas:
- *     UpdateSettingsRequest:
- *       type: object
- *       properties:
- *         isDark:
- *           type: boolean
- *           example: true
- *         fontFamily:
- *           type: string
- *           example: Roboto
- *         fontSize:
- *           type: integer
- *           minimum: 8
- *           maximum: 32
- *           example: 16
- *         colorCode:
- *           type: string
- *           example: "#FF5722"
- *           description: Valid hex color code
- *         brightness:
- *           type: integer
- *           minimum: 0
- *           maximum: 100
- *           example: 80
- *         isDefault:
- *           type: boolean
- *           example: false
- */
-
-/**
- * @swagger
- * /users/settings:
- *   patch:
- *     summary: Update logged-in user settings
- *     description: |
- *       Updates UI settings for the currently authenticated user.
- *       All fields are optional — send only what you want to change.
- *       `isDefault` is automatically set to `false` when any setting is updated.
+ * /users:
+ *   post:
+ *     summary: Create a new user
  *     tags: [Users]
  *     security:
  *       - BearerAuth: []
@@ -60,33 +41,321 @@ const { updateSettingsValidator } = require('../validators/user.validator');
  *       content:
  *         application/json:
  *           schema:
- *             $ref: '#/components/schemas/UpdateSettingsRequest'
+ *             type: object
+ *             required: [name, mobileNumbers, password]
+ *             properties:
+ *               name:
+ *                 type: string
+ *                 example: "Arjun Venkatesh"
+ *               aadhaarNumber:
+ *                 type: string
+ *                 example: "123456789012"
+ *               profilePhoto:
+ *                 type: string
+ *                 description: Base64 data URI (PNG/JPG/WEBP/GIF/BMP/SVG, max 50 KB) or URL
+ *                 example: null
+ *               mobileNumbers:
+ *                 type: array
+ *                 items:
+ *                   $ref: '#/components/schemas/MobileNumber'
+ *               addresses:
+ *                 type: array
+ *                 items:
+ *                   $ref: '#/components/schemas/Address'
+ *               password:
+ *                 type: string
+ *                 example: "Admin@123"
+ *               roleId:
+ *                 type: string
+ *                 example: "64f1a2b3c4d5e6f7a8b9c0d2"
+ *               shopId:
+ *                 type: string
+ *                 description: Ignored for ADMIN/STAFF creators — auto-set to their own shop
+ *                 example: "64f1a2b3c4d5e6f7a8b9c0d1"
  *     responses:
- *       200:
- *         description: Settings updated — returns full updated user object
+ *       201:
+ *         description: User created successfully
  *         content:
  *           application/json:
- *             example:
- *               success: true
- *               data:
- *                 message: Settings updated successfully
- *                 user:
- *                   _id: "64f1a2b3c4d5e6f7a8b9c0d1"
- *                   username: selvam_shopowner
- *                   settings:
- *                     isDark: true
- *                     fontFamily: Roboto
- *                     fontSize: 16
- *                     colorCode: "#FF5722"
- *                     brightness: 80
- *                     isDefault: false
+ *             schema:
+ *               allOf:
+ *                 - $ref: '#/components/schemas/ApiSuccess'
+ *                 - type: object
+ *                   properties:
+ *                     data:
+ *                       type: object
+ *                       properties:
+ *                         user:
+ *                           $ref: '#/components/schemas/UserSafe'
  *       400:
- *         description: Validation error (invalid hex, fontSize out of range, etc.)
+ *         description: Validation error
  *       401:
- *         description: Unauthorized — Bearer token required
+ *         description: Unauthorized
+ *       403:
+ *         description: Missing permission or role creation not allowed
+ *       409:
+ *         description: Mobile number already registered
  */
-router.patch('/users/settings', authenticateJwt, updateSettingsValidator, (req, res, next) =>
-  userController.updateSettings(req, res, next)
-);
+router.post('/users', authenticateJwt, authorize('user.create'), ...createUserValidator, (req, res, next) => userController.create(req, res, next));
+
+/**
+ * @swagger
+ * /users:
+ *   get:
+ *     summary: List users (scoped by role)
+ *     description: SUPER_ADMIN sees all. ADMIN/STAFF see only users in their shop.
+ *     tags: [Users]
+ *     security:
+ *       - BearerAuth: []
+ *     parameters:
+ *       - in: query
+ *         name: isActive
+ *         schema:
+ *           type: string
+ *           enum: [true, false, all]
+ *           default: "true"
+ *         description: Filter by active status. `true` = active only (default), `false` = inactive only, `all` = both
+ *     responses:
+ *       200:
+ *         description: List of users
+ *         content:
+ *           application/json:
+ *             schema:
+ *               allOf:
+ *                 - $ref: '#/components/schemas/ApiSuccess'
+ *                 - type: object
+ *                   properties:
+ *                     data:
+ *                       type: object
+ *                       properties:
+ *                         users:
+ *                           type: array
+ *                           items:
+ *                             $ref: '#/components/schemas/UserSafe'
+ *       401:
+ *         description: Unauthorized
+ *       403:
+ *         description: Missing permission user.read
+ */
+router.get('/users', authenticateJwt, authorize('user.read'), (req, res, next) => userController.getAll(req, res, next));
+
+/**
+ * @swagger
+ * /users/{id}:
+ *   get:
+ *     summary: Get user by ID
+ *     description: ADMIN/STAFF can only fetch users within their own shop.
+ *     tags: [Users]
+ *     security:
+ *       - BearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: string
+ *         example: "64f1a2b3c4d5e6f7a8b9c0d1"
+ *     responses:
+ *       200:
+ *         description: User found
+ *         content:
+ *           application/json:
+ *             schema:
+ *               allOf:
+ *                 - $ref: '#/components/schemas/ApiSuccess'
+ *                 - type: object
+ *                   properties:
+ *                     data:
+ *                       type: object
+ *                       properties:
+ *                         user:
+ *                           $ref: '#/components/schemas/UserSafe'
+ *       401:
+ *         description: Unauthorized
+ *       403:
+ *         description: Missing permission or out-of-scope user
+ *       404:
+ *         description: User not found
+ */
+router.get('/users/:id', authenticateJwt, authorize('user.read'), ...mongoIdParamValidator, (req, res, next) => userController.getById(req, res, next));
+
+/**
+ * @swagger
+ * /users/{id}:
+ *   put:
+ *     summary: Update a user
+ *     description: |
+ *       ADMIN/STAFF can only update users within their own shop.
+ *       `roleId` cannot be changed via this endpoint.
+ *     tags: [Users]
+ *     security:
+ *       - BearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: string
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             properties:
+ *               name:
+ *                 type: string
+ *               aadhaarNumber:
+ *                 type: string
+ *               profilePhoto:
+ *                 type: string
+ *                 description: Base64 data URI (max 50 KB) or URL
+ *               mobileNumbers:
+ *                 type: array
+ *                 items:
+ *                   $ref: '#/components/schemas/MobileNumber'
+ *               addresses:
+ *                 type: array
+ *                 items:
+ *                   $ref: '#/components/schemas/Address'
+ *     responses:
+ *       200:
+ *         description: User updated successfully
+ *       400:
+ *         description: Validation error
+ *       401:
+ *         description: Unauthorized
+ *       403:
+ *         description: Missing permission or out-of-scope user
+ *       404:
+ *         description: User not found
+ *       409:
+ *         description: Mobile number already registered
+ */
+router.put('/users/:id', authenticateJwt, authorize('user.update'), ...updateUserValidator, (req, res, next) => userController.update(req, res, next));
+
+/**
+ * @swagger
+ * /users/{id}:
+ *   delete:
+ *     summary: Soft delete a user (sets isActive = false)
+ *     description: ADMIN/STAFF can only delete users within their own shop.
+ *     tags: [Users]
+ *     security:
+ *       - BearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: string
+ *     responses:
+ *       200:
+ *         description: User deleted successfully
+ *       401:
+ *         description: Unauthorized
+ *       403:
+ *         description: Missing permission or out-of-scope user
+ *       404:
+ *         description: User not found
+ */
+router.delete('/users/:id', authenticateJwt, authorize('user.delete'), ...mongoIdParamValidator, (req, res, next) => userController.remove(req, res, next));
+
+/**
+ * @swagger
+ * /users/settings:
+ *   patch:
+ *     summary: Update logged-in user's UI settings
+ *     description: Only send fields you want to change. `isDefault` is auto-set to `false` on first customization.
+ *     tags: [Users]
+ *     security:
+ *       - BearerAuth: []
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             properties:
+ *               isDark:
+ *                 type: boolean
+ *                 example: true
+ *               fontFamily:
+ *                 type: string
+ *                 example: "Roboto"
+ *               fontSize:
+ *                 type: integer
+ *                 minimum: 8
+ *                 maximum: 32
+ *                 example: 16
+ *               colorCode:
+ *                 type: string
+ *                 example: "#FF5722"
+ *               brightness:
+ *                 type: integer
+ *                 minimum: 0
+ *                 maximum: 100
+ *                 example: 80
+ *     responses:
+ *       200:
+ *         description: Settings updated successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               allOf:
+ *                 - $ref: '#/components/schemas/ApiSuccess'
+ *                 - type: object
+ *                   properties:
+ *                     data:
+ *                       type: object
+ *                       properties:
+ *                         user:
+ *                           $ref: '#/components/schemas/UserSafe'
+ *       400:
+ *         description: Validation error or no settings provided
+ *       401:
+ *         description: Unauthorized
+ */
+router.patch('/users/settings', authenticateJwt, ...updateSettingsValidator, (req, res, next) => userController.updateSettings(req, res, next));
+
+/**
+ * @swagger
+ * /users/{id}/status:
+ *   patch:
+ *     summary: Activate or deactivate a user
+ *     description: ADMIN/STAFF can only change status of users within their own shop.
+ *     tags: [Users]
+ *     security:
+ *       - BearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: string
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required: [isActive]
+ *             properties:
+ *               isActive:
+ *                 type: boolean
+ *                 example: false
+ *     responses:
+ *       200:
+ *         description: User activated or deactivated successfully
+ *       400:
+ *         description: Validation error
+ *       401:
+ *         description: Unauthorized
+ *       403:
+ *         description: Missing permission or out-of-scope user
+ *       404:
+ *         description: User not found
+ */
+router.patch('/users/:id/status', authenticateJwt, authorize('user.update'), ...updateStatusValidator, (req, res, next) => userController.updateStatus(req, res, next));
 
 module.exports = router;
