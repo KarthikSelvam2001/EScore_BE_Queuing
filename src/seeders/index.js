@@ -112,17 +112,18 @@ const audit = (userId, action, module, newData, oldData = null) =>
 const runSeed = async () => {
   // ── 0. Drop stale indexes & clear all collections ─────────────────────────────
   console.log('\nClearing database...');
-  try {
-    // Drop old indexes that no longer match the new schema
-    const db = mongoose.connection.db;
-    const orgCollection = db.collection('shops');
-    const existingIndexes = await orgCollection.indexes();
-    for (const idx of existingIndexes) {
-      if (idx.name !== '_id_') {
-        await orgCollection.dropIndex(idx.name).catch(() => {});
+  const db = mongoose.connection.db;
+  for (const collectionName of ['users', 'shops']) {
+    try {
+      const col = db.collection(collectionName);
+      const indexes = await col.indexes();
+      for (const idx of indexes) {
+        if (idx.name !== '_id_') {
+          await col.dropIndex(idx.name).catch(() => {});
+        }
       }
-    }
-  } catch (_) {}
+    } catch (_) {}
+  }
 
   await Promise.all([
     Permission.deleteMany({}),
