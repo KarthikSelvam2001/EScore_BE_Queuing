@@ -288,6 +288,10 @@ router.post('/roles/:id/permissions', authenticateJwt, authorize('role.update'),
  * /roles/{id}/permissions:
  *   patch:
  *     summary: Add or remove a single permission from a role
+ *     description: |
+ *       Toggles a single permission on a role without replacing the full list.
+ *       Use `action: "add"` to add, `action: "remove"` to remove.
+ *       System roles can have permissions toggled.
  *     tags: [Roles]
  *     security:
  *       - BearerAuth: []
@@ -297,6 +301,7 @@ router.post('/roles/:id/permissions', authenticateJwt, authorize('role.update'),
  *         required: true
  *         schema:
  *           type: string
+ *         description: Role ID
  *     requestBody:
  *       required: true
  *       content:
@@ -307,10 +312,12 @@ router.post('/roles/:id/permissions', authenticateJwt, authorize('role.update'),
  *             properties:
  *               permissionId:
  *                 type: string
+ *                 description: MongoDB ObjectId of the permission
  *                 example: "64f1a2b3c4d5e6f7a8b9c0d3"
  *               action:
  *                 type: string
  *                 enum: [add, remove]
+ *                 description: Whether to add or remove the permission
  *                 example: "add"
  *     responses:
  *       200:

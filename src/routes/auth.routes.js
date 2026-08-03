@@ -93,12 +93,14 @@ const {
  *           example: 14
  *         colorCode:
  *           type: string
+ *           description: Hex color code (default #25D366)
  *           example: "#25D366"
  *         brightness:
  *           type: integer
  *           example: 100
  *         isDefault:
  *           type: boolean
+ *           description: Set to false once user customizes settings
  *           example: true
  *     UserSafe:
  *       type: object
@@ -108,7 +110,7 @@ const {
  *           example: "64f1a2b3c4d5e6f7a8b9c0d1"
  *         name:
  *           type: string
- *           example: "Selvam"
+ *           example: "Selvam Kumar"
  *         profilePhoto:
  *           type: string
  *           nullable: true
@@ -116,11 +118,12 @@ const {
  *         aadhaarNumber:
  *           type: string
  *           nullable: true
- *           example: "123456789012"
+ *           example: "333344445555"
  *         mobileNumbers:
  *           type: array
  *           items:
  *             $ref: '#/components/schemas/MobileNumber'
+ *           example: [{"number": "+11000000030", "isPrimary": true}]
  *         addresses:
  *           type: array
  *           items:
@@ -157,14 +160,22 @@ const {
  *         isActive:
  *           type: boolean
  *           example: true
+ *         createdAt:
+ *           type: string
+ *           example: "2025-01-01T00:00:00.000Z"
+ *         updatedAt:
+ *           type: string
+ *           example: "2025-01-01T00:00:00.000Z"
  *     AuthResponse:
  *       type: object
  *       properties:
  *         accessToken:
  *           type: string
+ *           description: JWT access token — expires in 1 hour
  *           example: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
  *         refreshToken:
  *           type: string
+ *           description: JWT refresh token — expires in 1 day
  *           example: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
  *         user:
  *           $ref: '#/components/schemas/UserSafe'
@@ -174,7 +185,10 @@ const {
  * @swagger
  * /auth/register:
  *   post:
- *     summary: Register a new user
+ *     summary: Register a new user (self-registration)
+ *     description: |
+ *       Self-registration endpoint. `mobileNumbers` must contain exactly one entry with `isPrimary: true`.
+ *       Password must be min 8 chars with at least one uppercase, one lowercase, and one digit.
  *     tags: [Auth]
  *     security: []
  *     requestBody:
@@ -190,30 +204,48 @@ const {
  *                 example: "John Doe"
  *               aadhaarNumber:
  *                 type: string
+ *                 description: Optional — 12 numeric digits
  *                 example: "123456789012"
  *               mobileNumbers:
  *                 type: array
+ *                 description: Must include exactly one entry with isPrimary true
  *                 items:
  *                   $ref: '#/components/schemas/MobileNumber'
+ *                 example: [{"number": "+919876543210", "isPrimary": true}]
  *               addresses:
  *                 type: array
  *                 items:
  *                   $ref: '#/components/schemas/Address'
  *               password:
  *                 type: string
+ *                 description: Min 8 chars, must include uppercase, lowercase, digit
  *                 example: "Password@123"
  *               confirmPassword:
  *                 type: string
  *                 example: "Password@123"
  *               shopId:
  *                 type: string
- *                 example: "64f1a2b3c4d5e6f7a8b9c0d1"
+ *                 nullable: true
+ *                 example: null
  *               roleId:
  *                 type: string
- *                 example: "64f1a2b3c4d5e6f7a8b9c0d2"
+ *                 nullable: true
+ *                 example: null
  *     responses:
  *       201:
  *         description: User registered successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               allOf:
+ *                 - $ref: '#/components/schemas/ApiSuccess'
+ *                 - type: object
+ *                   properties:
+ *                     data:
+ *                       type: object
+ *                       properties:
+ *                         user:
+ *                           $ref: '#/components/schemas/UserSafe'
  *       400:
  *         description: Validation error
  *         content:
@@ -230,6 +262,17 @@ router.post('/auth/register', ...registerValidator, authController.register.bind
  * /auth/login:
  *   post:
  *     summary: Login with primary mobile number and password
+ *     description: |
+ *       Login using the primary mobile number registered on the account.
+ *
+ *       **Seeded credentials:**
+ *       | Role | Mobile | Password |
+ *       |------|--------|----------|
+ *       | SUPER_ADMIN | +10000000000 | SuperAdmin@123 |
+ *       | ADMIN | +11000000020 | Admin@123 |
+ *       | STAFF | +11000000010 | Staff@123 |
+ *       | SHOP_OWNER | +11000000030 | ShopOwner@123 |
+ *       | USER | +11000000040 | User@123 |
  *     tags: [Auth]
  *     security: []
  *     requestBody:
@@ -242,11 +285,11 @@ router.post('/auth/register', ...registerValidator, authController.register.bind
  *             properties:
  *               mobileNumber:
  *                 type: string
- *                 description: Primary mobile number (E.164 format)
- *                 example: "+11000000030"
+ *                 description: Primary mobile number in E.164 format
+ *                 example: "+10000000000"
  *               password:
  *                 type: string
- *                 example: "ShopOwner@123"
+ *                 example: "SuperAdmin@123"
  *     responses:
  *       200:
  *         description: Login successful
@@ -306,7 +349,10 @@ router.post('/auth/refresh-token', ...refreshTokenValidator, authController.refr
  * /auth/forgot-password:
  *   post:
  *     summary: Send OTP to registered primary mobile number
- *     description: In development mode, OTP `123456` is accepted as a static bypass.
+ *     description: |
+ *       Sends a 6-digit OTP to the user's primary mobile number.
+ *       OTP expires in **5 minutes**.
+ *       In development mode, OTP `123456` is always accepted as a static bypass.
  *     tags: [Auth]
  *     security: []
  *     requestBody:
@@ -319,7 +365,8 @@ router.post('/auth/refresh-token', ...refreshTokenValidator, authController.refr
  *             properties:
  *               mobileNumber:
  *                 type: string
- *                 example: "+919876543210"
+ *                 description: Primary mobile number of the registered user
+ *                 example: "+11000000030"
  *     responses:
  *       200:
  *         description: OTP sent successfully
@@ -334,8 +381,12 @@ router.post('/auth/forgot-password', ...forgotPasswordValidator, authController.
  * @swagger
  * /auth/verify-otp:
  *   post:
- *     summary: Verify OTP (expires in 5 minutes)
- *     description: In development mode, OTP `123456` is accepted as a static bypass.
+ *     summary: Verify 6-digit OTP from forgot-password flow
+ *     description: |
+ *       Verifies the 6-digit OTP sent via `POST /auth/forgot-password`.
+ *       OTP expires in **5 minutes**.
+ *       In development mode, OTP `123456` is always accepted as a static bypass.
+ *       Must call `POST /auth/reset-password` after this step.
  *     tags: [Auth]
  *     security: []
  *     requestBody:
@@ -348,9 +399,10 @@ router.post('/auth/forgot-password', ...forgotPasswordValidator, authController.
  *             properties:
  *               mobileNumber:
  *                 type: string
- *                 example: "+919876543210"
+ *                 example: "+11000000030"
  *               otp:
  *                 type: string
+ *                 description: "6-digit numeric OTP (dev bypass: 123456)"
  *                 example: "123456"
  *     responses:
  *       200:
@@ -367,6 +419,9 @@ router.post('/auth/verify-otp', ...verifyOtpValidator, authController.verifyOtp.
  * /auth/reset-password:
  *   post:
  *     summary: Reset password after OTP verification
+ *     description: |
+ *       Must call `POST /auth/verify-otp` successfully before this step.
+ *       New password must be different from the current password.
  *     tags: [Auth]
  *     security: []
  *     requestBody:
@@ -379,13 +434,14 @@ router.post('/auth/verify-otp', ...verifyOtpValidator, authController.verifyOtp.
  *             properties:
  *               mobileNumber:
  *                 type: string
- *                 example: "+919876543210"
+ *                 example: "+11000000030"
  *               newPassword:
  *                 type: string
- *                 example: "NewPassword@456"
+ *                 description: Min 8 chars, must include uppercase, lowercase, digit
+ *                 example: "ShopOwner@456"
  *               confirmPassword:
  *                 type: string
- *                 example: "NewPassword@456"
+ *                 example: "ShopOwner@456"
  *     responses:
  *       200:
  *         description: Password reset successfully
@@ -401,6 +457,7 @@ router.post('/auth/reset-password', ...resetPasswordValidator, authController.re
  * /auth/change-password:
  *   post:
  *     summary: Change password while logged in
+ *     description: Requires Bearer token. `mobileNumber` must match the logged-in user's primary mobile.
  *     tags: [Auth]
  *     security:
  *       - BearerAuth: []
@@ -414,16 +471,18 @@ router.post('/auth/reset-password', ...resetPasswordValidator, authController.re
  *             properties:
  *               mobileNumber:
  *                 type: string
- *                 example: "+919876543210"
+ *                 description: Must be the logged-in user's primary mobile number
+ *                 example: "+10000000000"
  *               oldPassword:
  *                 type: string
- *                 example: "Password@123"
+ *                 example: "SuperAdmin@123"
  *               newPassword:
  *                 type: string
- *                 example: "NewPassword@456"
+ *                 description: Min 8 chars, must include uppercase, lowercase, digit
+ *                 example: "SuperAdmin@456"
  *               confirmPassword:
  *                 type: string
- *                 example: "NewPassword@456"
+ *                 example: "SuperAdmin@456"
  *     responses:
  *       200:
  *         description: Password changed successfully

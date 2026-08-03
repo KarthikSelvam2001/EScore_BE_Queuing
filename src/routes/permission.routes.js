@@ -20,10 +20,24 @@ const {
  * @swagger
  * /permissions/default:
  *   post:
- *     summary: Seed all default permissions (29 total across all modules)
+ *     summary: Seed all default permissions (29 total across 10 modules)
  *     description: |
- *       Seeds default permissions for modules: `shop`, `user`, `role`, `permission`, `lend`, `customer`, `credit_score`, `dashboard`, `report`, `audit_log`.
+ *       Seeds default permissions for all modules.
  *       Safe to call multiple times — skips existing codes.
+ *
+ *       **Modules & permissions seeded:**
+ *       | Module | Permissions |
+ *       |--------|-------------|
+ *       | `shop` | create, read, update, delete |
+ *       | `user` | create, read, update, delete |
+ *       | `role` | create, read, update, delete |
+ *       | `permission` | create, read, update, delete |
+ *       | `lend` | create, read, update, delete |
+ *       | `customer` | create, read, update, delete |
+ *       | `credit_score` | read |
+ *       | `dashboard` | read |
+ *       | `report` | read |
+ *       | `audit_log` | read |
  *     tags: [Permissions]
  *     security:
  *       - BearerAuth: []

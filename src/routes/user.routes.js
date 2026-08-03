@@ -18,14 +18,17 @@ const {
  *   description: |
  *     User management — requires `user.*` permissions.
  *
- *     **Role creation rules:**
- *     | Creator      | Can create roles          |
- *     |--------------|---------------------------|
+ *     **Role creation rules (who can create which roles):**
+ *     | Creator      | Can create roles               |
+ *     |--------------|--------------------------------|
  *     | SUPER_ADMIN  | ADMIN, STAFF, SHOP_OWNER, USER |
- *     | ADMIN        | STAFF, SHOP_OWNER         |
- *     | STAFF        | SHOP_OWNER                |
+ *     | ADMIN        | STAFF, SHOP_OWNER              |
+ *     | STAFF        | SHOP_OWNER                     |
  *
- *     **Scope rules:** ADMIN and STAFF can only access users within their own shop.
+ *     **Scope rules:**
+ *     - SUPER_ADMIN sees all users
+ *     - ADMIN and STAFF can only access users within their own shop
+ *     - `GET /users` supports `?isActive=true|false|all` (default: `true`)
  */
 
 /**

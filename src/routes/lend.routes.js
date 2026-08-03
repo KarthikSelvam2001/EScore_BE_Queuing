@@ -25,12 +25,12 @@ const {
  *     ```
  *
  *     **Access control for GET /lends:**
- *     | Role        | Returns                           |
- *     |-------------|-----------------------------------|
- *     | SUPER_ADMIN | All lends in the system           |
- *     | ADMIN       | All lends under their shop        |
- *     | STAFF       | All lends in the system           |
- *     | SHOP_OWNER  | Only lends they personally created|
+ *     | Role        | Returns                            |
+ *     |-------------|------------------------------------|
+ *     | SUPER_ADMIN | All lends in the system            |
+ *     | ADMIN       | All lends under their shop         |
+ *     | STAFF       | All lends in the system            |
+ *     | SHOP_OWNER  | Only lends they personally created |
  */
 
 /**
@@ -405,11 +405,21 @@ router.post('/lends/summary', authenticateJwt, authorize('lend.read'), ...lendSu
  *   post:
  *     summary: Create a lend with customer details (confirm checkbox required)
  *     description: |
- *       Creates a lend record along with customer details. `confirmed` must be `true` (maps to the UI confirm checkbox).
- *       If the customer does not exist, they are auto-created from the provided details.
- *       For the OTP-confirmed flow (shop owner UI): use `POST /lends/request-otp` → `POST /lends/verify-otp`.
+ *       Creates a lend record along with customer details. `confirmed` must be `true`.
+ *       If the customer does not exist (matched by primary mobile), they are auto-created.
+ *       If Aadhaar is already linked to a different mobile (or vice versa), returns `409 Conflict`.
  *
- *       **GST fields:** `gstInvoiceNumber` and `gstBillFile` are optional unless `hasGst: true`.
+ *       **For the OTP-confirmed flow:** use `POST /lends/request-otp` → `POST /lends/verify-otp`.
+ *
+ *       **Validation rules:**
+ *       | Field | Rule |
+ *       |-------|------|
+ *       | `aadhaarNumber` | Exactly 12 numeric digits |
+ *       | `lendAmount` | Must be > 0 |
+ *       | `endDate` | Must be a future date (ISO 8601) |
+ *       | `confirmed` | Must be `true` |
+ *       | `gstInvoiceNumber` | Required when `hasGst: true` |
+ *       | `gstBillFile` | Required when `hasGst: true` (Base64 data URI or URL, max 5 MB) |
  *     tags: [Lends]
  *     security:
  *       - BearerAuth: []
@@ -494,7 +504,13 @@ router.post('/lends', authenticateJwt, authorize('lend.create'), ...createLendVa
  *     summary: List lends (scoped by role)
  *     description: |
  *       Returns lends filtered by the requesting user's role.
- *       SUPER_ADMIN and STAFF see all. ADMIN sees their shop only. SHOP_OWNER sees only their own.
+ *
+ *       | Role | Returns |
+ *       |------|---------|
+ *       | SUPER_ADMIN | All lends in the system |
+ *       | ADMIN | All lends under their shop |
+ *       | STAFF | All lends in the system |
+ *       | SHOP_OWNER | Only lends they personally created |
  *     tags: [Lends]
  *     security:
  *       - BearerAuth: []
@@ -527,7 +543,10 @@ router.get('/lends', authenticateJwt, authorize('lend.read'), controller.getAll)
  * /lends/{id}:
  *   get:
  *     summary: Get lend by ID
- *     description: SHOP_OWNER can only fetch their own lends. ADMIN scoped to their shop.
+ *     description: |
+ *       SHOP_OWNER can only fetch their own lends.
+ *       ADMIN can only fetch lends within their shop.
+ *       SUPER_ADMIN and STAFF can fetch any lend.
  *     tags: [Lends]
  *     security:
  *       - BearerAuth: []

@@ -88,9 +88,10 @@ const { authorize } = require('../middleware/authorize.middleware');
  *                   - _id: "64f1a2b3c4d5e6f7a8b9c0d1"
  *                     userId:
  *                       _id: "64f1a2b3c4d5e6f7a8b9c0d2"
- *                       name: "Selvam"
- *                       username: "selvam_shopowner"
- *                       email: "selvam@colorcraft.com"
+ *                       name: "Selvam Kumar"
+ *                       mobileNumbers:
+ *                         - number: "+11000000030"
+ *                           isPrimary: true
  *                     action: "login"
  *                     module: "auth"
  *                     oldData: null

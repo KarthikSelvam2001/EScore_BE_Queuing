@@ -18,9 +18,10 @@ const { requestOtpValidator, verifyOtpValidator } = require('../validators/credi
  *   post:
  *     summary: Request OTP for credit score check
  *     description: |
- *       Sends a static OTP (1234) to the given mobile number.
- *       If the customer does not exist, a new customer record is created automatically.
- *       **Bearer token required.**
+ *       Sends a static OTP (`1234`) to the given mobile number.
+ *       If the customer does not exist, a minimal customer record is created automatically.
+ *       OTP does not expire for credit score flow — it is always `1234`.
+ *       **Bearer token required.** Requires `credit_score.read` permission.
  *     tags: [Credit Score]
  *     security:
  *       - BearerAuth: []
@@ -34,7 +35,8 @@ const { requestOtpValidator, verifyOtpValidator } = require('../validators/credi
  *             properties:
  *               mobileNumber:
  *                 type: string
- *                 example: "+916382542631"
+ *                 description: Customer's primary mobile number (E.164 format)
+ *                 example: "+919876543210"
  *     responses:
  *       200:
  *         description: OTP sent successfully
@@ -42,14 +44,16 @@ const { requestOtpValidator, verifyOtpValidator } = require('../validators/credi
  *           application/json:
  *             example:
  *               success: true
- *               timestamp: "2026-07-30T10:00:00.000Z"
+ *               timestamp: "2025-01-01T00:00:00.000Z"
  *               data:
  *                 message: "OTP sent successfully"
- *                 mobileNumber: "+916382542631"
+ *                 mobileNumber: "+919876543210"
  *       400:
  *         description: Invalid mobile number format
  *       401:
  *         description: Unauthorized — Bearer token required
+ *       403:
+ *         description: Missing permission credit_score.read
  */
 router.post('/credit-score/request-otp', authenticateJwt, authorize('credit_score.read'), requestOtpValidator, controller.requestOtp);
 
@@ -59,25 +63,27 @@ router.post('/credit-score/request-otp', authenticateJwt, authorize('credit_scor
  *   post:
  *     summary: Verify OTP and get credit score
  *     description: |
- *       Verifies the OTP (static: 1234) and returns the customer's credit score
+ *       Verifies the OTP (always `1234`) and returns the customer's credit score
  *       calculated from their lend history.
- *       **Bearer token required.**
+ *       **Bearer token required.** Requires `credit_score.read` permission.
  *
  *       **Score Formula:** `max(0, 100 - overdue_lends × 10)`
  *
  *       **Score Labels:**
- *       | Range    | Label     |
- *       |----------|-----------|
- *       | 81–100   | Excellent |
- *       | 61–80    | Good      |
- *       | 41–60    | Fair      |
- *       | 21–40    | Poor      |
- *       | 0–20     | Very Poor |
+ *       | Range  | Label     |
+ *       |--------|-----------|
+ *       | 81–100 | Excellent |
+ *       | 61–80  | Good      |
+ *       | 41–60  | Fair      |
+ *       | 21–40  | Poor      |
+ *       | 0–20   | Very Poor |
  *
  *       **Lend Breakdown Ranges:**
- *       - Less than ₹10,000
- *       - ₹10,000 – ₹50,000
- *       - Greater than ₹50,000
+ *       | Label                | Range             |
+ *       |----------------------|-------------------|
+ *       | Greater than ₹20,000 | ₹20,001+          |
+ *       | Greater than ₹10,000 | ₹10,001 – ₹20,000 |
+ *       | Lesser than ₹50,000  | ₹0 – ₹10,000      |
  *     tags: [Credit Score]
  *     security:
  *       - BearerAuth: []
@@ -91,9 +97,11 @@ router.post('/credit-score/request-otp', authenticateJwt, authorize('credit_scor
  *             properties:
  *               mobileNumber:
  *                 type: string
- *                 example: "+916382542631"
+ *                 description: Customer's primary mobile number
+ *                 example: "+919876543210"
  *               otp:
  *                 type: string
+ *                 description: 4-digit OTP (always 1234 for credit score flow)
  *                 example: "1234"
  *     responses:
  *       200:
@@ -102,39 +110,44 @@ router.post('/credit-score/request-otp', authenticateJwt, authorize('credit_scor
  *           application/json:
  *             example:
  *               success: true
- *               timestamp: "2026-07-30T10:00:00.000Z"
+ *               timestamp: "2025-01-01T00:00:00.000Z"
  *               data:
  *                 message: "OTP verified successfully"
- *                 mobileNumber: "+916382542631"
+ *                 customer:
+ *                   name: "Ravi Kumar"
+ *                   mobileNumbers: [{"number": "+919876543210", "isPrimary": true}]
+ *                   aadhaarNumber: "123456789012"
  *                 creditScore: 80
  *                 scoreLabel: "Good"
  *                 totalLend: 3
  *                 completed: 1
  *                 overdue: 2
  *                 lendBreakdown:
- *                   - label: "Less than ₹10,000"
+ *                   - label: "Greater than ₹20,000"
  *                     count: 1
- *                   - label: "₹10,000 – ₹50,000"
- *                     count: 2
- *                   - label: "Greater than ₹50,000"
- *                     count: 0
+ *                   - label: "Greater than ₹10,000"
+ *                     count: 1
+ *                   - label: "Lesser than ₹50,000"
+ *                     count: 1
  *       400:
  *         description: Invalid OTP
  *         content:
  *           application/json:
  *             example:
  *               success: false
- *               timestamp: "2026-07-30T10:00:00.000Z"
+ *               timestamp: "2025-01-01T00:00:00.000Z"
  *               error: "Invalid or expired OTP"
  *       401:
  *         description: Unauthorized — Bearer token required
+ *       403:
+ *         description: Missing permission credit_score.read
  *       404:
- *         description: Customer not found — request OTP first
+ *         description: Customer not found — call request-otp first
  *         content:
  *           application/json:
  *             example:
  *               success: false
- *               timestamp: "2026-07-30T10:00:00.000Z"
+ *               timestamp: "2025-01-01T00:00:00.000Z"
  *               error: "Customer not found"
  */
 router.post('/credit-score/verify-otp', authenticateJwt, authorize('credit_score.read'), verifyOtpValidator, controller.verifyOtp);
