@@ -16,8 +16,8 @@ const app = express();
 app.use(serverConfig.helmet);
 app.use(serverConfig.cors);
 app.use(serverConfig.limiter);
-app.use(express.json());
-app.use(express.urlencoded({ extended: true }));
+app.use(express.json({ limit: '6mb' }));
+app.use(express.urlencoded({ extended: true, limit: '6mb' }));
 app.use(mongoSanitize());
 if (config.NODE_ENV === 'development') {
   app.use(morgan('dev'));

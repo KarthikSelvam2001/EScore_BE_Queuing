@@ -3,9 +3,8 @@ const permissionRepository = require('../repositories/permission.repository');
 const { MESSAGES } = require('../utils/constants');
 
 class RoleService {
-  async getAll(organizationId) {
-    const filter = organizationId ? { $or: [{ organizationId }, { isSystemRole: true }] } : {};
-    return roleRepository.findAll(filter);
+  async getAll() {
+    return roleRepository.findAll({});
   }
 
   async getById(id) {
@@ -63,15 +62,29 @@ class RoleService {
 
   async assignPermissions(id, permissionIds) {
     await this.getById(id);
-
     const permissions = await permissionRepository.findByIds(permissionIds);
     if (permissions.length !== permissionIds.length) {
       const error = new Error(MESSAGES.PERMISSION_NOT_FOUND);
       error.statusCode = 404;
       throw error;
     }
-
     return roleRepository.assignPermissions(id, permissionIds);
+  }
+
+  // PATCH — add or remove a single permission from a role
+  async updatePermission(id, permissionId, action) {
+    await this.getById(id);
+    const permission = await permissionRepository.findById(permissionId);
+    if (!permission) {
+      const error = new Error(MESSAGES.PERMISSION_NOT_FOUND);
+      error.statusCode = 404;
+      throw error;
+    }
+    if (action === 'add') return roleRepository.addPermission(id, permissionId);
+    if (action === 'remove') return roleRepository.removePermission(id, permissionId);
+    const error = new Error('action must be add or remove');
+    error.statusCode = 400;
+    throw error;
   }
 }
 

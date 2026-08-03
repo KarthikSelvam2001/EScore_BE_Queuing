@@ -3,29 +3,28 @@ const { body } = require('express-validator');
 const registerValidator = [
   body('name').trim().notEmpty().withMessage('Name is required'),
 
-  body('username')
-    .trim()
-    .notEmpty()
-    .withMessage('Username is required')
-    .isAlphanumeric()
-    .withMessage('Username must contain only letters and numbers')
-    .isLength({ min: 3, max: 30 })
-    .withMessage('Username must be between 3 and 30 characters'),
+  body('mobileNumbers')
+    .isArray({ min: 1 })
+    .withMessage('At least one mobile number is required'),
 
-  body('mobileNumber')
+  body('mobileNumbers.*.number')
     .trim()
     .notEmpty()
     .withMessage('Mobile number is required')
     .isMobilePhone()
     .withMessage('Invalid mobile number'),
 
-  body('email')
+  body('mobileNumbers.*.isPrimary')
+    .isBoolean()
+    .withMessage('isPrimary must be a boolean'),
+
+  body('aadhaarNumber')
+    .optional({ nullable: true })
     .trim()
-    .notEmpty()
-    .withMessage('Email is required')
-    .isEmail()
-    .withMessage('Invalid email address')
-    .normalizeEmail(),
+    .isLength({ min: 12, max: 12 })
+    .withMessage('Aadhaar must be 12 digits')
+    .isNumeric()
+    .withMessage('Aadhaar must contain only numbers'),
 
   body('password')
     .notEmpty()
@@ -45,16 +44,21 @@ const registerValidator = [
       return true;
     }),
 
-  body('organizationId')
+  body('shopId')
     .optional({ nullable: true })
     .isMongoId()
-    .withMessage('Invalid organization ID'),
+    .withMessage('Invalid shop ID'),
 
   body('roleId').optional({ nullable: true }).isMongoId().withMessage('Invalid role ID'),
 ];
 
 const loginValidator = [
-  body('usernameOrMobile').trim().notEmpty().withMessage('Username or mobile number is required'),
+  body('mobileNumber')
+    .trim()
+    .notEmpty()
+    .withMessage('Mobile number is required')
+    .isMobilePhone()
+    .withMessage('Invalid mobile number'),
 
   body('password').notEmpty().withMessage('Password is required'),
 ];

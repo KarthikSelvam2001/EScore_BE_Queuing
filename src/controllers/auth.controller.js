@@ -38,8 +38,8 @@ class AuthController {
   async login(req, res, next) {
     try {
       if (!this._validateSimple(req, res)) return;
-      const { usernameOrMobile, password } = req.body;
-      const result = await authService.login(usernameOrMobile, password);
+      const { mobileNumber, password } = req.body;
+      const result = await authService.login(mobileNumber, password);
       res
         .status(HTTP_STATUS.OK)
         .json(ApiResponse.success({ message: MESSAGES.LOGIN_SUCCESS, ...result }));

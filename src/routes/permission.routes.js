@@ -2,6 +2,7 @@ const express = require('express');
 const router = express.Router();
 const permissionController = require('../controllers/permission.controller');
 const { authenticateJwt } = require('../middleware/jwt.middleware');
+const { authorize } = require('../middleware/authorize.middleware');
 const {
   createPermissionValidator,
   updatePermissionValidator,
@@ -12,51 +13,17 @@ const {
  * @swagger
  * tags:
  *   name: Permissions
- *   description: Permission management endpoints
- */
-
-/**
- * @swagger
- * components:
- *   schemas:
- *     Permission:
- *       type: object
- *       properties:
- *         _id:
- *           type: string
- *           example: 64f1a2b3c4d5e6f7a8b9c0d1
- *         module:
- *           type: string
- *           example: organization
- *         action:
- *           type: string
- *           example: create
- *         permissionCode:
- *           type: string
- *           example: organization.create
- *         description:
- *           type: string
- *           example: Create organization
- *     CreatePermissionRequest:
- *       type: object
- *       required: [module, action]
- *       properties:
- *         module:
- *           type: string
- *           example: organization
- *         action:
- *           type: string
- *           example: create
- *         description:
- *           type: string
- *           example: Create organization
+ *   description: Permission management — requires `permission.*` permissions
  */
 
 /**
  * @swagger
  * /permissions/default:
  *   post:
- *     summary: Seed default permissions
+ *     summary: Seed all default permissions (29 total across all modules)
+ *     description: |
+ *       Seeds default permissions for modules: `shop`, `user`, `role`, `permission`, `lend`, `customer`, `credit_score`, `dashboard`, `report`, `audit_log`.
+ *       Safe to call multiple times — skips existing codes.
  *     tags: [Permissions]
  *     security:
  *       - BearerAuth: []
@@ -65,12 +32,10 @@ const {
  *         description: Default permissions seeded successfully
  *       401:
  *         description: Unauthorized
+ *       403:
+ *         description: Missing permission permission.create
  */
-router.post(
-  '/permissions/default',
-  authenticateJwt,
-  permissionController.seedDefaults.bind(permissionController)
-);
+router.post('/permissions/default', authenticateJwt, authorize('permission.create'), permissionController.seedDefaults.bind(permissionController));
 
 /**
  * @swagger
@@ -85,37 +50,75 @@ router.post(
  *       content:
  *         application/json:
  *           schema:
- *             $ref: '#/components/schemas/CreatePermissionRequest'
+ *             type: object
+ *             required: [module, action]
+ *             properties:
+ *               module:
+ *                 type: string
+ *                 example: "lend"
+ *               action:
+ *                 type: string
+ *                 example: "create"
+ *               description:
+ *                 type: string
+ *                 example: "Create lend record"
  *     responses:
  *       201:
- *         description: Permission created successfully
+ *         description: Permission created — permissionCode auto-generated as `module.action`
+ *         content:
+ *           application/json:
+ *             schema:
+ *               allOf:
+ *                 - $ref: '#/components/schemas/ApiSuccess'
+ *                 - type: object
+ *                   properties:
+ *                     data:
+ *                       type: object
+ *                       properties:
+ *                         permission:
+ *                           $ref: '#/components/schemas/Permission'
  *       400:
  *         description: Validation error
+ *       401:
+ *         description: Unauthorized
+ *       403:
+ *         description: Missing permission permission.create
  *       409:
- *         description: Permission already exists
+ *         description: Permission code already exists
  */
-router.post(
-  '/permissions',
-  authenticateJwt,
-  ...createPermissionValidator,
-  permissionController.create.bind(permissionController)
-);
+router.post('/permissions', authenticateJwt, authorize('permission.create'), ...createPermissionValidator, permissionController.create.bind(permissionController));
 
 /**
  * @swagger
  * /permissions:
  *   get:
- *     summary: Get all permissions
+ *     summary: List all permissions
  *     tags: [Permissions]
  *     security:
  *       - BearerAuth: []
  *     responses:
  *       200:
  *         description: List of permissions
+ *         content:
+ *           application/json:
+ *             schema:
+ *               allOf:
+ *                 - $ref: '#/components/schemas/ApiSuccess'
+ *                 - type: object
+ *                   properties:
+ *                     data:
+ *                       type: object
+ *                       properties:
+ *                         permissions:
+ *                           type: array
+ *                           items:
+ *                             $ref: '#/components/schemas/Permission'
  *       401:
  *         description: Unauthorized
+ *       403:
+ *         description: Missing permission permission.read
  */
-router.get('/permissions', authenticateJwt, permissionController.getAll.bind(permissionController));
+router.get('/permissions', authenticateJwt, authorize('permission.read'), permissionController.getAll.bind(permissionController));
 
 /**
  * @swagger
@@ -134,15 +137,14 @@ router.get('/permissions', authenticateJwt, permissionController.getAll.bind(per
  *     responses:
  *       200:
  *         description: Permission found
+ *       401:
+ *         description: Unauthorized
+ *       403:
+ *         description: Missing permission permission.read
  *       404:
  *         description: Permission not found
  */
-router.get(
-  '/permissions/:id',
-  authenticateJwt,
-  ...mongoIdParamValidator,
-  permissionController.getById.bind(permissionController)
-);
+router.get('/permissions/:id', authenticateJwt, authorize('permission.read'), ...mongoIdParamValidator, permissionController.getById.bind(permissionController));
 
 /**
  * @swagger
@@ -163,23 +165,29 @@ router.get(
  *       content:
  *         application/json:
  *           schema:
- *             $ref: '#/components/schemas/CreatePermissionRequest'
+ *             type: object
+ *             properties:
+ *               module:
+ *                 type: string
+ *               action:
+ *                 type: string
+ *               description:
+ *                 type: string
  *     responses:
  *       200:
- *         description: Permission updated successfully
+ *         description: Permission updated — permissionCode auto-recalculated
  *       400:
  *         description: Validation error
+ *       401:
+ *         description: Unauthorized
+ *       403:
+ *         description: Missing permission permission.update
  *       404:
  *         description: Permission not found
  *       409:
- *         description: Permission already exists
+ *         description: Permission code already exists
  */
-router.put(
-  '/permissions/:id',
-  authenticateJwt,
-  ...updatePermissionValidator,
-  permissionController.update.bind(permissionController)
-);
+router.put('/permissions/:id', authenticateJwt, authorize('permission.update'), ...updatePermissionValidator, permissionController.update.bind(permissionController));
 
 /**
  * @swagger
@@ -198,14 +206,13 @@ router.put(
  *     responses:
  *       200:
  *         description: Permission deleted successfully
+ *       401:
+ *         description: Unauthorized
+ *       403:
+ *         description: Missing permission permission.delete
  *       404:
  *         description: Permission not found
  */
-router.delete(
-  '/permissions/:id',
-  authenticateJwt,
-  ...mongoIdParamValidator,
-  permissionController.remove.bind(permissionController)
-);
+router.delete('/permissions/:id', authenticateJwt, authorize('permission.delete'), ...mongoIdParamValidator, permissionController.remove.bind(permissionController));
 
 module.exports = router;

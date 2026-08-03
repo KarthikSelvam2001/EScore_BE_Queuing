@@ -6,8 +6,7 @@ const { HTTP_STATUS } = require('../utils/constants');
 class RoleController {
   async getAll(req, res, next) {
     try {
-      const organizationId = req.user?.organizationId || null;
-      const roles = await roleService.getAll(organizationId);
+      const roles = await roleService.getAll();
       res.status(HTTP_STATUS.OK).json(ApiResponse.success({ roles }));
     } catch (error) {
       next(error);
@@ -80,6 +79,29 @@ class RoleController {
     try {
       const old = await roleService.getById(req.params.id);
       const role = await roleService.assignPermissions(req.params.id, req.body.permissions);
+      auditLogService.log({
+        userId: req.user?._id,
+        action: 'permission_change',
+        module: 'role',
+        oldData: { permissions: old.permissions },
+        newData: { permissions: role.permissions },
+        ipAddress: req.ip,
+      });
+      res.status(HTTP_STATUS.OK).json(ApiResponse.success({ role }));
+    } catch (error) {
+      next(error);
+    }
+  }
+
+  // PATCH /roles/:id/permissions — add or remove a single permission
+  async updatePermission(req, res, next) {
+    try {
+      const old = await roleService.getById(req.params.id);
+      const role = await roleService.updatePermission(
+        req.params.id,
+        req.body.permissionId,
+        req.body.action
+      );
       auditLogService.log({
         userId: req.user?._id,
         action: 'permission_change',

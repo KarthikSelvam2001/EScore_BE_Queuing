@@ -28,6 +28,10 @@ const authenticateJwt = async (req, res, next) => {
       return res.status(HTTP_STATUS.UNAUTHORIZED).json(ApiResponse.error(MESSAGES.USER_NOT_FOUND));
     }
 
+    if (!user.isActive) {
+      return res.status(HTTP_STATUS.UNAUTHORIZED).json(ApiResponse.error('Account is deactivated'));
+    }
+
     req.user = user;
     next();
   } catch {

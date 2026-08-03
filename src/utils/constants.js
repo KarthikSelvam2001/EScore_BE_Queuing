@@ -12,7 +12,6 @@ module.exports = {
   },
 
   MESSAGES: {
-    // General
     SERVER_ERROR: 'Internal server error',
 
     // Auth
@@ -39,12 +38,12 @@ module.exports = {
     ROLE_SYSTEM_DELETE: 'System roles cannot be deleted',
     PERMISSIONS_ASSIGNED: 'Permissions assigned successfully',
 
-    // Organizations
-    ORG_NOT_FOUND: 'Organization not found',
-    ORG_CODE_EXISTS: 'Organization code already exists',
-    ORG_EMAIL_EXISTS: 'Organization email already registered',
-    ORG_DELETED: 'Organization deleted successfully',
-    ORG_STATUS_UPDATED: 'Organization status updated successfully',
+    // Organizations (Shop)
+    ORG_NOT_FOUND: 'Shop not found',
+    ORG_CODE_EXISTS: 'Shop code already exists',
+    ORG_EMAIL_EXISTS: 'Shop email already registered',
+    ORG_DELETED: 'Shop deleted successfully',
+    ORG_STATUS_UPDATED: 'Shop status updated successfully',
 
     // RBAC
     ACCESS_DENIED: 'Access denied',
@@ -64,9 +63,12 @@ module.exports = {
 
     // User
     SETTINGS_UPDATED: 'Settings updated successfully',
+    USER_CREATED: 'User created successfully',
+    USER_UPDATED: 'User updated successfully',
+    USER_DELETED: 'User deleted successfully',
 
     // Auth Errors
-    INVALID_CREDENTIALS: 'Invalid username/mobile or password',
+    INVALID_CREDENTIALS: 'Invalid mobile number or password',
     USER_NOT_FOUND: 'User not found',
     DUPLICATE_USERNAME: 'Username already taken',
     DUPLICATE_MOBILE: 'Mobile number already registered',
@@ -83,19 +85,19 @@ module.exports = {
 
   ROLES: {
     SUPER_ADMIN: 'SUPER_ADMIN',
-    ORG_ADMIN: 'ORG_ADMIN',
     ADMIN: 'ADMIN',
+    STAFF: 'STAFF',
     SHOP_OWNER: 'SHOP_OWNER',
     USER: 'USER',
   },
 
   PERMISSIONS: {
     DEFAULTS: [
-      // Organization
-      { module: 'organization', action: 'create', description: 'Create organization' },
-      { module: 'organization', action: 'read', description: 'Read organization' },
-      { module: 'organization', action: 'update', description: 'Update organization' },
-      { module: 'organization', action: 'delete', description: 'Delete organization' },
+      // Shop
+      { module: 'shop', action: 'create', description: 'Create shop' },
+      { module: 'shop', action: 'read', description: 'Read shop' },
+      { module: 'shop', action: 'update', description: 'Update shop' },
+      { module: 'shop', action: 'delete', description: 'Delete shop' },
       // Users
       { module: 'user', action: 'create', description: 'Create user' },
       { module: 'user', action: 'read', description: 'Read user' },
@@ -118,6 +120,17 @@ module.exports = {
       { module: 'lend', action: 'read', description: 'Read lend' },
       { module: 'lend', action: 'update', description: 'Update lend' },
       { module: 'lend', action: 'delete', description: 'Delete lend' },
+      // Customer
+      { module: 'customer', action: 'create', description: 'Create customer' },
+      { module: 'customer', action: 'read', description: 'Read customer' },
+      { module: 'customer', action: 'update', description: 'Update customer' },
+      { module: 'customer', action: 'delete', description: 'Delete customer' },
+      // Dashboard
+      { module: 'dashboard', action: 'read', description: 'Read dashboard' },
+      // Reports
+      { module: 'report', action: 'read', description: 'Read reports' },
+      // Audit Log
+      { module: 'audit_log', action: 'read', description: 'Read audit logs' },
     ],
   },
 
@@ -130,9 +143,9 @@ module.exports = {
       { min: 0, max: 20, label: 'Very Poor' },
     ],
     LEND_BREAKDOWN_RANGES: [
-      { label: 'Less than ₹10,000', min: 0, max: 9999 },
-      { label: '₹10,000 – ₹50,000', min: 10000, max: 50000 },
-      { label: 'Greater than ₹50,000', min: 50001, max: Infinity },
+      { label: 'Greater than ₹20,000', min: 20001, max: Infinity },
+      { label: 'Greater than ₹10,000', min: 10001, max: 20000 },
+      { label: 'Lesser than ₹50,000',  min: 0,     max: 10000 },
     ],
   },
 
@@ -141,6 +154,7 @@ module.exports = {
     REFRESH_TOKEN_EXPIRY: '1d',
     BCRYPT_ROUNDS: 12,
     OTP_EXPIRY_MINUTES: 5,
-    OTP_LENGTH: 6,
+    OTP_LENGTH: 6,       // auth forgot-password OTP
+    LEND_OTP_LENGTH: 4,  // lend confirmation OTP
   },
 };

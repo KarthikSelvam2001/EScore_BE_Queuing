@@ -9,7 +9,6 @@ const errorHandler = (err, req, res, _next) => {
     stack: err.stack,
     path: req.path,
     method: req.method,
-    body: req.body,
   });
 
   const statusCode = err.statusCode || err.status || HTTP_STATUS.INTERNAL_ERROR;

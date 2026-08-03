@@ -31,26 +31,20 @@ class AuthService {
   // ─── Register ────────────────────────────────────────────────────────────────
 
   async register(data) {
-    const [byUsername, byMobile, byEmail] = await Promise.all([
-      userRepository.findByUsername(data.username),
-      userRepository.findByMobile(data.mobileNumber),
-      userRepository.findByEmail(data.email),
-    ]);
-
-    if (byUsername)
-      throw Object.assign(new Error(MESSAGES.DUPLICATE_USERNAME), { statusCode: 409 });
-    if (byMobile) throw Object.assign(new Error(MESSAGES.DUPLICATE_MOBILE), { statusCode: 409 });
-    if (byEmail) throw Object.assign(new Error(MESSAGES.DUPLICATE_EMAIL), { statusCode: 409 });
-
+    const primaryMobile = data.mobileNumbers?.find((m) => m.isPrimary)?.number;
+    if (primaryMobile) {
+      const byMobile = await userRepository.findByPrimaryMobile(primaryMobile);
+      if (byMobile) throw Object.assign(new Error(MESSAGES.DUPLICATE_MOBILE), { statusCode: 409 });
+    }
     const user = await userRepository.create(data);
-    auditLogService.log({ userId: user._id, action: 'register', module: 'auth', newData: { username: user.username, mobileNumber: user.mobileNumber } });
+    auditLogService.log({ userId: user._id, action: 'register', module: 'auth', newData: { mobileNumbers: data.mobileNumbers } });
     return user.toSafeObject();
   }
 
   // ─── Login ───────────────────────────────────────────────────────────────────
 
-  async login(usernameOrMobile, password) {
-    const user = await userRepository.findByUsernameOrMobile(usernameOrMobile);
+  async login(mobileNumber, password) {
+    const user = await userRepository.findByMobileForAuth(mobileNumber);
     if (!user) throw Object.assign(new Error(MESSAGES.INVALID_CREDENTIALS), { statusCode: 401 });
 
     const isMatch = await user.comparePassword(password);
@@ -58,15 +52,15 @@ class AuthService {
 
     const payload = {
       sub: user._id,
-      username: user.username,
+      mobileNumber,
       roleCode: user.roleId?.roleCode ?? null,
-      organizationId: user.organizationId?._id ?? user.organizationId ?? null,
+      shopId: user.shopId?._id ?? user.shopId ?? null,
     };
     const accessToken = this._generateAccessToken(payload);
     const refreshToken = this._generateRefreshToken(payload);
 
     await userRepository.addRefreshToken(user._id, refreshToken);
-    auditLogService.log({ userId: user._id, action: 'login', module: 'auth', newData: { username: user.username } });
+    auditLogService.log({ userId: user._id, action: 'login', module: 'auth', newData: { mobileNumber } });
     return { accessToken, refreshToken, user: user.toSafeObject() };
   }
 
@@ -88,7 +82,7 @@ class AuthService {
       sub: decoded.sub,
       username: decoded.username,
       roleCode: decoded.roleCode ?? null,
-      organizationId: decoded.organizationId ?? null,
+      shopId: decoded.shopId ?? null,
     };
     const newAccessToken = this._generateAccessToken(payload);
     const newRefreshToken = this._generateRefreshToken(payload);
@@ -106,7 +100,7 @@ class AuthService {
   // ─── Forgot Password ─────────────────────────────────────────────────────────
 
   async forgotPassword(mobileNumber) {
-    const user = await userRepository.findByMobile(mobileNumber);
+    const user = await userRepository.findByPrimaryMobile(mobileNumber);
     if (!user) throw Object.assign(new Error(MESSAGES.USER_NOT_FOUND), { statusCode: 404 });
 
     const otp = this._generateOtp();
@@ -121,7 +115,7 @@ class AuthService {
   // ─── Verify OTP ──────────────────────────────────────────────────────────────
 
   async verifyOtp(mobileNumber, otp) {
-    const user = await userRepository.findByMobile(mobileNumber);
+    const user = await userRepository.findByPrimaryMobile(mobileNumber);
     if (!user) throw Object.assign(new Error(MESSAGES.USER_NOT_FOUND), { statusCode: 404 });
 
     if (otp === '123456') {
@@ -152,7 +146,7 @@ class AuthService {
   // ─── Reset Password ──────────────────────────────────────────────────────────
 
   async resetPassword(mobileNumber, newPassword) {
-    const user = await userRepository.findByMobile(mobileNumber);
+    const user = await userRepository.findByPrimaryMobile(mobileNumber);
     if (!user) throw Object.assign(new Error(MESSAGES.USER_NOT_FOUND), { statusCode: 404 });
 
     const isSame = await bcrypt.compare(newPassword, user.password);
@@ -167,7 +161,7 @@ class AuthService {
   // ─── Change Password ─────────────────────────────────────────────────────────
 
   async changePassword(mobileNumber, oldPassword, newPassword) {
-    const user = await userRepository.findByMobile(mobileNumber);
+    const user = await userRepository.findByPrimaryMobile(mobileNumber);
     if (!user) throw Object.assign(new Error(MESSAGES.USER_NOT_FOUND), { statusCode: 404 });
 
     const isMatch = await user.comparePassword(oldPassword);

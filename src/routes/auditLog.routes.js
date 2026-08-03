@@ -22,7 +22,7 @@ const { authorize } = require('../middleware/authorize.middleware');
  *
  *       **Filterable by:**
  *       - `userId` — filter by who performed the action
- *       - `module` — `auth`, `user`, `organization`, `role`, `permission`, `lend`, `credit_score`
+ *       - `module` — `auth`, `user`, `shop`, `role`, `permission`, `lend`, `credit_score`
  *       - `action` — `create`, `update`, `delete`, `login`, `logout`, `register`, `forgot_password`, `reset_password`, `change_password`, `settings_update`, `status_change`, `permission_change`, `otp_request`, `credit_score_view`
  *       - `from` / `to` — ISO 8601 date range (e.g. `2025-01-01`)
  *       - `page` / `limit` — pagination (default: page=1, limit=20)
@@ -40,7 +40,7 @@ const { authorize } = require('../middleware/authorize.middleware');
  *         name: module
  *         schema:
  *           type: string
- *           enum: [auth, user, organization, role, permission, lend, credit_score]
+ *           enum: [auth, user, shop, role, permission, lend, credit_score]
  *         description: Filter by module
  *         example: auth
  *       - in: query
@@ -108,6 +108,6 @@ const { authorize } = require('../middleware/authorize.middleware');
  *       403:
  *         description: Forbidden — SUPER_ADMIN only
  */
-router.get('/audit-logs', authenticateJwt, authorize('permission.read'), auditLogController.getAll.bind(auditLogController));
+router.get('/audit-logs', authenticateJwt, authorize('audit_log.read'), auditLogController.getAll.bind(auditLogController));
 
 module.exports = router;

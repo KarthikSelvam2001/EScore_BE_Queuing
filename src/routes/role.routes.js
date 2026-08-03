@@ -2,6 +2,7 @@ const express = require('express');
 const router = express.Router();
 const roleController = require('../controllers/role.controller');
 const { authenticateJwt } = require('../middleware/jwt.middleware');
+const { authorize } = require('../middleware/authorize.middleware');
 const {
   createRoleValidator,
   updateRoleValidator,
@@ -13,77 +14,56 @@ const {
  * @swagger
  * tags:
  *   name: Roles
- *   description: Role management endpoints
+ *   description: Role management — requires `role.*` permissions. System roles cannot be modified or deleted.
  */
 
 /**
  * @swagger
  * components:
  *   schemas:
+ *     Permission:
+ *       type: object
+ *       properties:
+ *         _id:
+ *           type: string
+ *           example: "64f1a2b3c4d5e6f7a8b9c0d1"
+ *         module:
+ *           type: string
+ *           example: "lend"
+ *         action:
+ *           type: string
+ *           example: "create"
+ *         permissionCode:
+ *           type: string
+ *           example: "lend.create"
+ *         description:
+ *           type: string
+ *           example: "Create lend"
  *     Role:
  *       type: object
  *       properties:
  *         _id:
  *           type: string
- *           example: 64f1a2b3c4d5e6f7a8b9c0d1
+ *           example: "64f1a2b3c4d5e6f7a8b9c0d1"
  *         roleName:
  *           type: string
- *           example: Organization Admin
+ *           example: "Shop Owner"
  *         roleCode:
  *           type: string
- *           example: ORG_ADMIN
+ *           example: "SHOP_OWNER"
  *         description:
  *           type: string
- *           example: Manages organization settings
- *         organizationId:
- *           type: string
- *           example: 64f1a2b3c4d5e6f7a8b9c0d2
+ *           example: "Manages shop operations"
  *         permissions:
  *           type: array
  *           items:
  *             $ref: '#/components/schemas/Permission'
  *         isSystemRole:
  *           type: boolean
- *           example: false
+ *           example: true
  *         isActive:
  *           type: boolean
  *           example: true
- *     CreateRoleRequest:
- *       type: object
- *       required: [roleName, roleCode]
- *       properties:
- *         roleName:
- *           type: string
- *           example: Organization Admin
- *         roleCode:
- *           type: string
- *           example: ORG_ADMIN
- *         description:
- *           type: string
- *           example: Manages organization settings
- *         organizationId:
- *           type: string
- *           example: 64f1a2b3c4d5e6f7a8b9c0d2
- *         permissions:
- *           type: array
- *           items:
- *             type: string
- *           example: [64f1a2b3c4d5e6f7a8b9c0d3]
- *         isSystemRole:
- *           type: boolean
- *           example: false
- *         isActive:
- *           type: boolean
- *           example: true
- *     AssignPermissionsRequest:
- *       type: object
- *       required: [permissions]
- *       properties:
- *         permissions:
- *           type: array
- *           items:
- *             type: string
- *           example: [64f1a2b3c4d5e6f7a8b9c0d3, 64f1a2b3c4d5e6f7a8b9c0d4]
  */
 
 /**
@@ -99,37 +79,71 @@ const {
  *       content:
  *         application/json:
  *           schema:
- *             $ref: '#/components/schemas/CreateRoleRequest'
+ *             type: object
+ *             required: [roleName, roleCode]
+ *             properties:
+ *               roleName:
+ *                 type: string
+ *                 example: "Regional Manager"
+ *               roleCode:
+ *                 type: string
+ *                 example: "REGIONAL_MANAGER"
+ *               description:
+ *                 type: string
+ *                 example: "Manages regional operations"
+ *               permissions:
+ *                 type: array
+ *                 items:
+ *                   type: string
+ *                 example: ["64f1a2b3c4d5e6f7a8b9c0d3"]
+ *               isActive:
+ *                 type: boolean
+ *                 example: true
  *     responses:
  *       201:
  *         description: Role created successfully
  *       400:
  *         description: Validation error
+ *       401:
+ *         description: Unauthorized
+ *       403:
+ *         description: Missing permission role.create
  *       409:
  *         description: Role code already exists
  */
-router.post(
-  '/roles',
-  authenticateJwt,
-  ...createRoleValidator,
-  roleController.create.bind(roleController)
-);
+router.post('/roles', authenticateJwt, authorize('role.create'), ...createRoleValidator, roleController.create.bind(roleController));
 
 /**
  * @swagger
  * /roles:
  *   get:
- *     summary: Get all roles
+ *     summary: List all roles
  *     tags: [Roles]
  *     security:
  *       - BearerAuth: []
  *     responses:
  *       200:
- *         description: List of roles
+ *         description: List of roles with populated permissions
+ *         content:
+ *           application/json:
+ *             schema:
+ *               allOf:
+ *                 - $ref: '#/components/schemas/ApiSuccess'
+ *                 - type: object
+ *                   properties:
+ *                     data:
+ *                       type: object
+ *                       properties:
+ *                         roles:
+ *                           type: array
+ *                           items:
+ *                             $ref: '#/components/schemas/Role'
  *       401:
  *         description: Unauthorized
+ *       403:
+ *         description: Missing permission role.read
  */
-router.get('/roles', authenticateJwt, roleController.getAll.bind(roleController));
+router.get('/roles', authenticateJwt, authorize('role.read'), roleController.getAll.bind(roleController));
 
 /**
  * @swagger
@@ -148,21 +162,20 @@ router.get('/roles', authenticateJwt, roleController.getAll.bind(roleController)
  *     responses:
  *       200:
  *         description: Role found
+ *       401:
+ *         description: Unauthorized
+ *       403:
+ *         description: Missing permission role.read
  *       404:
  *         description: Role not found
  */
-router.get(
-  '/roles/:id',
-  authenticateJwt,
-  ...mongoIdParamValidator,
-  roleController.getById.bind(roleController)
-);
+router.get('/roles/:id', authenticateJwt, authorize('role.read'), ...mongoIdParamValidator, roleController.getById.bind(roleController));
 
 /**
  * @swagger
  * /roles/{id}:
  *   put:
- *     summary: Update a role
+ *     summary: Update a role (system roles cannot be modified)
  *     tags: [Roles]
  *     security:
  *       - BearerAuth: []
@@ -177,31 +190,37 @@ router.get(
  *       content:
  *         application/json:
  *           schema:
- *             $ref: '#/components/schemas/CreateRoleRequest'
+ *             type: object
+ *             properties:
+ *               roleName:
+ *                 type: string
+ *               roleCode:
+ *                 type: string
+ *               description:
+ *                 type: string
+ *               isActive:
+ *                 type: boolean
  *     responses:
  *       200:
  *         description: Role updated successfully
  *       400:
  *         description: Validation error
+ *       401:
+ *         description: Unauthorized
  *       403:
- *         description: System roles cannot be modified
+ *         description: Missing permission or system role cannot be modified
  *       404:
  *         description: Role not found
  *       409:
  *         description: Role code already exists
  */
-router.put(
-  '/roles/:id',
-  authenticateJwt,
-  ...updateRoleValidator,
-  roleController.update.bind(roleController)
-);
+router.put('/roles/:id', authenticateJwt, authorize('role.update'), ...updateRoleValidator, roleController.update.bind(roleController));
 
 /**
  * @swagger
  * /roles/{id}:
  *   delete:
- *     summary: Delete a role
+ *     summary: Delete a role (system roles cannot be deleted)
  *     tags: [Roles]
  *     security:
  *       - BearerAuth: []
@@ -214,23 +233,20 @@ router.put(
  *     responses:
  *       200:
  *         description: Role deleted successfully
+ *       401:
+ *         description: Unauthorized
  *       403:
- *         description: System roles cannot be deleted
+ *         description: Missing permission or system role cannot be deleted
  *       404:
  *         description: Role not found
  */
-router.delete(
-  '/roles/:id',
-  authenticateJwt,
-  ...mongoIdParamValidator,
-  roleController.remove.bind(roleController)
-);
+router.delete('/roles/:id', authenticateJwt, authorize('role.delete'), ...mongoIdParamValidator, roleController.remove.bind(roleController));
 
 /**
  * @swagger
  * /roles/{id}/permissions:
  *   post:
- *     summary: Assign permissions to a role
+ *     summary: Replace all permissions on a role
  *     tags: [Roles]
  *     security:
  *       - BearerAuth: []
@@ -245,20 +261,69 @@ router.delete(
  *       content:
  *         application/json:
  *           schema:
- *             $ref: '#/components/schemas/AssignPermissionsRequest'
+ *             type: object
+ *             required: [permissions]
+ *             properties:
+ *               permissions:
+ *                 type: array
+ *                 items:
+ *                   type: string
+ *                 example: ["64f1a2b3c4d5e6f7a8b9c0d3", "64f1a2b3c4d5e6f7a8b9c0d4"]
  *     responses:
  *       200:
  *         description: Permissions assigned successfully
  *       400:
  *         description: Validation error
+ *       401:
+ *         description: Unauthorized
+ *       403:
+ *         description: Missing permission role.update
  *       404:
  *         description: Role or permission not found
  */
-router.post(
-  '/roles/:id/permissions',
-  authenticateJwt,
-  ...assignPermissionsValidator,
-  roleController.assignPermissions.bind(roleController)
-);
+router.post('/roles/:id/permissions', authenticateJwt, authorize('role.update'), ...assignPermissionsValidator, roleController.assignPermissions.bind(roleController));
+
+/**
+ * @swagger
+ * /roles/{id}/permissions:
+ *   patch:
+ *     summary: Add or remove a single permission from a role
+ *     tags: [Roles]
+ *     security:
+ *       - BearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: string
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required: [permissionId, action]
+ *             properties:
+ *               permissionId:
+ *                 type: string
+ *                 example: "64f1a2b3c4d5e6f7a8b9c0d3"
+ *               action:
+ *                 type: string
+ *                 enum: [add, remove]
+ *                 example: "add"
+ *     responses:
+ *       200:
+ *         description: Permission updated successfully
+ *       400:
+ *         description: Invalid action
+ *       401:
+ *         description: Unauthorized
+ *       403:
+ *         description: Missing permission role.update
+ *       404:
+ *         description: Role or permission not found
+ */
+router.patch('/roles/:id/permissions', authenticateJwt, authorize('role.update'), ...mongoIdParamValidator, roleController.updatePermission.bind(roleController));
 
 module.exports = router;

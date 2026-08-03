@@ -2,7 +2,7 @@ const Role = require('../models/role.model');
 
 class RoleRepository {
   _withPopulate(query) {
-    return query.populate('permissions').populate('organizationId', '_id name code');
+    return query.populate('permissions');
   }
 
   findAll(filter = {}) {
@@ -15,12 +15,6 @@ class RoleRepository {
 
   findByCode(roleCode) {
     return this._withPopulate(Role.findOne({ roleCode: roleCode.toUpperCase() }));
-  }
-
-  findByOrganization(organizationId) {
-    return this._withPopulate(
-      Role.find({ $or: [{ organizationId }, { isSystemRole: true }], isActive: true })
-    );
   }
 
   create(data) {
@@ -37,6 +31,18 @@ class RoleRepository {
   assignPermissions(id, permissionIds) {
     return this._withPopulate(
       Role.findByIdAndUpdate(id, { $set: { permissions: permissionIds } }, { new: true })
+    );
+  }
+
+  addPermission(id, permissionId) {
+    return this._withPopulate(
+      Role.findByIdAndUpdate(id, { $addToSet: { permissions: permissionId } }, { new: true })
+    );
+  }
+
+  removePermission(id, permissionId) {
+    return this._withPopulate(
+      Role.findByIdAndUpdate(id, { $pull: { permissions: permissionId } }, { new: true })
     );
   }
 
