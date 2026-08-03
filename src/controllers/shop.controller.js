@@ -1,0 +1,69 @@
+const shopService = require('../services/shop.service');
+const auditLogService = require('../services/auditLog.service');
+const ApiResponse = require('../models/response.model');
+const { HTTP_STATUS, MESSAGES } = require('../utils/constants');
+
+class ShopController {
+  async getAll(req, res, next) {
+    try {
+      const shops = await shopService.getAll();
+      res.status(HTTP_STATUS.OK).json(ApiResponse.success({ shops }));
+    } catch (error) {
+      next(error);
+    }
+  }
+
+  async getById(req, res, next) {
+    try {
+      const shop = await shopService.getById(req.params.id);
+      res.status(HTTP_STATUS.OK).json(ApiResponse.success({ shop }));
+    } catch (error) {
+      next(error);
+    }
+  }
+
+  async create(req, res, next) {
+    try {
+      const shop = await shopService.create(req.body);
+      auditLogService.log({ userId: req.user?._id, action: 'create', module: 'shop', newData: shop, ipAddress: req.ip });
+      res.status(HTTP_STATUS.CREATED).json(ApiResponse.success({ shop }));
+    } catch (error) {
+      next(error);
+    }
+  }
+
+  async update(req, res, next) {
+    try {
+      const old = await shopService.getById(req.params.id);
+      const shop = await shopService.update(req.params.id, req.body);
+      auditLogService.log({ userId: req.user?._id, action: 'update', module: 'shop', oldData: old, newData: shop, ipAddress: req.ip });
+      res.status(HTTP_STATUS.OK).json(ApiResponse.success({ shop }));
+    } catch (error) {
+      next(error);
+    }
+  }
+
+  async remove(req, res, next) {
+    try {
+      const old = await shopService.getById(req.params.id);
+      await shopService.remove(req.params.id);
+      auditLogService.log({ userId: req.user?._id, action: 'delete', module: 'shop', oldData: old, ipAddress: req.ip });
+      res.status(HTTP_STATUS.OK).json(ApiResponse.success({ message: MESSAGES.ORG_DELETED }));
+    } catch (error) {
+      next(error);
+    }
+  }
+
+  async updateStatus(req, res, next) {
+    try {
+      const old = await shopService.getById(req.params.id);
+      const shop = await shopService.updateStatus(req.params.id, req.body.status);
+      auditLogService.log({ userId: req.user?._id, action: 'status_change', module: 'shop', oldData: { status: old.status }, newData: { status: shop.status }, ipAddress: req.ip });
+      res.status(HTTP_STATUS.OK).json(ApiResponse.success({ shop }));
+    } catch (error) {
+      next(error);
+    }
+  }
+}
+
+module.exports = new ShopController();
