@@ -8,7 +8,8 @@ PREREQUISITES
 ─────────────
 1. MongoDB running (local or Atlas)
 2. .env configured (MONGODB_URI, JWT_SECRET, JWT_REFRESH_SECRET)
-3. npm run dev  →  server starts + seeder runs automatically
+3. npm run seed  →  seeds all roles, permissions, shops, and users
+4. npm run dev   →  server starts
 
 ================================================================================
 PHASE 1 — HEALTH CHECK
@@ -26,18 +27,19 @@ STEP 1 — Login as Super Admin
 POST /auth/login
 Body:
   {
-    "usernameOrMobile": "superadmin",
+    "mobileNumber": "+10000000000",
     "password": "SuperAdmin@123"
   }
 Expected: 200
 Save: accessToken, refreshToken
+Note: response includes user.role.permissions[] array of permission codes
 
 ─────────────────────────────────────────────────────────────────────────────
 STEP 2 — Validate Token
 ──────────────────────────────
 GET /auth/validate-token
 Header: Authorization: Bearer <accessToken>
-Expected: 200 { data: { valid: true } }
+Expected: 200 { data: { valid: true, user: {...} } }
 
 ─────────────────────────────────────────────────────────────────────────────
 STEP 3 — Refresh Token
@@ -67,6 +69,7 @@ Body:
     "otp": "123456"
   }
 Expected: 200 — OTP verified
+Note: In development, static OTP "123456" is always accepted
 
 POST /auth/reset-password
 Body:
@@ -113,7 +116,7 @@ Login as Super Admin first (STEP 1 above) to get accessToken.
 ─────────────────────────────────────────────────────────────────────────────
 POST /permissions/default
 Header: Authorization: Bearer <accessToken>
-Expected: 200 — 16 default permissions seeded (idempotent)
+Expected: 201 — 29 default permissions seeded (idempotent)
 
 ─────────────────────────────────────────────────────────────────────────────
 POST /permissions
@@ -163,7 +166,6 @@ Body:
     "roleName": "Paint Supervisor",
     "roleCode": "PAINT_SUPERVISOR",
     "description": "Supervises paint mixing and dispatch",
-    "isSystemRole": false,
     "isActive": true
   }
 Expected: 201
@@ -172,7 +174,7 @@ Save: roleId from res.data.role._id
 ─────────────────────────────────────────────────────────────────────────────
 GET /roles
 Header: Authorization: Bearer <accessToken>
-Expected: 200 — array of all roles (includes seeded system roles)
+Expected: 200 — array of all roles (includes 5 seeded system roles)
 
 ─────────────────────────────────────────────────────────────────────────────
 GET /roles/<roleId>
@@ -204,47 +206,54 @@ Header: Authorization: Bearer <accessToken>
 Expected: 200
 
 ================================================================================
-PHASE 5 — ORGANIZATIONS
+PHASE 5 — SHOPS
 ================================================================================
 
 ─────────────────────────────────────────────────────────────────────────────
-POST /organizations
+POST /shops
 Header: Authorization: Bearer <accessToken>
 Body:
   {
     "name": "BrushMaster Paints",
-    "code": "BRUSHMASTER",
-    "email": "admin@brushmaster.com",
-    "phone": "+11000000099",
-    "address": "77 Enamel Street, Madurai",
-    "website": "https://brushmaster.com",
+    "personName": "Karthik Raja",
+    "aadhaarNumber": "123456789099",
+    "mobileNumbers": [
+      { "number": "+919876540099", "isPrimary": true }
+    ],
+    "addresses": [
+      { "address": "77 Enamel Street", "pincode": "625001", "city": "Madurai", "state": "Tamil Nadu" }
+    ],
+    "hasGst": true,
+    "gstNumber": "GST987654321",
     "status": "active"
   }
 Expected: 201
-Save: organizationId from res.data.organization._id
+Save: shopId from res.data.shop._id
 
 ─────────────────────────────────────────────────────────────────────────────
-GET /organizations
+GET /shops
 Header: Authorization: Bearer <accessToken>
 Expected: 200 — array (includes ColorCraft, PrimePlus from seed)
 
 ─────────────────────────────────────────────────────────────────────────────
-GET /organizations/<organizationId>
+GET /shops/<shopId>
 Header: Authorization: Bearer <accessToken>
 Expected: 200
 
 ─────────────────────────────────────────────────────────────────────────────
-PUT /organizations/<organizationId>
+PUT /shops/<shopId>
 Header: Authorization: Bearer <accessToken>
 Body:
   {
     "name": "BrushMaster Paints & Coatings",
-    "address": "77 Enamel Street, Madurai — 625001"
+    "addresses": [
+      { "address": "77 Enamel Street, Block B", "pincode": "625001", "city": "Madurai", "state": "Tamil Nadu" }
+    ]
   }
 Expected: 200
 
 ─────────────────────────────────────────────────────────────────────────────
-PATCH /organizations/<organizationId>/status
+PATCH /shops/<shopId>/status
 Header: Authorization: Bearer <accessToken>
 Body:
   {
@@ -253,94 +262,79 @@ Body:
 Expected: 200
 
 ─────────────────────────────────────────────────────────────────────────────
-DELETE /organizations/<organizationId>
+DELETE /shops/<shopId>
 Header: Authorization: Bearer <accessToken>
 Expected: 200 — soft deleted
 
 ================================================================================
-PHASE 6 — CREDIT SCORE FLOW
+PHASE 6 — USERS
 ================================================================================
 
-Bearer token required for all credit score endpoints.
-
 ─────────────────────────────────────────────────────────────────────────────
-STEP 1 — Login (any role)
-──────────────────────────────
-POST /auth/login
+POST /users
+Header: Authorization: Bearer <accessToken>  (SUPER_ADMIN or ADMIN)
 Body:
   {
-    "usernameOrMobile": "selvam_shopowner",
-    "password": "ShopOwner@123"
+    "name": "Vijay Kumar",
+    "aadhaarNumber": "555566667777",
+    "mobileNumbers": [
+      { "number": "+919876540001", "isPrimary": true }
+    ],
+    "addresses": [
+      { "address": "5 New Street", "pincode": "600001", "city": "Chennai", "state": "Tamil Nadu" }
+    ],
+    "password": "ShopOwner@123",
+    "roleId": "<shopOwnerRoleId>",
+    "shopId": "<shopId>"
   }
-Expected: 200
-Save: accessToken
+Expected: 201
+Save: userId from res.data.user._id
 
 ─────────────────────────────────────────────────────────────────────────────
-STEP 2 — Request OTP
-──────────────────────────────
-POST /credit-score/request-otp
+GET /users
+Header: Authorization: Bearer <accessToken>
+Expected: 200 — active users only (default)
+
+GET /users?isActive=false
+Expected: 200 — inactive users only
+
+GET /users?isActive=all
+Expected: 200 — all users
+
+─────────────────────────────────────────────────────────────────────────────
+GET /users/<userId>
+Header: Authorization: Bearer <accessToken>
+Expected: 200
+
+─────────────────────────────────────────────────────────────────────────────
+PUT /users/<userId>
 Header: Authorization: Bearer <accessToken>
 Body:
   {
-    "mobileNumber": "+919876543210"
+    "name": "Vijay Kumar Updated",
+    "addresses": [
+      { "address": "10 Updated Street", "pincode": "600002", "city": "Chennai", "state": "Tamil Nadu" }
+    ]
   }
 Expected: 200
-  {
-    "success": true,
-    "data": {
-      "message": "OTP sent successfully",
-      "mobileNumber": "+919876543210"
-    }
-  }
+Note: roleId and isActive cannot be changed via this endpoint
 
 ─────────────────────────────────────────────────────────────────────────────
-STEP 3 — Verify OTP (new customer — score 100)
-──────────────────────────────
-POST /credit-score/verify-otp
+PATCH /users/<userId>/status
 Header: Authorization: Bearer <accessToken>
 Body:
   {
-    "mobileNumber": "+919876543210",
-    "otp": "1234"
+    "isActive": false
   }
-Expected: 200
-  {
-    "success": true,
-    "data": {
-      "message": "OTP verified successfully",
-      "mobileNumber": "+919876543210",
-      "creditScore": 100,
-      "scoreLabel": "Excellent",
-      "totalLend": 0,
-      "completed": 0,
-      "overdue": 0,
-      "lendBreakdown": [
-        { "label": "Less than \u20b910,000",    "count": 0 },
-        { "label": "\u20b910,000 \u2013 \u20b950,000",  "count": 0 },
-        { "label": "Greater than \u20b950,000", "count": 0 }
-      ]
-    }
-  }
+Expected: 200 — user deactivated
 
 ─────────────────────────────────────────────────────────────────────────────
-ERROR CASES
-──────────────────────────────
-No token:
-  POST /credit-score/request-otp  (no Authorization header)
-  Expected: 401
-
-Wrong OTP:
-  POST /credit-score/verify-otp  { "mobileNumber": "+919876543210", "otp": "0000" }
-  Header: Authorization: Bearer <accessToken>
-  Expected: 400
-
-Verify without requesting OTP first (unknown number):
-  POST /credit-score/verify-otp  { "mobileNumber": "+919999999999", "otp": "1234" }
-  Header: Authorization: Bearer <accessToken>
-  Expected: 404
+DELETE /users/<userId>
+Header: Authorization: Bearer <accessToken>
+Expected: 200 — soft deleted
 
 ================================================================================
-PHASE 7 — LEND FLOW
+PHASE 7 — LEND FLOW (OTP-based — standard shop owner flow)
 ================================================================================
 
 STEP 1 — Login as Shop Owner (ColorCraft)
@@ -348,14 +342,149 @@ STEP 1 — Login as Shop Owner (ColorCraft)
 POST /auth/login
 Body:
   {
-    "usernameOrMobile": "selvam_shopowner",
+    "mobileNumber": "+11000000030",
     "password": "ShopOwner@123"
   }
 Expected: 200
 Save: accessToken
 
 ─────────────────────────────────────────────────────────────────────────────
-STEP 2 — Create Lend
+STEP 2 — Request OTP (sends OTP to customer mobile)
+──────────────────────────────
+NOTE: Customer must already exist. Use POST /lends (direct) first to create
+      the customer record, then use request-otp → verify-otp for OTP confirmation.
+      The UI flow is: fill form → POST /lends → request-otp → verify-otp → invoice.
+
+POST /lends/request-otp
+Header: Authorization: Bearer <accessToken>
+Body:
+  {
+    "primaryMobile": "+919876543210"
+  }
+Expected: 200
+  {
+    "success": true,
+    "data": {
+      "message": "OTP sent to customer mobile",
+      "mobileNumber": "+919876543210"
+    }
+  }
+Note: In development, static OTP "1234" is always accepted
+
+─────────────────────────────────────────────────────────────────────────────
+STEP 3 — Verify OTP + Create Lend (returns invoice)
+──────────────────────────────
+POST /lends/verify-otp
+Header: Authorization: Bearer <accessToken>
+Body:
+  {
+    "primaryMobile": "+919876543210",
+    "otp": "1234",
+    "lendData": {
+      "lendAmount": 15000,
+      "endDate": "2026-12-31",
+      "remarks": "Paint materials",
+      "hasGst": false
+    }
+  }
+Expected: 201
+  {
+    "success": true,
+    "data": {
+      "message": "Invoice Generated!",
+      "lend": {
+        "_id": "...",
+        "customer": {
+          "name": "Ravi Kumar",
+          "aadhaarNumber": "XXXX XXXX 3210",
+          "primaryMobile": "+919876543210",
+          "address1": "12 Main Street, Chennai - 600001"
+        },
+        "lendAmount": 15000,
+        "endDate": "2026-12-31T00:00:00.000Z",
+        "remarks": "Paint materials",
+        "gstInvoiceNumber": null,
+        "status": "pending",
+        "createdAt": "..."
+      }
+    }
+  }
+Save: lendId from res.data.lend._id
+
+─────────────────────────────────────────────────────────────────────────────
+STEP 4 — With GST (hasGst: true)
+──────────────────────────────
+POST /lends/verify-otp
+Header: Authorization: Bearer <accessToken>
+Body:
+  {
+    "primaryMobile": "+919876543210",
+    "otp": "1234",
+    "lendData": {
+      "lendAmount": 25000,
+      "endDate": "2026-12-31",
+      "hasGst": true,
+      "gstInvoiceNumber": "646123452345",
+      "gstBillFile": null
+    }
+  }
+Expected: 201 — invoice with gstInvoiceNumber populated
+
+─────────────────────────────────────────────────────────────────────────────
+STEP 5 — Get All Lends
+──────────────────────────────
+GET /lends
+Header: Authorization: Bearer <accessToken>
+Expected: 200 — only lends created by this shop owner (SHOP_OWNER scope)
+
+─────────────────────────────────────────────────────────────────────────────
+STEP 6 — Get Lend By ID
+──────────────────────────────
+GET /lends/<lendId>
+Header: Authorization: Bearer <accessToken>
+Expected: 200 — lend object with customer populated
+
+─────────────────────────────────────────────────────────────────────────────
+STEP 7 — Lend Summary (credit score + breakdown)
+──────────────────────────────
+POST /lends/summary
+Header: Authorization: Bearer <accessToken>
+Body (no flags — default):
+  {
+    "primaryMobile": "+919876543210"
+  }
+Expected: 200
+  {
+    "data": {
+      "mobileNumber": "+919876543210",
+      "customer": { "name": "Ravi Kumar", "aadhaarNumber": "..." },
+      "creditScore": 100,
+      "scoreLabel": "Excellent",
+      "totalLend": 2,
+      "completed": 0,
+      "overdue": 0,
+      "lendBreakdown": {
+        "totalLend": [
+          { "label": "Greater than ₹20,000", "count": 1 },
+          { "label": "Greater than ₹10,000", "count": 1 },
+          { "label": "Lesser than ₹50,000",  "count": 0 }
+        ]
+      }
+    }
+  }
+
+POST /lends/summary (all flags)
+Body:
+  {
+    "primaryMobile": "+919876543210",
+    "totalLend": true,
+    "completed": true,
+    "overdue": true
+  }
+Expected: 200 — lendBreakdown has totalLend[], completed[], overdue[] arrays + lends[] array
+
+─────────────────────────────────────────────────────────────────────────────
+DIRECT LEND CREATE (admin — no OTP)
 ──────────────────────────────
 POST /lends
 Header: Authorization: Bearer <accessToken>
@@ -363,46 +492,20 @@ Body:
   {
     "name": "Murugan Paints",
     "aadhaarNumber": "123456789012",
-    "phoneNumber": "+919876543210",
-    "endDate": "2025-12-31",
-    "totalAmount": 50000,
+    "mobileNumbers": [
+      { "number": "+919876543210", "isPrimary": true }
+    ],
+    "addresses": [
+      { "address": "12 Main Street", "pincode": "600001", "city": "Chennai", "state": "Tamil Nadu" }
+    ],
     "lendAmount": 20000,
+    "endDate": "2026-12-31",
     "remarks": "Regular dealer, trusted",
-    "gstInvoiceNumber": "GST2025001",
-    "gstBillFile": "https://example.com/bills/gst2025001.pdf",
+    "hasGst": false,
     "confirmed": true
   }
 Expected: 201
 Save: lendId from res.data.lend._id
-
-─────────────────────────────────────────────────────────────────────────────
-STEP 3 — Get All Lends
-──────────────────────────────
-GET /lends
-Header: Authorization: Bearer <accessToken>
-Expected: 200 — array with the lend just created
-
-─────────────────────────────────────────────────────────────────────────────
-STEP 4 — Get Lend By ID
-──────────────────────────────
-GET /lends/<lendId>
-Header: Authorization: Bearer <accessToken>
-Expected: 200 — lend object with customer populated
-
-─────────────────────────────────────────────────────────────────────────────
-STEP 5 — Verify Credit Score Again (reflects lend history)
-──────────────────────────────
-POST /credit-score/request-otp
-Body: { "mobileNumber": "+919876543210" }
-Expected: 200
-
-POST /credit-score/verify-otp
-Body: { "mobileNumber": "+919876543210", "otp": "1234" }
-Expected: 200
-  creditScore: 100  (no overdue lends yet → score stays 100)
-  totalLend: 1
-  completed: 0
-  overdue: 0
 
 ─────────────────────────────────────────────────────────────────────────────
 ERROR CASES
@@ -416,12 +519,8 @@ Invalid Aadhaar (11 digits):
   Expected: 400
 
 Aadhaar linked to different phone:
-  POST /lends  { ...body, "aadhaarNumber": "123456789012", "phoneNumber": "+919999999999" }
+  POST /lends  { ...body, "aadhaarNumber": "123456789012", mobileNumbers: [{ "number": "+919999999999", "isPrimary": true }] }
   Expected: 409 — "This Aadhaar number is already linked to a different phone number"
-
-Phone linked to different Aadhaar:
-  POST /lends  { ...body, "aadhaarNumber": "999999999999", "phoneNumber": "+919876543210" }
-  Expected: 409 — "This phone number is already linked to a different Aadhaar number"
 
 No token:
   POST /lends  (no Authorization header)
@@ -435,6 +534,14 @@ Non-existent lend:
   GET /lends/000000000000000000000000
   Expected: 404
 
+OTP request for unknown customer:
+  POST /lends/request-otp  { "primaryMobile": "+919999999999" }
+  Expected: 404 — Customer not found
+
+Wrong OTP:
+  POST /lends/verify-otp  { "primaryMobile": "+919876543210", "otp": "0000", "lendData": {...} }
+  Expected: 400 — Invalid or expired OTP
+
 ================================================================================
 PHASE 8 — USER SETTINGS
 ================================================================================
@@ -444,7 +551,7 @@ STEP 1 — Login (any user)
 POST /auth/login
 Body:
   {
-    "usernameOrMobile": "selvam_shopowner",
+    "mobileNumber": "+11000000030",
     "password": "ShopOwner@123"
   }
 Expected: 200
@@ -470,7 +577,6 @@ Expected: 200
     "data": {
       "message": "Settings updated successfully",
       "user": {
-        ...user fields...
         "settings": {
           "isDark": true,
           "fontFamily": "Roboto",
@@ -500,40 +606,69 @@ No token:
   Expected: 401
 
 ================================================================================
+PHASE 9 — AUDIT LOGS
+================================================================================
+
+GET /audit-logs
+Header: Authorization: Bearer <superAdminAccessToken>
+Expected: 200 — paginated logs
+
+GET /audit-logs?module=lend&action=create&page=1&limit=10
+Expected: 200 — filtered logs
+
+GET /audit-logs?from=2025-01-01&to=2025-12-31
+Expected: 200 — date-range filtered logs
+
+ERROR CASES
+──────────────────────────────
+Non-SUPER_ADMIN token:
+  GET /audit-logs  (with ADMIN or SHOP_OWNER token)
+  Expected: 403
+
+================================================================================
 FULL END-TO-END FLOW SUMMARY
 ================================================================================
 
 1.  GET  /health                          → server alive
-2.  POST /auth/login (superadmin)         → get accessToken, note role+org+settings in response
-3.  POST /permissions/default             → seed 21 permissions
+2.  POST /auth/login (superadmin)         → get accessToken, note role.permissions[] in response
+3.  POST /permissions/default             → seed 29 permissions
 4.  GET  /permissions                     → verify permissions exist
 5.  GET  /roles                           → verify 5 system roles exist
-6.  GET  /organizations                   → verify ColorCraft, PrimePlus exist
-7.  POST /auth/login (selvam_shopowner)   → get shop owner accessToken
-8.  POST /credit-score/request-otp        → OTP sent (Bearer required)
-9.  POST /credit-score/verify-otp         → score 100, 0 lends
-10. POST /lends                           → create lend record
-11. GET  /lends                           → list lends
+6.  GET  /shops                           → verify ColorCraft, PrimePlus exist
+7.  POST /auth/login (shop owner)         → mobileNumber: +11000000030, password: ShopOwner@123
+8.  POST /lends (direct)                  → create lend + auto-create customer (confirmed: true)
+9.  POST /lends/request-otp               → OTP sent to customer (dev: use "1234")
+10. POST /lends/verify-otp                → OTP verified → invoice returned (second lend created)
+11. GET  /lends                           → list lends (shop owner sees only their own)
 12. GET  /lends/<lendId>                  → get single lend
-13. POST /credit-score/request-otp        → OTP sent again
-14. POST /credit-score/verify-otp         → score 100, totalLend: 1
-15. PATCH /users/settings                 → update UI settings, isDefault becomes false
+13. POST /lends/summary                   → credit score + breakdown for customer
+14. PATCH /users/settings                 → update UI settings, isDefault becomes false
+15. GET  /audit-logs (superadmin token)   → verify all actions logged
 
 ================================================================================
 SEEDED TEST USERS
 ================================================================================
 
-Role            Username              Password          Org
-─────────────── ───────────────────── ───────────────── ──────────────
-Super Admin     superadmin            SuperAdmin@123    —
-Org Admin       rajan_orgadmin        OrgAdmin@123      ColorCraft
-Org Admin       meena_orgadmin        OrgAdmin@123      PrimePlus
-Admin           arjun_admin           Admin@123         ColorCraft
-Admin           priya_admin           Admin@123         PrimePlus
-Shop Owner      selvam_shopowner      ShopOwner@123     ColorCraft
-Shop Owner      kavitha_shopowner     ShopOwner@123     PrimePlus
-User            dinesh_user           User@123          ColorCraft
-User            lakshmi_user          User@123          PrimePlus
+Role         Name                  Mobile          Password          Shop
+──────────── ───────────────────── ─────────────── ───────────────── ──────────────
+SUPER_ADMIN  Super Admin           +10000000000    SuperAdmin@123    —
+ADMIN        Arjun Venkatesh       +11000000020    Admin@123         ColorCraft
+ADMIN        Priya Nataraj         +11000000021    Admin@123         PrimePlus
+STAFF        Rajan Krishnamurthy   +11000000010    Staff@123         ColorCraft
+STAFF        Meena Subramaniam     +11000000011    Staff@123         PrimePlus
+SHOP_OWNER   Selvam Kumar          +11000000030    ShopOwner@123     ColorCraft
+SHOP_OWNER   Kavitha Raj           +11000000031    ShopOwner@123     PrimePlus
+USER         Dinesh Kumar          +11000000040    User@123          ColorCraft
+USER         Lakshmi Raj           +11000000041    User@123          PrimePlus
+
+================================================================================
+SEEDED SHOPS
+================================================================================
+
+Name                  PersonName          Mobile          HasGst  GST Number
+───────────────────── ─────────────────── ─────────────── ─────── ─────────────
+ColorCraft Paints     Selvam Paints       +11000000001    Yes     GST123456789
+PrimePlus Dealers     Kavitha Dealers     +11000000003    No      —
 
 ================================================================================
 CREDIT SCORE FORMULA
@@ -542,8 +677,50 @@ CREDIT SCORE FORMULA
   creditScore = max(0, 100 - (overdue_lends × 10))
 
   Examples:
-    0 overdue  → score 100
-    3 overdue  → score 70
-    10 overdue → score 0
+    0 overdue  → score 100  (Excellent)
+    3 overdue  → score 70   (Good)
+    5 overdue  → score 50   (Fair)
+    8 overdue  → score 20   (Very Poor)
+    10 overdue → score 0    (Very Poor)
+
+LEND BREAKDOWN RANGES
+─────────────────────
+  Label                 Range
+  ─────────────────     ──────────────────
+  Greater than ₹20,000  ₹20,001+
+  Greater than ₹10,000  ₹10,001 – ₹20,000
+  Lesser than ₹50,000   ₹0 – ₹10,000
+
+OTP REFERENCE
+─────────────
+  Auth (forgot-password) : 6-digit OTP  |  dev static bypass: "123456"
+  Lend (confirmation)    : 4-digit OTP  |  dev static bypass: "1234"
+
+================================================================================
+ROLE PERMISSION SUMMARY
+================================================================================
+
+Role          Permissions
+──────────    ──────────────────────────────────────────────────────────────────
+SUPER_ADMIN   All 29 permissions
+ADMIN         shop.*, user.*, role.read, permission.read, lend.*, customer.*,
+              credit_score.read, dashboard.read, report.read
+STAFF         shop.create/read/update, user.create/read/update,
+              lend.read, customer.read, dashboard.read, report.read
+SHOP_OWNER    shop.read, lend.create/read/update,
+              customer.create/read/update, credit_score.read,
+              dashboard.read, report.read
+USER          shop.read, user.read
+
+================================================================================
+LEND ACCESS SCOPE
+================================================================================
+
+Role          GET /lends returns
+──────────    ──────────────────────────────────────────────────────────────────
+SUPER_ADMIN   All lends in the system
+STAFF         All lends in the system
+ADMIN         All lends under their shop
+SHOP_OWNER    Only lends they personally created
 
 ================================================================================
