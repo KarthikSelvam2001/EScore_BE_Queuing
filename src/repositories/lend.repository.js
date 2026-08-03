@@ -4,28 +4,38 @@ class LendRepository {
   create(data) {
     return Lend.create(data);
   }
+
   findAll(filter = {}) {
     return Lend.find(filter)
-      .populate('customerId', 'mobileNumber')
-      .populate('createdBy', 'name username')
+      .populate('customerId', 'name aadhaarNumber mobileNumbers')
+      .populate('createdBy', 'name mobileNumbers')
       .sort({ createdAt: -1 });
   }
+
   findById(id) {
     return Lend.findById(id)
-      .populate('customerId', 'mobileNumber')
-      .populate('createdBy', 'name username');
+      .populate('customerId', 'name aadhaarNumber mobileNumbers')
+      .populate('createdBy', 'name mobileNumbers');
   }
+
+  findByCustomerIdWithFilter(customerId, filter = {}) {
+    return Lend.find({ customerId, ...filter });
+  }
+
+  findSummaryByCustomerId(customerId) {
+    return Lend.find({ customerId }).select('lendAmount status');
+  }
+
   findByCustomerId(customerId) {
     return Lend.find({ customerId });
   }
-  findByAadhaar(aadhaarNumber) {
-    return Lend.findOne({ aadhaarNumber });
-  }
-  findByPhone(phoneNumber) {
-    return Lend.findOne({ phoneNumber });
-  }
+
   updateStatus(id, status) {
     return Lend.findByIdAndUpdate(id, { status }, { new: true });
+  }
+
+  updateById(id, data) {
+    return Lend.findByIdAndUpdate(id, data, { new: true });
   }
 }
 

@@ -2,6 +2,7 @@ const { body, param } = require('express-validator');
 const { validationResult } = require('express-validator');
 const { HTTP_STATUS } = require('../utils/constants');
 const ApiResponse = require('../models/response.model');
+const { validateFileField } = require('./fileField.validator');
 
 const handle = (req, res, next) => {
   const errors = validationResult(req);
@@ -10,7 +11,19 @@ const handle = (req, res, next) => {
   next();
 };
 
+const addressValidator = (field) => [
+  body(`${field}.*.address`).optional({ nullable: true }).trim(),
+  body(`${field}.*.pincode`)
+    .optional({ nullable: true })
+    .trim()
+    .matches(/^\d{6}$/)
+    .withMessage('Pincode must be 6 digits'),
+  body(`${field}.*.city`).optional({ nullable: true }).trim(),
+  body(`${field}.*.state`).optional({ nullable: true }).trim(),
+];
+
 const createLendValidator = [
+  // Customer personal details
   body('name').trim().notEmpty().withMessage('Name is required'),
   body('aadhaarNumber')
     .trim()
@@ -20,6 +33,31 @@ const createLendValidator = [
     .withMessage('Aadhaar must be 12 digits')
     .isNumeric()
     .withMessage('Aadhaar must contain only numbers'),
+  body('mobileNumbers')
+    .isArray({ min: 1 })
+    .withMessage('At least one mobile number is required'),
+  body('mobileNumbers.*.number')
+    .trim()
+    .notEmpty()
+    .withMessage('Mobile number is required')
+    .isMobilePhone()
+    .withMessage('Invalid mobile number'),
+  body('mobileNumbers.*.isPrimary')
+    .isBoolean()
+    .withMessage('isPrimary must be a boolean'),
+  body('addresses')
+    .isArray({ min: 1 })
+    .withMessage('At least one address is required'),
+  ...addressValidator('addresses'),
+
+  // Lend details
+  body('lendAmount')
+    .notEmpty()
+    .withMessage('Lend amount is required')
+    .isNumeric()
+    .withMessage('Lend amount must be a number')
+    .custom((v) => v > 0)
+    .withMessage('Lend amount must be greater than 0'),
   body('endDate')
     .notEmpty()
     .withMessage('End date is required')
@@ -27,31 +65,24 @@ const createLendValidator = [
     .withMessage('Invalid date format')
     .custom((v) => new Date(v) > new Date())
     .withMessage('End date must be in the future'),
-  body('totalAmount')
-    .notEmpty()
-    .withMessage('Total amount is required')
-    .isNumeric()
-    .withMessage('Total amount must be a number')
-    .custom((v) => v > 0)
-    .withMessage('Total amount must be greater than 0'),
-  body('lendAmount')
-    .notEmpty()
-    .withMessage('Lend amount is required')
-    .isNumeric()
-    .withMessage('Lend amount must be a number')
-    .custom((v) => v > 0)
-    .withMessage('Lend amount must be greater than 0')
-    .custom((v, { req }) => v <= req.body.totalAmount)
-    .withMessage('Lend amount cannot exceed total amount'),
-  body('remarks').trim().notEmpty().withMessage('Remarks is required'),
-  body('phoneNumber')
+  body('remarks').optional({ nullable: true }).trim(),
+  body('hasGst').optional().isBoolean().withMessage('hasGst must be a boolean'),
+  body('gstInvoiceNumber')
+    .optional({ nullable: true })
     .trim()
-    .notEmpty()
-    .withMessage('Phone number is required')
-    .isMobilePhone()
-    .withMessage('Invalid phone number'),
-  body('gstInvoiceNumber').optional({ nullable: true }).trim(),
-  body('gstBillFile').optional({ nullable: true }).trim(),
+    .custom((val, { req }) => {
+      if (req.body.hasGst === true && !val)
+        throw new Error('GST invoice number is required when hasGst is true');
+      return true;
+    }),
+  body('gstBillFile')
+    .optional({ nullable: true })
+    .trim()
+    .custom((val, { req }) => {
+      if (req.body.hasGst === true && !val)
+        throw new Error('GST bill file is required when hasGst is true');
+      return validateFileField(val);
+    }),
   body('confirmed')
     .notEmpty()
     .withMessage('Confirmation is required')
@@ -64,4 +95,33 @@ const createLendValidator = [
 
 const mongoIdParamValidator = [param('id').isMongoId().withMessage('Invalid ID'), handle];
 
-module.exports = { createLendValidator, mongoIdParamValidator };
+const lendOtpRequestValidator = [
+  body('primaryMobile')
+    .trim().notEmpty().withMessage('Primary mobile number is required')
+    .isMobilePhone().withMessage('Invalid mobile number'),
+  handle,
+];
+
+const lendOtpVerifyValidator = [
+  body('primaryMobile')
+    .trim().notEmpty().withMessage('Primary mobile number is required')
+    .isMobilePhone().withMessage('Invalid mobile number'),
+  body('otp')
+    .trim().notEmpty().withMessage('OTP is required')
+    .isLength({ min: 4, max: 4 }).withMessage('OTP must be 4 digits')
+    .isNumeric().withMessage('OTP must contain only numbers'),
+  body('lendData').notEmpty().withMessage('Lend data is required').isObject().withMessage('lendData must be an object'),
+  handle,
+];
+
+const lendSummaryValidator = [
+  body('primaryMobile')
+    .trim().notEmpty().withMessage('Primary mobile number is required')
+    .isMobilePhone().withMessage('Invalid mobile number'),
+  body('totalLend').optional().isBoolean(),
+  body('completed').optional().isBoolean(),
+  body('overdue').optional().isBoolean(),
+  handle,
+];
+
+module.exports = { createLendValidator, mongoIdParamValidator, lendOtpRequestValidator, lendOtpVerifyValidator, lendSummaryValidator };

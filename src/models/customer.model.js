@@ -1,23 +1,42 @@
 const mongoose = require('mongoose');
 
+const addressSchema = new mongoose.Schema(
+  {
+    address: { type: String, trim: true, default: null },
+    pincode: { type: String, trim: true, default: null },
+    city: { type: String, trim: true, default: null },
+    state: { type: String, trim: true, default: null },
+  },
+  { _id: false }
+);
+
+const mobileSchema = new mongoose.Schema(
+  {
+    number: { type: String, trim: true, required: true },
+    isPrimary: { type: Boolean, default: false },
+  },
+  { _id: false }
+);
+
 const customerSchema = new mongoose.Schema(
   {
-    mobileNumber: {
-      type: String,
-      required: true,
-      unique: true,
-      trim: true,
-    },
+    name: { type: String, required: true, trim: true },
+    aadhaarNumber: { type: String, required: true, trim: true },
+    mobileNumbers: { type: [mobileSchema], default: [] },
+    addresses: { type: [addressSchema], default: [] },
     otp: {
       code: { type: String, default: null },
       expiresAt: { type: Date, default: null },
     },
-    isVerified: {
-      type: Boolean,
-      default: false,
-    },
+    isVerified: { type: Boolean, default: false },
   },
   { timestamps: true }
 );
+
+// Helper to get primary mobile
+customerSchema.methods.getPrimaryMobile = function () {
+  const primary = this.mobileNumbers.find((m) => m.isPrimary);
+  return primary?.number ?? this.mobileNumbers[0]?.number ?? null;
+};
 
 module.exports = mongoose.model('Customer', customerSchema);

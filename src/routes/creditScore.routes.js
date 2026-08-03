@@ -2,6 +2,7 @@ const express = require('express');
 const router = express.Router();
 const controller = require('../controllers/creditScore.controller');
 const { authenticateJwt } = require('../middleware/jwt.middleware');
+const { authorize } = require('../middleware/authorize.middleware');
 const { requestOtpValidator, verifyOtpValidator } = require('../validators/creditScore.validator');
 
 /**
@@ -50,7 +51,7 @@ const { requestOtpValidator, verifyOtpValidator } = require('../validators/credi
  *       401:
  *         description: Unauthorized — Bearer token required
  */
-router.post('/credit-score/request-otp', authenticateJwt, requestOtpValidator, controller.requestOtp);
+router.post('/credit-score/request-otp', authenticateJwt, authorize('credit_score.read'), requestOtpValidator, controller.requestOtp);
 
 /**
  * @swagger
@@ -136,6 +137,6 @@ router.post('/credit-score/request-otp', authenticateJwt, requestOtpValidator, c
  *               timestamp: "2026-07-30T10:00:00.000Z"
  *               error: "Customer not found"
  */
-router.post('/credit-score/verify-otp', authenticateJwt, verifyOtpValidator, controller.verifyOtp);
+router.post('/credit-score/verify-otp', authenticateJwt, authorize('credit_score.read'), verifyOtpValidator, controller.verifyOtp);
 
 module.exports = router;

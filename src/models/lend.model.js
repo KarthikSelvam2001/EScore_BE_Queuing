@@ -12,57 +12,18 @@ const lendSchema = new mongoose.Schema(
       ref: 'User',
       required: true,
     },
-    organizationId: {
+    shopId: {
       type: mongoose.Schema.Types.ObjectId,
-      ref: 'Organization',
+      ref: 'Shop',
       default: null,
     },
-    name: {
-      type: String,
-      required: true,
-      trim: true,
-    },
-    aadhaarNumber: {
-      type: String,
-      required: true,
-      trim: true,
-    },
-    endDate: {
-      type: Date,
-      required: true,
-    },
-    totalAmount: {
-      type: Number,
-      required: true,
-    },
-    lendAmount: {
-      type: Number,
-      required: true,
-    },
-    remarks: {
-      type: String,
-      required: true,
-      trim: true,
-    },
-    phoneNumber: {
-      type: String,
-      required: true,
-      trim: true,
-    },
-    gstInvoiceNumber: {
-      type: String,
-      trim: true,
-      default: null,
-    },
-    gstBillFile: {
-      type: String,
-      trim: true,
-      default: null,
-    },
-    confirmed: {
-      type: Boolean,
-      required: true,
-    },
+    lendAmount: { type: Number, required: true },
+    endDate: { type: Date, required: true },
+    remarks: { type: String, trim: true, default: null },
+    hasGst: { type: Boolean, default: false },
+    gstInvoiceNumber: { type: String, trim: true, default: null },
+    gstBillFile: { type: String, trim: true, default: null },
+    confirmed: { type: Boolean, required: true },
     status: {
       type: String,
       enum: ['pending', 'completed', 'overdue'],

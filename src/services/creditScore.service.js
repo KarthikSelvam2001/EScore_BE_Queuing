@@ -5,16 +5,21 @@ const { MESSAGES, HTTP_STATUS, CREDIT_SCORE } = require('../utils/constants');
 const STATIC_OTP = '1234';
 
 const requestOtp = async (mobileNumber) => {
-  let customer = await customerRepo.findByMobile(mobileNumber);
+  let customer = await customerRepo.findByPrimaryMobile(mobileNumber);
   if (!customer) {
-    customer = await customerRepo.create({ mobileNumber });
+    // Create minimal customer record — full details filled on lend creation
+    customer = await customerRepo.create({
+      name: 'Unknown',
+      aadhaarNumber: '000000000000',
+      mobileNumbers: [{ number: mobileNumber, isPrimary: true }],
+    });
   }
   await customerRepo.updateOtp(customer._id, STATIC_OTP, null);
   return { message: MESSAGES.CREDIT_SCORE_OTP_SENT, mobileNumber };
 };
 
 const verifyOtp = async (mobileNumber, otp) => {
-  const customer = await customerRepo.findByMobile(mobileNumber);
+  const customer = await customerRepo.findByPrimaryMobile(mobileNumber);
   if (!customer) {
     const err = new Error(MESSAGES.CUSTOMER_NOT_FOUND);
     err.status = HTTP_STATUS.NOT_FOUND;
@@ -29,9 +34,7 @@ const verifyOtp = async (mobileNumber, otp) => {
 
   await customerRepo.setVerified(customer._id);
 
-  // ── Calculate credit score from lend history ──────────────────────────────
   const lends = await lendRepo.findByCustomerId(customer._id);
-
   const totalLend = lends.length;
   const completed = lends.filter((l) => l.status === 'completed').length;
   const overdue = lends.filter((l) => l.status === 'overdue').length;
@@ -49,7 +52,11 @@ const verifyOtp = async (mobileNumber, otp) => {
 
   return {
     message: MESSAGES.CREDIT_SCORE_OTP_VERIFIED,
-    mobileNumber,
+    customer: {
+      name: customer.name,
+      mobileNumbers: customer.mobileNumbers,
+      aadhaarNumber: customer.aadhaarNumber,
+    },
     creditScore,
     scoreLabel,
     totalLend,

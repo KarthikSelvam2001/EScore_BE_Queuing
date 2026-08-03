@@ -1,18 +1,38 @@
 const Customer = require('../models/customer.model');
 
 class CustomerRepository {
-  findByMobile(mobileNumber) {
-    return Customer.findOne({ mobileNumber });
+  findByPrimaryMobile(number) {
+    return Customer.findOne({ mobileNumbers: { $elemMatch: { number, isPrimary: true } } });
   }
+
+  findByAnyMobile(number) {
+    return Customer.findOne({ 'mobileNumbers.number': number });
+  }
+
+  findByAadhaar(aadhaarNumber) {
+    return Customer.findOne({ aadhaarNumber });
+  }
+
   findById(id) {
     return Customer.findById(id);
   }
+
+  findAll(filter = {}) {
+    return Customer.find(filter).sort({ createdAt: -1 });
+  }
+
   create(data) {
     return Customer.create(data);
   }
+
+  updateById(id, data) {
+    return Customer.findByIdAndUpdate(id, data, { new: true, runValidators: true });
+  }
+
   updateOtp(id, code, expiresAt) {
     return Customer.findByIdAndUpdate(id, { otp: { code, expiresAt } }, { new: true });
   }
+
   setVerified(id) {
     return Customer.findByIdAndUpdate(id, { isVerified: true, 'otp.code': null }, { new: true });
   }

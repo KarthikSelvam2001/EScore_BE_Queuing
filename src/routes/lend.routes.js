@@ -2,120 +2,62 @@ const express = require('express');
 const router = express.Router();
 const controller = require('../controllers/lend.controller');
 const { authenticateJwt } = require('../middleware/jwt.middleware');
-const { createLendValidator, mongoIdParamValidator } = require('../validators/lend.validator');
+const { authorize } = require('../middleware/authorize.middleware');
+const {
+  createLendValidator,
+  mongoIdParamValidator,
+  lendOtpRequestValidator,
+  lendOtpVerifyValidator,
+  lendSummaryValidator,
+} = require('../validators/lend.validator');
 
 /**
  * @swagger
  * tags:
  *   name: Lends
  *   description: |
- *     Lend management. Shop owners create lend records for their customers.
- *     All lend routes require Bearer token authentication.
+ *     Lend management — requires `lend.*` permissions.
  *
- *     **Access Control:**
- *     | Role        | GET /lends returns                        |
- *     |-------------|-------------------------------------------|
- *     | SUPER_ADMIN | All lends in the system                   |
- *     | ORG_ADMIN   | All lends under their organization        |
- *     | ADMIN       | All lends under their organization        |
- *     | SHOP_OWNER  | Only lends they personally created        |
+ *     **Lend creation flow (OTP confirm):**
+ *     ```
+ *     1. POST /lends/request-otp   → sends 4-digit OTP to customer primary mobile
+ *     2. POST /lends/verify-otp    → verifies OTP + creates lend + returns invoice
+ *     ```
+ *
+ *     **Access control for GET /lends:**
+ *     | Role        | Returns                           |
+ *     |-------------|-----------------------------------|
+ *     | SUPER_ADMIN | All lends in the system           |
+ *     | ADMIN       | All lends under their shop        |
+ *     | STAFF       | All lends in the system           |
+ *     | SHOP_OWNER  | Only lends they personally created|
  */
 
 /**
  * @swagger
  * components:
  *   schemas:
- *     CreateLendRequest:
- *       type: object
- *       required: [name, aadhaarNumber, phoneNumber, endDate, totalAmount, lendAmount, remarks, confirmed]
- *       properties:
- *         name:
- *           type: string
- *           example: "Murugan Paints"
- *           description: Customer or shop name
- *         aadhaarNumber:
- *           type: string
- *           example: "123456789012"
- *           description: Exactly 12 digits
- *         phoneNumber:
- *           type: string
- *           example: "+919876543210"
- *           description: Used to find or create the customer record
- *         endDate:
- *           type: string
- *           format: date
- *           example: "2025-12-31"
- *           description: Must be a future date
- *         totalAmount:
- *           type: number
- *           example: 50000
- *           description: Total invoice amount (must be > 0)
- *         lendAmount:
- *           type: number
- *           example: 20000
- *           description: Amount lent (must be > 0 and ≤ totalAmount)
- *         remarks:
- *           type: string
- *           example: "Regular dealer, trusted"
- *         gstInvoiceNumber:
- *           type: string
- *           example: "GST2025001"
- *           description: Optional
- *         gstBillFile:
- *           type: string
- *           example: "https://example.com/bills/gst2025001.pdf"
- *           description: Optional URL to GST bill
- *         confirmed:
- *           type: boolean
- *           example: true
- *           description: Must be true to submit
- *     LendResponse:
+ *     Lend:
  *       type: object
  *       properties:
  *         _id:
  *           type: string
  *           example: "64f1a2b3c4d5e6f7a8b9c0d1"
- *         name:
- *           type: string
- *           example: "Murugan Paints"
- *         aadhaarNumber:
- *           type: string
- *           example: "123456789012"
- *         phoneNumber:
- *           type: string
- *           example: "+919876543210"
- *         endDate:
- *           type: string
- *           example: "2025-12-31T00:00:00.000Z"
- *         totalAmount:
- *           type: number
- *           example: 50000
- *         lendAmount:
- *           type: number
- *           example: 20000
- *         remarks:
- *           type: string
- *           example: "Regular dealer, trusted"
- *         gstInvoiceNumber:
- *           type: string
- *           example: "GST2025001"
- *         gstBillFile:
- *           type: string
- *           example: "https://example.com/bills/gst2025001.pdf"
- *         confirmed:
- *           type: boolean
- *           example: true
- *         status:
- *           type: string
- *           enum: [pending, completed, overdue]
- *           example: "pending"
  *         customerId:
  *           type: object
  *           properties:
  *             _id:
  *               type: string
- *             mobileNumber:
+ *             name:
  *               type: string
+ *               example: "Ravi Kumar"
+ *             aadhaarNumber:
+ *               type: string
+ *               example: "123456789012"
+ *             mobileNumbers:
+ *               type: array
+ *               items:
+ *                 $ref: '#/components/schemas/MobileNumber'
  *         createdBy:
  *           type: object
  *           properties:
@@ -123,32 +65,99 @@ const { createLendValidator, mongoIdParamValidator } = require('../validators/le
  *               type: string
  *             name:
  *               type: string
- *             username:
- *               type: string
- *         organizationId:
+ *               example: "Selvam"
+ *             mobileNumbers:
+ *               type: array
+ *               items:
+ *                 $ref: '#/components/schemas/MobileNumber'
+ *         shopId:
  *           type: string
+ *           nullable: true
+ *           example: "64f1a2b3c4d5e6f7a8b9c0d3"
+ *         lendAmount:
+ *           type: number
+ *           example: 15000
+ *         endDate:
+ *           type: string
+ *           format: date
+ *           example: "2026-01-01"
+ *         remarks:
+ *           type: string
+ *           nullable: true
+ *           example: "Paint materials"
+ *         hasGst:
+ *           type: boolean
+ *           example: false
+ *         gstInvoiceNumber:
+ *           type: string
+ *           nullable: true
+ *           description: Present only when hasGst is true
+ *           example: "GST20250001"
+ *         gstBillFile:
+ *           type: string
+ *           nullable: true
+ *           description: Present only when hasGst is true. Base64 data URI or URL
+ *         confirmed:
+ *           type: boolean
+ *           example: true
+ *         status:
+ *           type: string
+ *           enum: [pending, completed, overdue]
+ *           example: "pending"
  *         createdAt:
  *           type: string
+ *           example: "2025-01-01T00:00:00.000Z"
  *         updatedAt:
  *           type: string
+ *           example: "2025-01-01T00:00:00.000Z"
+ *     LendData:
+ *       type: object
+ *       required: [lendAmount, endDate]
+ *       properties:
+ *         lendAmount:
+ *           type: number
+ *           example: 15000
+ *         endDate:
+ *           type: string
+ *           format: date
+ *           example: "2026-01-01"
+ *         remarks:
+ *           type: string
+ *           nullable: true
+ *           example: "Paint materials"
+ *         hasGst:
+ *           type: boolean
+ *           example: false
+ *         gstInvoiceNumber:
+ *           type: string
+ *           nullable: true
+ *           description: Required when hasGst is true
+ *           example: null
+ *         gstBillFile:
+ *           type: string
+ *           nullable: true
+ *           description: Required when hasGst is true. Base64 data URI (PDF/PNG/JPG/WEBP, max 5 MB) or URL
+ *           example: null
+ *     LendBreakdownItem:
+ *       type: object
+ *       properties:
+ *         label:
+ *           type: string
+ *           example: "Greater than ₹20,000"
+ *         count:
+ *           type: integer
+ *           example: 4
  */
 
 /**
  * @swagger
- * /lends:
+ * /lends/request-otp:
  *   post:
- *     summary: Create a new lend record
+ *     summary: "Step 1 — Send OTP to customer primary mobile to confirm lend"
  *     description: |
- *       Creates a lend record for a customer. The customer is looked up by `phoneNumber`.
- *       If no customer exists with that number, one is created automatically.
- *       `createdBy` and `organizationId` are taken from the logged-in user's token.
- *
- *       **Validation Rules:**
- *       - `aadhaarNumber` must be exactly 12 digits
- *       - `endDate` must be a future date
- *       - `lendAmount` must not exceed `totalAmount`
- *       - `confirmed` must be `true`
- *       - One `aadhaarNumber` can only link to one `phoneNumber` (and vice versa)
+ *       Sends a 4-digit OTP to the customer's primary mobile number.
+ *       The customer must already exist — create them first via `POST /lends` with `confirmed: true`.
+ *       OTP expires in **5 minutes**. In development, OTP `1234` is accepted as static bypass.
  *     tags: [Lends]
  *     security:
  *       - BearerAuth: []
@@ -157,50 +166,335 @@ const { createLendValidator, mongoIdParamValidator } = require('../validators/le
  *       content:
  *         application/json:
  *           schema:
- *             $ref: '#/components/schemas/CreateLendRequest'
+ *             type: object
+ *             required: [primaryMobile]
+ *             properties:
+ *               primaryMobile:
+ *                 type: string
+ *                 example: "+919876543210"
+ *     responses:
+ *       200:
+ *         description: OTP sent to customer mobile
+ *         content:
+ *           application/json:
+ *             example:
+ *               success: true
+ *               timestamp: "2025-01-01T00:00:00.000Z"
+ *               data:
+ *                 message: "OTP sent to customer mobile"
+ *                 mobileNumber: "+919876543210"
+ *       400:
+ *         description: Validation error
+ *       401:
+ *         description: Unauthorized
+ *       403:
+ *         description: Missing permission lend.create
+ *       404:
+ *         description: Customer not found
+ */
+router.post('/lends/request-otp', authenticateJwt, authorize('lend.create'), ...lendOtpRequestValidator, controller.requestOtp);
+
+/**
+ * @swagger
+ * /lends/verify-otp:
+ *   post:
+ *     summary: "Step 2 — Verify OTP and create lend (returns invoice)"
+ *     description: |
+ *       Verifies the 4-digit OTP sent to the customer's primary mobile.
+ *       On success, creates the lend record and returns invoice details with masked Aadhaar.
+ *       In development, OTP `1234` is accepted as static bypass.
+ *     tags: [Lends]
+ *     security:
+ *       - BearerAuth: []
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required: [primaryMobile, otp, lendData]
+ *             properties:
+ *               primaryMobile:
+ *                 type: string
+ *                 example: "+919876543210"
+ *               otp:
+ *                 type: string
+ *                 example: "1234"
+ *               lendData:
+ *                 $ref: '#/components/schemas/LendData'
+ *           example:
+ *             primaryMobile: "+919876543210"
+ *             otp: "1234"
+ *             lendData:
+ *               lendAmount: 3000
+ *               endDate: "2026-08-02"
+ *               remarks: "Autem fugiat animi"
+ *               hasGst: true
+ *               gstInvoiceNumber: "646123452345"
+ *               gstBillFile: null
+ *     responses:
+ *       201:
+ *         description: Lend created — invoice generated
+ *         content:
+ *           application/json:
+ *             example:
+ *               success: true
+ *               timestamp: "2025-01-01T00:00:00.000Z"
+ *               data:
+ *                 message: "Invoice Generated!"
+ *                 lend:
+ *                   _id: "64f1a2b3c4d5e6f7a8b9c0d1"
+ *                   customer:
+ *                     name: "Quin Chandler"
+ *                     aadhaarNumber: "XXXX XXXX 7670"
+ *                     primaryMobile: "+919876543210"
+ *                     address1: "Repellendus Expedit, Chennai - 600001"
+ *                   lendAmount: 3000
+ *                   endDate: "2026-08-02T00:00:00.000Z"
+ *                   remarks: "Autem fugiat animi"
+ *                   gstInvoiceNumber: "646123452345"
+ *                   status: "pending"
+ *                   createdAt: "2025-01-01T00:00:00.000Z"
+ *       400:
+ *         description: Invalid or expired OTP
+ *       401:
+ *         description: Unauthorized
+ *       403:
+ *         description: Missing permission lend.create
+ *       404:
+ *         description: Customer not found
+ */
+router.post('/lends/verify-otp', authenticateJwt, authorize('lend.create'), ...lendOtpVerifyValidator, controller.verifyOtpAndCreate);
+
+/**
+ * @swagger
+ * /lends/summary:
+ *   post:
+ *     summary: Get lend summary and credit score for a customer
+ *     description: |
+ *       Returns credit score, lend counts, and lend breakdown by amount ranges.
+ *
+ *       **Optional flags** — each `true` flag adds its own separate array inside `lendBreakdown`:
+ *       | Flag        | Effect                                              |
+ *       |-------------|-----------------------------------------------------|
+ *       | `totalLend` | Adds `lendBreakdown.totalLend[]` + returns all lends in `lends[]` |
+ *       | `completed` | Adds `lendBreakdown.completed[]` + returns completed lends in `lends[]` |
+ *       | `overdue`   | Adds `lendBreakdown.overdue[]` + returns overdue lends in `lends[]` |
+ *
+ *       If no flags sent → `lendBreakdown.totalLend[]` returned by default. No `lends[]` in response.
+ *       If `totalLend: true` is set alongside others, all lends are returned in `lends[]`.
+ *
+ *       **Score Formula:** `max(0, 100 - overdue × 10)`
+ *
+ *       **Breakdown Ranges:**
+ *       | Label                | Range             |
+ *       |----------------------|-------------------|
+ *       | Greater than ₹20,000 | ₹20,001+          |
+ *       | Greater than ₹10,000 | ₹10,001 – ₹20,000 |
+ *       | Lesser than ₹50,000  | ₹0 – ₹10,000      |
+ *     tags: [Lends]
+ *     security:
+ *       - BearerAuth: []
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required: [primaryMobile]
+ *             properties:
+ *               primaryMobile:
+ *                 type: string
+ *                 example: "+919876543210"
+ *               totalLend:
+ *                 type: boolean
+ *                 description: Include totalLend breakdown array + all lends
+ *                 example: true
+ *               completed:
+ *                 type: boolean
+ *                 description: Include completed breakdown array + completed lends
+ *                 example: true
+ *               overdue:
+ *                 type: boolean
+ *                 description: Include overdue breakdown array + overdue lends
+ *                 example: true
+ *     responses:
+ *       200:
+ *         description: Lend summary returned
+ *         content:
+ *           application/json:
+ *             examples:
+ *               all_flags:
+ *                 summary: All flags true
+ *                 value:
+ *                   success: true
+ *                   timestamp: "2025-01-01T00:00:00.000Z"
+ *                   data:
+ *                     mobileNumber: "+919876543210"
+ *                     customer:
+ *                       name: "Quin Chandler"
+ *                       aadhaarNumber: "293234567670"
+ *                     creditScore: 72
+ *                     scoreLabel: "Good"
+ *                     totalLend: 15
+ *                     completed: 11
+ *                     overdue: 2
+ *                     lendBreakdown:
+ *                       totalLend:
+ *                         - label: "Greater than ₹20,000"
+ *                           count: 10
+ *                         - label: "Greater than ₹10,000"
+ *                           count: 3
+ *                         - label: "Lesser than ₹50,000"
+ *                           count: 2
+ *                       completed:
+ *                         - label: "Greater than ₹20,000"
+ *                           count: 6
+ *                         - label: "Greater than ₹10,000"
+ *                           count: 3
+ *                         - label: "Lesser than ₹50,000"
+ *                           count: 2
+ *                       overdue:
+ *                         - label: "Greater than ₹20,000"
+ *                           count: 1
+ *                         - label: "Greater than ₹10,000"
+ *                           count: 0
+ *                         - label: "Lesser than ₹50,000"
+ *                           count: 1
+ *                     lends:
+ *                       - _id: "64f1a2b3c4d5e6f7a8b9c0d1"
+ *                         lendAmount: 25000
+ *                         status: "completed"
+ *                         endDate: "2026-01-01T00:00:00.000Z"
+ *                         createdAt: "2025-01-01T00:00:00.000Z"
+ *               no_flags:
+ *                 summary: No flags (default)
+ *                 value:
+ *                   success: true
+ *                   timestamp: "2025-01-01T00:00:00.000Z"
+ *                   data:
+ *                     mobileNumber: "+919876543210"
+ *                     customer:
+ *                       name: "Quin Chandler"
+ *                       aadhaarNumber: "293234567670"
+ *                     creditScore: 72
+ *                     scoreLabel: "Good"
+ *                     totalLend: 15
+ *                     completed: 11
+ *                     overdue: 2
+ *                     lendBreakdown:
+ *                       totalLend:
+ *                         - label: "Greater than ₹20,000"
+ *                           count: 10
+ *                         - label: "Greater than ₹10,000"
+ *                           count: 3
+ *                         - label: "Lesser than ₹50,000"
+ *                           count: 2
+ *       401:
+ *         description: Unauthorized
+ *       403:
+ *         description: Missing permission lend.read
+ *       404:
+ *         description: Customer not found
+ */
+router.post('/lends/summary', authenticateJwt, authorize('lend.read'), ...lendSummaryValidator, controller.getSummary);
+
+/**
+ * @swagger
+ * /lends:
+ *   post:
+ *     summary: Create a lend with customer details (confirm checkbox required)
+ *     description: |
+ *       Creates a lend record along with customer details. `confirmed` must be `true` (maps to the UI confirm checkbox).
+ *       If the customer does not exist, they are auto-created from the provided details.
+ *       For the OTP-confirmed flow (shop owner UI): use `POST /lends/request-otp` → `POST /lends/verify-otp`.
+ *
+ *       **GST fields:** `gstInvoiceNumber` and `gstBillFile` are optional unless `hasGst: true`.
+ *     tags: [Lends]
+ *     security:
+ *       - BearerAuth: []
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required: [name, aadhaarNumber, mobileNumbers, addresses, lendAmount, endDate, confirmed]
+ *             properties:
+ *               name:
+ *                 type: string
+ *                 example: "Ravi Kumar"
+ *               aadhaarNumber:
+ *                 type: string
+ *                 example: "123456789012"
+ *               mobileNumbers:
+ *                 type: array
+ *                 items:
+ *                   $ref: '#/components/schemas/MobileNumber'
+ *               addresses:
+ *                 type: array
+ *                 items:
+ *                   $ref: '#/components/schemas/Address'
+ *               lendAmount:
+ *                 type: number
+ *                 example: 15000
+ *               endDate:
+ *                 type: string
+ *                 format: date
+ *                 example: "2026-01-01"
+ *               remarks:
+ *                 type: string
+ *                 nullable: true
+ *                 example: "Paint materials"
+ *               hasGst:
+ *                 type: boolean
+ *                 description: If true, gstInvoiceNumber and gstBillFile become required
+ *                 example: false
+ *               gstInvoiceNumber:
+ *                 type: string
+ *                 nullable: true
+ *                 description: Required when hasGst is true
+ *               gstBillFile:
+ *                 type: string
+ *                 nullable: true
+ *                 description: Required when hasGst is true. Base64 data URI (PDF/PNG/JPG/WEBP, max 5 MB) or URL
+ *               confirmed:
+ *                 type: boolean
+ *                 example: true
  *     responses:
  *       201:
  *         description: Lend created successfully
  *         content:
  *           application/json:
- *             example:
- *               success: true
- *               data:
- *                 lend:
- *                   _id: "64f1a2b3c4d5e6f7a8b9c0d1"
- *                   name: "Murugan Paints"
- *                   lendAmount: 20000
- *                   totalAmount: 50000
- *                   status: "pending"
- *                   confirmed: true
- *                   customerId:
- *                     _id: "64f1a2b3c4d5e6f7a8b9c0d2"
- *                     mobileNumber: "+919876543210"
- *                   createdBy:
- *                     _id: "64f1a2b3c4d5e6f7a8b9c0d3"
- *                     name: "Selvam Paints"
- *                     username: "selvam_shopowner"
+ *             schema:
+ *               allOf:
+ *                 - $ref: '#/components/schemas/ApiSuccess'
+ *                 - type: object
+ *                   properties:
+ *                     data:
+ *                       type: object
+ *                       properties:
+ *                         lend:
+ *                           $ref: '#/components/schemas/Lend'
  *       400:
- *         description: Validation error (invalid aadhaar / past endDate / lendAmount > totalAmount / confirmed false)
+ *         description: Validation error or confirmed not true
  *       401:
- *         description: Unauthorized — Bearer token required
+ *         description: Unauthorized
+ *       403:
+ *         description: Missing permission lend.create
  *       409:
- *         description: Aadhaar linked to different phone, or phone linked to different Aadhaar
+ *         description: Aadhaar linked to a different mobile number
  */
-router.post('/lends', authenticateJwt, createLendValidator, controller.create);
+router.post('/lends', authenticateJwt, authorize('lend.create'), ...createLendValidator, controller.create);
 
 /**
  * @swagger
  * /lends:
  *   get:
- *     summary: Get all lends
+ *     summary: List lends (scoped by role)
  *     description: |
- *       Returns lends filtered by the logged-in user's role:
- *       - **SUPER_ADMIN** → all lends
- *       - **ORG_ADMIN / ADMIN** → lends under their organization
- *       - **SHOP_OWNER** → only lends they created
- *
- *       Each lend includes populated `customerId` (mobileNumber) and `createdBy` (name, username).
+ *       Returns lends filtered by the requesting user's role.
+ *       SUPER_ADMIN and STAFF see all. ADMIN sees their shop only. SHOP_OWNER sees only their own.
  *     tags: [Lends]
  *     security:
  *       - BearerAuth: []
@@ -209,32 +503,31 @@ router.post('/lends', authenticateJwt, createLendValidator, controller.create);
  *         description: List of lends
  *         content:
  *           application/json:
- *             example:
- *               success: true
- *               data:
- *                 lends:
- *                   - _id: "64f1a2b3c4d5e6f7a8b9c0d1"
- *                     name: "Murugan Paints"
- *                     lendAmount: 20000
- *                     status: "pending"
- *                     customerId:
- *                       _id: "64f1a2b3c4d5e6f7a8b9c0d2"
- *                       mobileNumber: "+919876543210"
- *                     createdBy:
- *                       _id: "64f1a2b3c4d5e6f7a8b9c0d3"
- *                       name: "Selvam Paints"
- *                       username: "selvam_shopowner"
+ *             schema:
+ *               allOf:
+ *                 - $ref: '#/components/schemas/ApiSuccess'
+ *                 - type: object
+ *                   properties:
+ *                     data:
+ *                       type: object
+ *                       properties:
+ *                         lends:
+ *                           type: array
+ *                           items:
+ *                             $ref: '#/components/schemas/Lend'
  *       401:
  *         description: Unauthorized
+ *       403:
+ *         description: Missing permission lend.read
  */
-router.get('/lends', authenticateJwt, controller.getAll);
+router.get('/lends', authenticateJwt, authorize('lend.read'), controller.getAll);
 
 /**
  * @swagger
  * /lends/{id}:
  *   get:
  *     summary: Get lend by ID
- *     description: Returns a single lend with populated customer and creator details.
+ *     description: SHOP_OWNER can only fetch their own lends. ADMIN scoped to their shop.
  *     tags: [Lends]
  *     security:
  *       - BearerAuth: []
@@ -250,32 +543,23 @@ router.get('/lends', authenticateJwt, controller.getAll);
  *         description: Lend found
  *         content:
  *           application/json:
- *             example:
- *               success: true
- *               data:
- *                 lend:
- *                   _id: "64f1a2b3c4d5e6f7a8b9c0d1"
- *                   name: "Murugan Paints"
- *                   aadhaarNumber: "123456789012"
- *                   phoneNumber: "+919876543210"
- *                   lendAmount: 20000
- *                   totalAmount: 50000
- *                   status: "pending"
- *                   endDate: "2025-12-31T00:00:00.000Z"
- *                   customerId:
- *                     _id: "64f1a2b3c4d5e6f7a8b9c0d2"
- *                     mobileNumber: "+919876543210"
- *                   createdBy:
- *                     _id: "64f1a2b3c4d5e6f7a8b9c0d3"
- *                     name: "Selvam Paints"
- *                     username: "selvam_shopowner"
- *       400:
- *         description: Invalid MongoDB ID format
+ *             schema:
+ *               allOf:
+ *                 - $ref: '#/components/schemas/ApiSuccess'
+ *                 - type: object
+ *                   properties:
+ *                     data:
+ *                       type: object
+ *                       properties:
+ *                         lend:
+ *                           $ref: '#/components/schemas/Lend'
  *       401:
  *         description: Unauthorized
+ *       403:
+ *         description: Missing permission or out-of-scope lend
  *       404:
  *         description: Lend not found
  */
-router.get('/lends/:id', authenticateJwt, mongoIdParamValidator, controller.getById);
+router.get('/lends/:id', authenticateJwt, authorize('lend.read'), ...mongoIdParamValidator, controller.getById);
 
 module.exports = router;

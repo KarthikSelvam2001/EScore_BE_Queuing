@@ -1,18 +1,10 @@
 const lendService = require('../services/lend.service');
-const auditLogService = require('../services/auditLog.service');
 const ApiResponse = require('../models/response.model');
 const { HTTP_STATUS } = require('../utils/constants');
 
 const create = async (req, res, next) => {
   try {
-    const lend = await lendService.create(req.body, req.user._id, req.user.organizationId);
-    auditLogService.log({
-      userId: req.user._id,
-      action: 'create',
-      module: 'lend',
-      newData: lend.toObject ? lend.toObject() : lend,
-      ipAddress: req.ip,
-    });
+    const lend = await lendService.create(req.body, req.user._id, req.user.shopId);
     res.status(HTTP_STATUS.CREATED).json(ApiResponse.success({ lend }));
   } catch (error) {
     next(error);
@@ -30,11 +22,42 @@ const getAll = async (req, res, next) => {
 
 const getById = async (req, res, next) => {
   try {
-    const lend = await lendService.getById(req.params.id);
+    const lend = await lendService.getById(req.params.id, req.user);
     res.status(HTTP_STATUS.OK).json(ApiResponse.success({ lend }));
   } catch (error) {
     next(error);
   }
 };
 
-module.exports = { create, getAll, getById };
+const requestOtp = async (req, res, next) => {
+  try {
+    const result = await lendService.requestOtp(req.body.primaryMobile);
+    res.status(HTTP_STATUS.OK).json(ApiResponse.success(result));
+  } catch (error) {
+    next(error);
+  }
+};
+
+const verifyOtpAndCreate = async (req, res, next) => {
+  try {
+    const { primaryMobile, otp, lendData } = req.body;
+    const result = await lendService.verifyOtpAndCreate(
+      primaryMobile, otp, lendData, req.user._id, req.user.shopId
+    );
+    res.status(HTTP_STATUS.CREATED).json(ApiResponse.success(result));
+  } catch (error) {
+    next(error);
+  }
+};
+
+const getSummary = async (req, res, next) => {
+  try {
+    const { primaryMobile, totalLend, completed, overdue } = req.body;
+    const result = await lendService.getSummary(primaryMobile, { totalLend, completed, overdue });
+    res.status(HTTP_STATUS.OK).json(ApiResponse.success(result));
+  } catch (error) {
+    next(error);
+  }
+};
+
+module.exports = { create, getAll, getById, requestOtp, verifyOtpAndCreate, getSummary };
