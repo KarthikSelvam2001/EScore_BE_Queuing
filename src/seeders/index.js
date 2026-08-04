@@ -44,18 +44,17 @@ const ROLE_PERMISSION_MAP = {
 };
 
 const runSeed = async () => {
+  const summary = { cleared: [], permissions: 0, roles: [], superAdmin: {} };
+
   // ── 0. Clear only seed-managed collections ────────────────────────────────
-  console.log('\nClearing collections...');
   await Promise.all([
     Permission.deleteMany({}),
     Role.deleteMany({}),
-    User.deleteMany({}),
     AuditLog.deleteMany({}),
   ]);
-  console.log('  Cleared: permissions, roles, users, audit_logs');
+  summary.cleared = ['permissions', 'roles', 'audit_logs'];
 
   // ── 1. Permissions ────────────────────────────────────────────────────────
-  console.log('\nSeeding permissions...');
   const permDocs = PERMISSIONS.DEFAULTS.map((p) => ({
     module: p.module,
     action: p.action,
@@ -65,19 +64,18 @@ const runSeed = async () => {
   await Permission.collection.insertMany(permDocs);
   const allPermissions = await Permission.find();
   const permByCode = Object.fromEntries(allPermissions.map((p) => [p.permissionCode, p]));
-  console.log(`  ${allPermissions.length} permissions seeded`);
+  summary.permissions = allPermissions.length;
 
   // ── 2. Roles ──────────────────────────────────────────────────────────────
-  console.log('\nSeeding roles...');
   await Role.insertMany(DEFAULT_ROLES);
   const allRoles = await Role.find();
   const roleByCode = Object.fromEntries(allRoles.map((r) => [r.roleCode, r]));
-  console.log(`  ${allRoles.length} roles seeded`);
 
   // ── 3. Assign all permissions to SUPER_ADMIN ──────────────────────────────
   const allPermIds = allPermissions.map((p) => p._id);
+  const allPermCodes = allPermissions.map((p) => p.permissionCode);
   await Role.findOneAndUpdate({ roleCode: ROLES.SUPER_ADMIN }, { permissions: allPermIds });
-  console.log(`  SUPER_ADMIN: ${allPermIds.length} permissions assigned`);
+  summary.roles.unshift({ roleCode: ROLES.SUPER_ADMIN, permissionsAssigned: allPermCodes });
 
   // ── 4. Assign permissions to other roles ──────────────────────────────────
   for (const [roleCode, codes] of Object.entries(ROLE_PERMISSION_MAP)) {
@@ -85,29 +83,34 @@ const runSeed = async () => {
     if (!role) continue;
     const ids = codes.map((c) => permByCode[c]?._id).filter(Boolean);
     await Role.findByIdAndUpdate(role._id, { permissions: ids });
-    console.log(`  ${roleCode}: ${ids.length} permissions assigned`);
+    summary.roles.push({ roleCode, permissionsAssigned: codes });
   }
 
   // ── 5. Super Admin user ───────────────────────────────────────────────────
-  console.log('\nSeeding Super Admin user...');
-  const superAdmin = await User.create({
-    name: 'Super Admin',
-    mobileNumbers: [{ number: '0000000000', isPrimary: true }],
-    password: 'SuperAdmin@123',
-    roleId: roleByCode[ROLES.SUPER_ADMIN]._id,
-    isActive: true,
-  });
-  await AuditLog.create({
-    userId: superAdmin._id,
-    action: 'create',
-    module: 'user',
-    newData: superAdmin.toSafeObject(),
-    ipAddress: SEEDER_IP,
-  });
-  console.log('  Super Admin  |  mobile: 0000000000  |  password: SuperAdmin@123');
+  let superAdmin = await User.findOne({ 'mobileNumbers': { $elemMatch: { number: '0000000000', isPrimary: true } } });
+  if (!superAdmin) {
+    superAdmin = await User.create({
+      name: 'Super Admin',
+      mobileNumbers: [{ number: '0000000000', isPrimary: true }],
+      password: 'SuperAdmin@123',
+      roleId: roleByCode[ROLES.SUPER_ADMIN]._id,
+      isActive: true,
+    });
+    await AuditLog.create({
+      userId: superAdmin._id,
+      action: 'create',
+      module: 'user',
+      newData: superAdmin.toSafeObject(),
+      ipAddress: SEEDER_IP,
+    });
+    summary.superAdmin = { mobile: '0000000000', password: 'SuperAdmin@123', created: true };
+  } else {
+    await User.findByIdAndUpdate(superAdmin._id, { roleId: roleByCode[ROLES.SUPER_ADMIN]._id });
+    summary.superAdmin = { mobile: '0000000000', created: false, note: 'already exists, roleId updated' };
+  }
 
-  console.log('\n✓ Seeding complete\n');
   logger.info('Seeding complete ✓');
+  return summary;
 };
 
 if (isStandalone) {
