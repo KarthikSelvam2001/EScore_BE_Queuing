@@ -17,8 +17,8 @@ const mobileRules = [
     .trim()
     .notEmpty()
     .withMessage('Mobile number is required')
-    .isMobilePhone()
-    .withMessage('Invalid mobile number'),
+    .matches(/^\d{10}$/)
+    .withMessage('Mobile number must be exactly 10 digits'),
   body('mobileNumbers.*.isPrimary').isBoolean().withMessage('isPrimary must be a boolean'),
 ];
 
@@ -75,8 +75,8 @@ const updateShopValidator = [
   body('mobileNumbers.*.number')
     .optional()
     .trim()
-    .isMobilePhone()
-    .withMessage('Invalid mobile number'),
+    .matches(/^\d{10}$/)
+    .withMessage('Mobile number must be exactly 10 digits'),
   body('mobileNumbers.*.isPrimary').optional().isBoolean(),
   ...addressRules,
   body('hasGst').optional().isBoolean(),

@@ -40,8 +40,8 @@ const createLendValidator = [
     .trim()
     .notEmpty()
     .withMessage('Mobile number is required')
-    .isMobilePhone()
-    .withMessage('Invalid mobile number'),
+    .matches(/^\d{10}$/)
+    .withMessage('Mobile number must be exactly 10 digits'),
   body('mobileNumbers.*.isPrimary')
     .isBoolean()
     .withMessage('isPrimary must be a boolean'),
@@ -98,14 +98,14 @@ const mongoIdParamValidator = [param('id').isMongoId().withMessage('Invalid ID')
 const lendOtpRequestValidator = [
   body('primaryMobile')
     .trim().notEmpty().withMessage('Primary mobile number is required')
-    .isMobilePhone().withMessage('Invalid mobile number'),
+    .matches(/^\d{10}$/).withMessage('Mobile number must be exactly 10 digits'),
   handle,
 ];
 
 const lendOtpVerifyValidator = [
   body('primaryMobile')
     .trim().notEmpty().withMessage('Primary mobile number is required')
-    .isMobilePhone().withMessage('Invalid mobile number'),
+    .matches(/^\d{10}$/).withMessage('Mobile number must be exactly 10 digits'),
   body('otp')
     .trim().notEmpty().withMessage('OTP is required')
     .isLength({ min: 4, max: 4 }).withMessage('OTP must be 4 digits')
@@ -117,7 +117,7 @@ const lendOtpVerifyValidator = [
 const lendSummaryValidator = [
   body('primaryMobile')
     .trim().notEmpty().withMessage('Primary mobile number is required')
-    .isMobilePhone().withMessage('Invalid mobile number'),
+    .matches(/^\d{10}$/).withMessage('Mobile number must be exactly 10 digits'),
   body('totalLend').optional().isBoolean(),
   body('completed').optional().isBoolean(),
   body('overdue').optional().isBoolean(),

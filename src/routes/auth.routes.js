@@ -37,7 +37,8 @@ const {
  *       properties:
  *         number:
  *           type: string
- *           example: "+919876543210"
+ *           description: Exactly 10 numeric digits
+ *           example: "9876543210"
  *         isPrimary:
  *           type: boolean
  *           example: true
@@ -123,7 +124,7 @@ const {
  *           type: array
  *           items:
  *             $ref: '#/components/schemas/MobileNumber'
- *           example: [{"number": "+11000000030", "isPrimary": true}]
+ *           example: [{"number": "9876543210", "isPrimary": true}]
  *         addresses:
  *           type: array
  *           items:
@@ -211,7 +212,7 @@ const {
  *                 description: Must include exactly one entry with isPrimary true
  *                 items:
  *                   $ref: '#/components/schemas/MobileNumber'
- *                 example: [{"number": "+919876543210", "isPrimary": true}]
+ *                 example: [{"number": "9876543210", "isPrimary": true}]
  *               addresses:
  *                 type: array
  *                 items:
@@ -268,11 +269,7 @@ router.post('/auth/register', ...registerValidator, authController.register.bind
  *       **Seeded credentials:**
  *       | Role | Mobile | Password |
  *       |------|--------|----------|
- *       | SUPER_ADMIN | +10000000000 | SuperAdmin@123 |
- *       | ADMIN | +11000000020 | Admin@123 |
- *       | STAFF | +11000000010 | Staff@123 |
- *       | SHOP_OWNER | +11000000030 | ShopOwner@123 |
- *       | USER | +11000000040 | User@123 |
+ *       | SUPER_ADMIN | 0000000000 | SuperAdmin@123 |
  *     tags: [Auth]
  *     security: []
  *     requestBody:
@@ -285,8 +282,8 @@ router.post('/auth/register', ...registerValidator, authController.register.bind
  *             properties:
  *               mobileNumber:
  *                 type: string
- *                 description: Primary mobile number in E.164 format
- *                 example: "+10000000000"
+ *                 description: Primary mobile number — exactly 10 digits
+ *                 example: "0000000000"
  *               password:
  *                 type: string
  *                 example: "SuperAdmin@123"
@@ -365,8 +362,8 @@ router.post('/auth/refresh-token', ...refreshTokenValidator, authController.refr
  *             properties:
  *               mobileNumber:
  *                 type: string
- *                 description: Primary mobile number of the registered user
- *                 example: "+11000000030"
+ *                 description: Primary mobile number — exactly 10 digits
+ *                 example: "9876543210"
  *     responses:
  *       200:
  *         description: OTP sent successfully
@@ -399,7 +396,8 @@ router.post('/auth/forgot-password', ...forgotPasswordValidator, authController.
  *             properties:
  *               mobileNumber:
  *                 type: string
- *                 example: "+11000000030"
+ *                 description: Primary mobile number — exactly 10 digits
+ *                 example: "9876543210"
  *               otp:
  *                 type: string
  *                 description: "6-digit numeric OTP (dev bypass: 123456)"
@@ -434,7 +432,8 @@ router.post('/auth/verify-otp', ...verifyOtpValidator, authController.verifyOtp.
  *             properties:
  *               mobileNumber:
  *                 type: string
- *                 example: "+11000000030"
+ *                 description: Primary mobile number — exactly 10 digits
+ *                 example: "9876543210"
  *               newPassword:
  *                 type: string
  *                 description: Min 8 chars, must include uppercase, lowercase, digit
@@ -471,8 +470,8 @@ router.post('/auth/reset-password', ...resetPasswordValidator, authController.re
  *             properties:
  *               mobileNumber:
  *                 type: string
- *                 description: Must be the logged-in user's primary mobile number
- *                 example: "+10000000000"
+ *                 description: Must be the logged-in user's primary mobile number — exactly 10 digits
+ *                 example: "0000000000"
  *               oldPassword:
  *                 type: string
  *                 example: "SuperAdmin@123"

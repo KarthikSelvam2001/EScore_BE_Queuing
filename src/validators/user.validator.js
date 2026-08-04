@@ -17,8 +17,8 @@ const mobileNumbersValidator = (required = true) => {
       .trim()
       .notEmpty()
       .withMessage('Mobile number is required')
-      .isMobilePhone()
-      .withMessage('Invalid mobile number'),
+      .matches(/^\d{10}$/)
+      .withMessage('Mobile number must be exactly 10 digits'),
     body('mobileNumbers.*.isPrimary')
       .isBoolean()
       .withMessage('isPrimary must be a boolean'),

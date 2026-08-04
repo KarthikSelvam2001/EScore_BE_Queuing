@@ -15,8 +15,8 @@ const requestOtpValidator = [
     .trim()
     .notEmpty()
     .withMessage('Mobile number is required')
-    .isMobilePhone()
-    .withMessage('Invalid mobile number'),
+    .matches(/^\d{10}$/)
+    .withMessage('Mobile number must be exactly 10 digits'),
   handle,
 ];
 
@@ -25,8 +25,8 @@ const verifyOtpValidator = [
     .trim()
     .notEmpty()
     .withMessage('Mobile number is required')
-    .isMobilePhone()
-    .withMessage('Invalid mobile number'),
+    .matches(/^\d{10}$/)
+    .withMessage('Mobile number must be exactly 10 digits'),
   body('otp')
     .trim()
     .notEmpty()

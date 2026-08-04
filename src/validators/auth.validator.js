@@ -1,5 +1,13 @@
 const { body } = require('express-validator');
 
+const mobileRule = (field) =>
+  body(field)
+    .trim()
+    .notEmpty()
+    .withMessage('Mobile number is required')
+    .matches(/^\d{10}$/)
+    .withMessage('Mobile number must be exactly 10 digits');
+
 const registerValidator = [
   body('name').trim().notEmpty().withMessage('Name is required'),
 
@@ -11,8 +19,8 @@ const registerValidator = [
     .trim()
     .notEmpty()
     .withMessage('Mobile number is required')
-    .isMobilePhone()
-    .withMessage('Invalid mobile number'),
+    .matches(/^\d{10}$/)
+    .withMessage('Mobile number must be exactly 10 digits'),
 
   body('mobileNumbers.*.isPrimary')
     .isBoolean()
@@ -53,13 +61,7 @@ const registerValidator = [
 ];
 
 const loginValidator = [
-  body('mobileNumber')
-    .trim()
-    .notEmpty()
-    .withMessage('Mobile number is required')
-    .isMobilePhone()
-    .withMessage('Invalid mobile number'),
-
+  mobileRule('mobileNumber'),
   body('password').notEmpty().withMessage('Password is required'),
 ];
 
@@ -67,22 +69,10 @@ const refreshTokenValidator = [
   body('refreshToken').trim().notEmpty().withMessage('Refresh token is required'),
 ];
 
-const forgotPasswordValidator = [
-  body('mobileNumber')
-    .trim()
-    .notEmpty()
-    .withMessage('Mobile number is required')
-    .isMobilePhone()
-    .withMessage('Invalid mobile number'),
-];
+const forgotPasswordValidator = [mobileRule('mobileNumber')];
 
 const verifyOtpValidator = [
-  body('mobileNumber')
-    .trim()
-    .notEmpty()
-    .withMessage('Mobile number is required')
-    .isMobilePhone()
-    .withMessage('Invalid mobile number'),
+  mobileRule('mobileNumber'),
 
   body('otp')
     .trim()
@@ -95,12 +85,7 @@ const verifyOtpValidator = [
 ];
 
 const resetPasswordValidator = [
-  body('mobileNumber')
-    .trim()
-    .notEmpty()
-    .withMessage('Mobile number is required')
-    .isMobilePhone()
-    .withMessage('Invalid mobile number'),
+  mobileRule('mobileNumber'),
 
   body('newPassword')
     .notEmpty()
@@ -122,12 +107,7 @@ const resetPasswordValidator = [
 ];
 
 const changePasswordValidator = [
-  body('mobileNumber')
-    .trim()
-    .notEmpty()
-    .withMessage('Mobile number is required')
-    .isMobilePhone()
-    .withMessage('Invalid mobile number'),
+  mobileRule('mobileNumber'),
 
   body('oldPassword').notEmpty().withMessage('Old password is required'),
 

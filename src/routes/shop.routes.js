@@ -46,6 +46,7 @@ const {
  *           type: array
  *           items:
  *             $ref: '#/components/schemas/MobileNumber'
+ *           example: [{"number": "9876543210", "isPrimary": true}]
  *         addresses:
  *           type: array
  *           items:

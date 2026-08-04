@@ -19,8 +19,8 @@ const startServer = async () => {
     logger.info('Connecting to MongoDB...');
     await connectDB();
 
-    logger.info('Running seeder...');
-    await runSeed();
+    // logger.info('Running seeder...');
+    // await runSeed();
 
     server = app.listen(config.PORT, () => {
       const base = `http://localhost:${config.PORT}/api/${config.API_VERSION}`;
