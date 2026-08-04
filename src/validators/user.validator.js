@@ -65,8 +65,7 @@ const createUserValidator = [
   ...addressesValidator(false),
   body('profilePhoto').optional({ nullable: true }).trim().custom(validateImageField),
   body('password')
-    .notEmpty()
-    .withMessage('Password is required')
+    .optional()
     .isLength({ min: 8 })
     .withMessage('Password must be at least 8 characters')
     .matches(/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)/)

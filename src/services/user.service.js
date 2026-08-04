@@ -21,6 +21,9 @@ class UserService {
     if (creatorRole === ROLES.ADMIN || creatorRole === ROLES.STAFF) {
       data.shopId = requestingUser.shopId?._id ?? requestingUser.shopId ?? null;
     }
+    
+    // Set default password if not provided
+    if (!data.password) data.password = 'Password@123';
 
     const primaryMobile = data.mobileNumbers?.find((m) => m.isPrimary)?.number;
     if (primaryMobile) {

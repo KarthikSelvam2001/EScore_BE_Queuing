@@ -15,7 +15,6 @@ let server;
 const startServer = async () => {
   try {
 
-    logger.info('Connecting to MongoDB...');
     await connectDB();
 
     server = app.listen(config.PORT, () => {
@@ -29,30 +28,6 @@ const startServer = async () => {
       if (config.NODE_ENV !== 'production') {
         logger.info(`  Swagger  : http://localhost:${config.PORT}/api-docs`);
       }
-      logger.info('='.repeat(60));
-      logger.info('  Endpoints:');
-      logger.info(`  GET    ${base}/health`);
-      logger.info(`  POST   ${base}/auth/register`);
-      logger.info(`  POST   ${base}/auth/login`);
-      logger.info(`  POST   ${base}/auth/refresh-token`);
-      logger.info(`  POST   ${base}/auth/forgot-password`);
-      logger.info(`  POST   ${base}/auth/verify-otp`);
-      logger.info(`  POST   ${base}/auth/reset-password`);
-      logger.info(`  POST   ${base}/auth/change-password`);
-      logger.info(`  POST   ${base}/auth/logout`);
-      logger.info(`  GET    ${base}/auth/validate-token`);
-      logger.info(`  CRUD   ${base}/shops`);
-      logger.info(`  CRUD   ${base}/users`);
-      logger.info(`  CRUD   ${base}/roles`);
-      logger.info(`  CRUD   ${base}/permissions`);
-      logger.info(`  CRUD   ${base}/lends`);
-      logger.info(`  POST   ${base}/lends/request-otp`);
-      logger.info(`  POST   ${base}/lends/verify-otp`);
-      logger.info(`  POST   ${base}/lends/summary`);
-      logger.info(`  POST   ${base}/credit-score/request-otp`);
-      logger.info(`  POST   ${base}/credit-score/verify-otp`);
-      logger.info(`  GET    ${base}/audit-logs`);
-      logger.info('='.repeat(60));
     });
 
     server.on('error', (error) => {

@@ -11,7 +11,9 @@ const { HTTP_STATUS } = require('../utils/constants');
  *     summary: Run database seeder
  *     description: |
  *       Seeds default permissions, roles, and Super Admin user.
- *       **Clears all existing permissions, roles, users, and audit logs before seeding.**
+ *       **Clears permissions, roles, and audit_logs. Users are preserved.**
+ *       Super Admin is created only if it does not already exist.
+ *       Safe to call multiple times.
  *     tags: [Seed]
  *     security: []
  *     responses:
@@ -30,8 +32,45 @@ const { HTTP_STATUS } = require('../utils/constants');
  *                         message:
  *                           type: string
  *                           example: "Seeding completed successfully"
- *       403:
- *         description: Not allowed in production
+ *                         summary:
+ *                           type: object
+ *                           properties:
+ *                             cleared:
+ *                               type: array
+ *                               items:
+ *                                 type: string
+ *                               example: ["permissions", "roles", "audit_logs"]
+ *                             permissions:
+ *                               type: integer
+ *                               example: 21
+ *                             roles:
+ *                               type: array
+ *                               items:
+ *                                 type: object
+ *                                 properties:
+ *                                   roleCode:
+ *                                     type: string
+ *                                     example: "SUPER_ADMIN"
+ *                                   permissionsAssigned:
+ *                                     type: array
+ *                                     items:
+ *                                       type: string
+ *                                     example: ["shop.create", "shop.read"]
+ *                             superAdmin:
+ *                               type: object
+ *                               properties:
+ *                                 mobile:
+ *                                   type: string
+ *                                   example: "0000000000"
+ *                                 password:
+ *                                   type: string
+ *                                   example: "SuperAdmin@123"
+ *                                 created:
+ *                                   type: boolean
+ *                                   example: true
+ *                                 note:
+ *                                   type: string
+ *                                   example: "already exists, roleId updated"
  *       500:
  *         description: Seeding failed
  */
