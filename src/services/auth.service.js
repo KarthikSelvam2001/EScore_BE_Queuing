@@ -45,10 +45,10 @@ class AuthService {
 
   async login(mobileNumber, password) {
     const user = await userRepository.findByMobileForAuth(mobileNumber);
-    if (!user) throw Object.assign(new Error(MESSAGES.INVALID_CREDENTIALS), { statusCode: 401 });
+    if (!user) throw Object.assign(new Error(MESSAGES.INVALID_CREDENTIALS), { statusCode: 500 });
 
     const isMatch = await user.comparePassword(password);
-    if (!isMatch) throw Object.assign(new Error(MESSAGES.INVALID_CREDENTIALS), { statusCode: 401 });
+    if (!isMatch) throw Object.assign(new Error(MESSAGES.INVALID_CREDENTIALS), { statusCode: 500 });
 
     const payload = {
       sub: user._id,
