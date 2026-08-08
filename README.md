@@ -1,6 +1,6 @@
 # OneScore — EScore API
 
-A production-ready RESTful API built with **Node.js**, **Express**, and **MongoDB** featuring JWT authentication, role-based access control (RBAC), organization management, lend tracking, credit scoring, and full audit logging.
+A production-ready RESTful API built with **Node.js**, **Express**, and **MongoDB** featuring JWT authentication, role-based access control (RBAC), shop management, lend tracking, credit scoring, and full audit logging.
 
 ---
 
@@ -15,9 +15,11 @@ A production-ready RESTful API built with **Node.js**, **Express**, and **MongoD
 - [Authentication](#authentication)
 - [RBAC — Role & Permission System](#rbac--role--permission-system)
 - [Default Roles & Permissions](#default-roles--permissions)
-- [Seeded Sample Data](#seeded-sample-data)
+- [User Shop Mappings](#user-shop-mappings)
 - [Credit Score System](#credit-score-system)
+- [Lend Management](#lend-management)
 - [Audit Logging](#audit-logging)
+- [User Settings](#user-settings)
 - [Error Handling](#error-handling)
 - [Logging](#logging)
 - [Testing](#testing)
@@ -88,7 +90,7 @@ npm install
 copy .env.example .env
 # Edit .env with your values
 
-# 4. Seed default roles, permissions, and all sample data
+# 4. Seed default roles, permissions, and super admin
 npm run seed
 
 # 5. Start the development server
@@ -118,15 +120,15 @@ Copy `.env.example` to `.env` and fill in the values.
 
 ## Scripts
 
-| Command            | Description                                     |
-| ------------------ | ----------------------------------------------- |
-| `npm run dev`      | Start with nodemon (development)                |
-| `npm start`        | Start server (production)                       |
-| `npm run seed`     | Seed roles, permissions, orgs, and sample users |
-| `npm test`         | Run all tests with coverage                     |
-| `npm run lint`     | Run ESLint                                      |
-| `npm run lint:fix` | Auto-fix lint errors                            |
-| `npm run format`   | Format code with Prettier                       |
+| Command            | Description                                  |
+| ------------------ | -------------------------------------------- |
+| `npm run dev`      | Start with nodemon (development)             |
+| `npm start`        | Start server (production)                    |
+| `npm run seed`     | Seed roles, permissions, and super admin     |
+| `npm test`         | Run all tests with coverage                  |
+| `npm run lint`     | Run ESLint                                   |
+| `npm run lint:fix` | Auto-fix lint errors                         |
+| `npm run format`   | Format code with Prettier                    |
 
 ---
 
@@ -148,7 +150,7 @@ Base URL: `http://localhost:3000/api/v1`
 | POST   | `/auth/login`           | No     | Login, returns tokens         |
 | POST   | `/auth/refresh-token`   | No     | Rotate access & refresh token |
 | POST   | `/auth/forgot-password` | No     | Send OTP to mobile            |
-| POST   | `/auth/verify-otp`      | No     | Verify OTP                    |
+| POST   | `/auth/verify-otp`      | No     | Verify OTP (4-digit)          |
 | POST   | `/auth/reset-password`  | No     | Reset password via OTP        |
 | POST   | `/auth/change-password` | Bearer | Change password (logged in)   |
 | POST   | `/auth/logout`          | Bearer | Logout, invalidate token      |
@@ -167,45 +169,60 @@ Base URL: `http://localhost:3000/api/v1`
 
 ### Roles
 
-| Method | Endpoint                 | Auth   | Description                  |
-| ------ | ------------------------ | ------ | ---------------------------- |
-| POST   | `/roles`                 | Bearer | Create a role                |
-| GET    | `/roles`                 | Bearer | List all roles               |
-| GET    | `/roles/:id`             | Bearer | Get role by ID               |
-| PUT    | `/roles/:id`             | Bearer | Update a role                |
-| DELETE | `/roles/:id`             | Bearer | Delete a role                |
-| POST   | `/roles/:id/permissions` | Bearer | Assign permissions to a role |
+| Method | Endpoint                        | Auth   | Description                        |
+| ------ | ------------------------------- | ------ | ---------------------------------- |
+| POST   | `/roles`                        | Bearer | Create a role                      |
+| GET    | `/roles`                        | Bearer | List all roles                     |
+| GET    | `/roles/:id`                    | Bearer | Get role by ID                     |
+| PUT    | `/roles/:id`                    | Bearer | Update a role                      |
+| DELETE | `/roles/:id`                    | Bearer | Delete a role                      |
+| POST   | `/roles/:id/permissions`        | Bearer | Bulk assign permissions to a role  |
+| PATCH  | `/roles/:id/permissions`        | Bearer | Add or remove a single permission  |
 
-### Organizations
+### Shops
 
-| Method | Endpoint                    | Auth   | Description                 |
-| ------ | --------------------------- | ------ | --------------------------- |
-| POST   | `/organizations`            | Bearer | Create an organization      |
-| GET    | `/organizations`            | Bearer | List all organizations      |
-| GET    | `/organizations/:id`        | Bearer | Get organization by ID      |
-| PUT    | `/organizations/:id`        | Bearer | Update an organization      |
-| DELETE | `/organizations/:id`        | Bearer | Soft delete an organization |
-| PATCH  | `/organizations/:id/status` | Bearer | Update organization status  |
+| Method | Endpoint              | Auth   | Description                                        |
+| ------ | --------------------- | ------ | -------------------------------------------------- |
+| POST   | `/shops`              | Bearer | Create a shop + auto-create SHOP_OWNER user        |
+| GET    | `/shops`              | Bearer | List all shops                                     |
+| GET    | `/shops/:id`          | Bearer | Get shop by ID                                     |
+| PUT    | `/shops/:id`          | Bearer | Update a shop                                      |
+| DELETE | `/shops/:id`          | Bearer | Soft delete a shop                                 |
+| PATCH  | `/shops/:id/status`   | Bearer | Update shop status (active / inactive)             |
 
 ### Users
 
-| Method | Endpoint           | Auth   | Description                  |
-| ------ | ------------------ | ------ | ---------------------------- |
-| PATCH  | `/users/settings`  | Bearer | Update logged-in user settings |
+| Method | Endpoint              | Auth   | Description                          |
+| ------ | --------------------- | ------ | ------------------------------------ |
+| POST   | `/users`              | Bearer | Create a user                        |
+| GET    | `/users`              | Bearer | List users (scoped by role)          |
+| GET    | `/users/:id`          | Bearer | Get user by ID                       |
+| PUT    | `/users/:id`          | Bearer | Update a user                        |
+| DELETE | `/users/:id`          | Bearer | Soft delete a user                   |
+| PATCH  | `/users/:id/status`   | Bearer | Activate or deactivate a user        |
+| PATCH  | `/users/settings`     | Bearer | Update logged-in user's UI settings  |
+
+> `GET /users` supports `?isActive=true|false|all` (default: `true`) and `?roleCode=ADMIN|STAFF|SHOP_OWNER|USER|SUPER_ADMIN`
+
+### User Shop Mappings
+
+| Method | Endpoint                      | Auth   | Description                          |
+| ------ | ----------------------------- | ------ | ------------------------------------ |
+| POST   | `/user-shops`                 | Bearer | Assign shops to an ADMIN/STAFF user  |
+| GET    | `/user-shops/user/:userId`    | Bearer | Get all shops mapped to a user       |
+| GET    | `/user-shops/shop/:shopId`    | Bearer | Get all users mapped to a shop       |
+| DELETE | `/user-shops/:id`             | Bearer | Remove a shop mapping                |
 
 ### Lends
 
-| Method | Endpoint     | Auth   | Description                                    |
-| ------ | ------------ | ------ | ---------------------------------------------- |
-| POST   | `/lends`     | Bearer | Create a lend record for a customer            |
-| GET    | `/lends`     | Bearer | List lends (filtered by role — see RBAC below) |
-| GET    | `/lends/:id` | Bearer | Get lend by ID                                 |
-
-### Audit Logs
-
-| Method | Endpoint       | Auth   | Description                          |
-| ------ | -------------- | ------ | ------------------------------------ |
-| GET    | `/audit-logs`  | Bearer | Get paginated audit logs (SUPER_ADMIN only) |
+| Method | Endpoint               | Auth   | Description                              |
+| ------ | ---------------------- | ------ | ---------------------------------------- |
+| POST   | `/lends`               | Bearer | Create a lend (direct, no OTP)           |
+| POST   | `/lends/request-otp`   | Bearer | Send OTP to customer mobile              |
+| POST   | `/lends/verify-otp`    | Bearer | Verify OTP and create lend (invoice)     |
+| GET    | `/lends`               | Bearer | List lends (scoped by role)              |
+| GET    | `/lends/:id`           | Bearer | Get lend by ID                           |
+| POST   | `/lends/summary`       | Bearer | Get customer lend summary + credit score |
 
 ### Credit Score
 
@@ -213,6 +230,12 @@ Base URL: `http://localhost:3000/api/v1`
 | ------ | --------------------------- | ------ | ---------------------------------- |
 | POST   | `/credit-score/request-otp` | Bearer | Send OTP to customer mobile        |
 | POST   | `/credit-score/verify-otp`  | Bearer | Verify OTP and return credit score |
+
+### Audit Logs
+
+| Method | Endpoint      | Auth   | Description                              |
+| ------ | ------------- | ------ | ---------------------------------------- |
+| GET    | `/audit-logs` | Bearer | Get paginated audit logs (SUPER_ADMIN only) |
 
 ---
 
@@ -236,15 +259,15 @@ Authorization: Bearer <accessToken>
 ```json
 {
   "sub": "<userId>",
-  "username": "selvam_shopowner",
+  "mobileNumber": "9876543210",
   "roleCode": "SHOP_OWNER",
-  "organizationId": "<orgId>",
+  "shopId": "<shopId>",
   "iat": 1720000000,
   "exp": 1720003600
 }
 ```
 
-**Login / Refresh Token response includes populated `user` object:**
+**Login / Refresh Token response:**
 
 ```json
 {
@@ -252,17 +275,14 @@ Authorization: Bearer <accessToken>
   "refreshToken": "...",
   "user": {
     "_id": "...",
-    "name": "Selvam",
-    "username": "selvam_shopowner",
-    "mobileNumber": "+11000000030",
-    "email": "selvam@colorcraft.com",
+    "name": "Selvam Kumar",
+    "mobileNumbers": [{ "number": "9876543210", "isPrimary": true }],
     "role": { "_id": "...", "roleName": "Shop Owner", "roleCode": "SHOP_OWNER" },
-    "organization": { "_id": "...", "name": "ColorCraft Paints Pvt Ltd", "code": "COLORCRAFT" },
     "settings": {
       "isDark": false,
       "fontFamily": "Inter",
       "fontSize": 14,
-      "colorCode": "#1976D2",
+      "colorCode": "#25D366",
       "brightness": 100,
       "isDefault": true
     },
@@ -271,9 +291,15 @@ Authorization: Bearer <accessToken>
 }
 ```
 
-**OTP Expiry (forgot-password flow):** 5 minutes
+**OTP Reference:**
 
-> In `development` mode, OTP `123456` is accepted as a static bypass for `/auth/verify-otp`.
+| Flow                  | Length  | Dev Static Bypass |
+| --------------------- | ------- | ----------------- |
+| Auth (forgot-password)| 4-digit | `1234`            |
+| Lend (confirmation)   | 4-digit | `1234`            |
+| Credit Score          | 4-digit | `1234`            |
+
+> OTP length and static bypass value are controlled by `AUTH.OTP_LENGTH` and `AUTH.STATIC_OTP` in `src/utils/constants.js`.
 
 ---
 
@@ -282,12 +308,7 @@ Authorization: Bearer <accessToken>
 Protected routes use the `authorize(permissionCode)` middleware, applied after `authenticateJwt`:
 
 ```js
-router.post(
-  '/organizations',
-  authenticateJwt,
-  authorize('organization.create'),
-  organizationController.create
-);
+router.post('/shops', authenticateJwt, authorize('shop.create'), shopController.create);
 ```
 
 **Flow:**
@@ -298,13 +319,36 @@ Request → authenticateJwt → Load User → Load Role → Check Permissions �
 
 Returns `HTTP 403` if the user's role does not have the required permission.
 
-**Lend access is filtered by role — no permission code required, scoped by identity:**
+**Role Hierarchy:**
 
-| Role                  | `GET /lends` returns               |
-| --------------------- | ---------------------------------- |
-| `SUPER_ADMIN`         | All lends in the system            |
-| `ORG_ADMIN` / `ADMIN` | All lends under their organization |
-| `SHOP_OWNER`          | Only lends they personally created |
+```
+SUPER_ADMIN > ADMIN > STAFF > SHOP_OWNER > USER
+```
+
+**Role creation rules:**
+
+| Creator       | Can create roles               |
+| ------------- | ------------------------------ |
+| `SUPER_ADMIN` | ADMIN, STAFF, SHOP_OWNER, USER |
+| `ADMIN`       | STAFF, SHOP_OWNER              |
+| `STAFF`       | SHOP_OWNER                     |
+
+**Lend access scoped by role:**
+
+| Role          | `GET /lends` returns            |
+| ------------- | ------------------------------- |
+| `SUPER_ADMIN` | All lends in the system         |
+| `STAFF`       | All lends in the system         |
+| `ADMIN`       | All lends under their shop      |
+| `SHOP_OWNER`  | Only lends they created         |
+
+**User access scoped by role:**
+
+| Role          | `GET /users` returns                          |
+| ------------- | --------------------------------------------- |
+| `SUPER_ADMIN` | All users in the system                       |
+| `ADMIN`       | Users mapped to any of their shops            |
+| `STAFF`       | Users mapped to any of their shops            |
 
 ---
 
@@ -314,41 +358,45 @@ Run `npm run seed` to generate:
 
 **Roles**
 
-| Role               | Code          | Type   |
-| ------------------ | ------------- | ------ |
-| Super Admin        | `SUPER_ADMIN` | System |
-| Organization Admin | `ORG_ADMIN`   | System |
-| Admin              | `ADMIN`       | System |
-| Shop Owner         | `SHOP_OWNER`  | System |
-| User               | `USER`        | System |
+| Role        | Code          | Type   |
+| ----------- | ------------- | ------ |
+| Super Admin | `SUPER_ADMIN` | System |
+| Admin       | `ADMIN`       | System |
+| Staff       | `STAFF`       | System |
+| Shop Owner  | `SHOP_OWNER`  | System |
+| User        | `USER`        | System |
 
 > System roles (`isSystemRole: true`) cannot be modified or deleted via the API.
 
-**Permissions (21 defaults across 6 modules)**
+**Permissions (29 defaults across 9 modules)**
 
 | Module         | Permissions                          |
 | -------------- | ------------------------------------ |
-| `organization` | `create`, `read`, `update`, `delete` |
+| `shop`         | `create`, `read`, `update`, `delete` |
 | `user`         | `create`, `read`, `update`, `delete` |
 | `role`         | `create`, `read`, `update`, `delete` |
 | `permission`   | `create`, `read`, `update`, `delete` |
-| `credit_score` | `read`                               |
 | `lend`         | `create`, `read`, `update`, `delete` |
+| `customer`     | `create`, `read`, `update`, `delete` |
+| `credit_score` | `read`                               |
+| `dashboard`    | `read`                               |
+| `report`       | `read`                               |
+| `audit_log`    | `read`                               |
 
 **Permissions assigned per role:**
 
-| Role          | Permissions                                                                                  |
-| ------------- | -------------------------------------------------------------------------------------------- |
-| `SUPER_ADMIN` | All 21 permissions                                                                           |
-| `ORG_ADMIN`   | `organization.read/update`, `user.create/read/update/delete`, `role.read`, `permission.read` |
-| `ADMIN`       | `organization.read`, `user.create/read/update`, `role.read`, `permission.read`               |
-| `SHOP_OWNER`  | `organization.read`, `user.read`                                                             |
-| `USER`        | `organization.read`, `user.read`                                                             |
+| Role          | Permissions                                                                                                      |
+| ------------- | ---------------------------------------------------------------------------------------------------------------- |
+| `SUPER_ADMIN` | All permissions                                                                                                  |
+| `ADMIN`       | `shop.*`, `user.*`, `role.read`, `permission.read`, `lend.*`, `customer.*`, `credit_score.read`, `dashboard.read`, `report.read` |
+| `STAFF`       | `shop.read/update`, `user.read/update`, `lend.read`, `customer.read`, `dashboard.read`, `report.read`            |
+| `SHOP_OWNER`  | `shop.read`, `lend.create/read/update`, `customer.create/read/update`, `credit_score.read`, `dashboard.read`     |
+| `USER`        | `lend.read`, `credit_score.read`                                                                                 |
 
 **Default Super Admin credentials:**
 
 ```
-Username : superadmin
+Mobile   : 0000000000
 Password : SuperAdmin@123
 ```
 
@@ -356,35 +404,40 @@ Password : SuperAdmin@123
 
 ---
 
-## Seeded Sample Data
+## User Shop Mappings
 
-Running `npm run seed` also creates the following sample organizations and users for testing. The seeder is **idempotent** — safe to run multiple times.
+ADMIN and STAFF users are mapped to shops via the `user_shops` collection (not stored on the user model).
 
-**Sample Organizations**
+- One user can be mapped to **multiple shops**
+- SHOP_OWNER gets a mapping automatically when a shop is created via `POST /shops`
+- ADMIN/STAFF mappings are managed via `POST /user-shops`
 
-| Name                      | Code         | Email                      | Phone        | Status |
-| ------------------------- | ------------ | -------------------------- | ------------ | ------ |
-| ColorCraft Paints Pvt Ltd | `COLORCRAFT` | admin@colorcraft.com       | +11000000001 | active |
-| PrimePlus Dealers         | `PRIMEPLUS`  | admin@primeplusdealers.com | +11000000002 | active |
+**Bulk assign — accepts multiple shopIds in one call:**
 
-**Sample Users**
+```json
+POST /user-shops
+{
+  "userId": "<adminOrStaffUserId>",
+  "shopIds": ["<shopId1>", "<shopId2>"]
+}
+```
 
-| Role         | Username          | Mobile       | Password      | Organization |
-| ------------ | ----------------- | ------------ | ------------- | ------------ |
-| `ORG_ADMIN`  | rajan_orgadmin    | +11000000010 | OrgAdmin@123  | ColorCraft   |
-| `ORG_ADMIN`  | meena_orgadmin    | +11000000011 | OrgAdmin@123  | PrimePlus    |
-| `ADMIN`      | arjun_admin       | +11000000020 | Admin@123     | ColorCraft   |
-| `ADMIN`      | priya_admin       | +11000000021 | Admin@123     | PrimePlus    |
-| `SHOP_OWNER` | selvam_shopowner  | +11000000030 | ShopOwner@123 | ColorCraft   |
-| `SHOP_OWNER` | kavitha_shopowner | +11000000031 | ShopOwner@123 | PrimePlus    |
-| `USER`       | dinesh_user       | +11000000040 | User@123      | ColorCraft   |
-| `USER`       | lakshmi_user      | +11000000041 | User@123      | PrimePlus    |
+Already-mapped shops are silently skipped and returned in `skipped[]`.
+
+**Role access:**
+
+| Endpoint                   | Permission Required | Who has access              |
+| -------------------------- | ------------------- | --------------------------- |
+| `POST /user-shops`         | `user.update`       | SUPER_ADMIN, ADMIN          |
+| `GET /user-shops/user/:id` | `user.read`         | SUPER_ADMIN, ADMIN, STAFF   |
+| `GET /user-shops/shop/:id` | `shop.read`         | SUPER_ADMIN, ADMIN, STAFF   |
+| `DELETE /user-shops/:id`   | `user.update`       | SUPER_ADMIN, ADMIN          |
 
 ---
 
 ## Credit Score System
 
-The credit score flow requires **Bearer token authentication** and is designed for shop owners to check a customer's creditworthiness via mobile OTP.
+Designed for shop owners to check a customer's creditworthiness via mobile OTP.
 
 **Flow:**
 
@@ -393,7 +446,6 @@ POST /credit-score/request-otp  →  OTP sent to customer mobile (static: 1234)
 POST /credit-score/verify-otp   →  OTP verified → credit score returned
 ```
 
-> The OTP for credit score is always `1234` (static, for development/demo).  
 > If the customer does not exist, a new customer record is created automatically on `request-otp`.
 
 **Score Formula:**
@@ -412,56 +464,75 @@ creditScore = max(0, 100 - overdue_lends × 10)
 | 21–40  | Poor      |
 | 0–20   | Very Poor |
 
-**Lend Breakdown Ranges returned in response:**
-
-| Label                | Range             |
-| -------------------- | ----------------- |
-| Less than ₹10,000    | ₹0 – ₹9,999       |
-| ₹10,000 – ₹50,000    | ₹10,000 – ₹50,000 |
-| Greater than ₹50,000 | ₹50,001+          |
-
 ---
 
 ## Lend Management
 
-Lend records are created by authenticated users (typically `SHOP_OWNER`) to track credit extended to customers.
+Lend records track credit extended to customers. Two creation flows are supported:
 
-**Validation Rules:**
+**Direct create** (`POST /lends`) — no OTP, used by ADMIN or internally.
 
-| Field           | Rule                                               |
-| --------------- | -------------------------------------------------- |
-| `aadhaarNumber` | Exactly 12 numeric digits                          |
-| `endDate`       | Must be a future date (ISO 8601)                   |
-| `lendAmount`    | Must be > 0 and ≤ `totalAmount`                    |
-| `totalAmount`   | Must be > 0                                        |
-| `phoneNumber`   | Valid mobile number — used to find/create customer |
-| `confirmed`     | Must be `true` to submit                           |
-
-**Aadhaar ↔ Phone Uniqueness:**
-
-- One `aadhaarNumber` can only ever be linked to one `phoneNumber`
-- One `phoneNumber` can only ever be linked to one `aadhaarNumber`
-- Submitting a mismatched pair returns `409 Conflict`
+**OTP flow:**
+```
+POST /lends/request-otp  →  OTP sent to customer primary mobile
+POST /lends/verify-otp   →  OTP verified → lend created → invoice returned
+```
 
 **Lend Status Values:** `pending` · `completed` · `overdue`
 
-> `createdBy` and `organizationId` are automatically set from the logged-in user's token.
+**Aadhaar ↔ Phone Uniqueness:**
+- One `aadhaarNumber` can only ever be linked to one `phoneNumber` and vice versa
+- Mismatched pair returns `409 Conflict`
+
+> `createdBy` and `shopId` are automatically set from the logged-in user's token.
 
 ---
 
 ## Audit Logging
 
-Every create, update, delete, status change, role change, and permission change is automatically logged to the `audit_logs` collection with:
+Every mutating action is automatically logged to the `audit_logs` collection.
+
+| Module        | Actions logged                                              |
+| ------------- | ----------------------------------------------------------- |
+| `auth`        | `register`, `login`, `logout`, `forgot_password`, `reset_password`, `change_password` |
+| `shop`        | `create`, `update`, `delete`, `status_change`               |
+| `user`        | `create`, `update`, `delete`, `status_change`, `settings_update` |
+| `role`        | `create`, `update`, `delete`, `permission_change`           |
+| `permission`  | `create`, `update`, `delete`                                |
+| `lend`        | `create`                                                    |
+| `credit_score`| `otp_request`, `credit_score_view`                          |
+| `user_shop`   | `create`, `delete`                                          |
+
+**Log fields:**
 
 | Field       | Description                        |
 | ----------- | ---------------------------------- |
 | `userId`    | Who performed the action           |
-| `action`    | Type of action (create, update...) |
+| `action`    | Type of action                     |
 | `module`    | Affected module                    |
 | `oldData`   | Snapshot before change             |
 | `newData`   | Snapshot after change              |
 | `ipAddress` | Request IP address                 |
 | `createdAt` | Timestamp                          |
+
+> `GET /audit-logs` is restricted to `SUPER_ADMIN` only.
+
+---
+
+## User Settings
+
+Each user has a `settings` object returned in every login and refresh token response.
+
+| Field        | Type    | Default   | Description                  |
+| ------------ | ------- | --------- | ---------------------------- |
+| `isDark`     | Boolean | `false`   | Dark mode toggle             |
+| `fontFamily` | String  | `Inter`   | UI font family               |
+| `fontSize`   | Number  | `14`      | Font size (8–32)             |
+| `colorCode`  | String  | `#25D366` | Primary color (hex)          |
+| `brightness` | Number  | `100`     | Brightness level (0–100)     |
+| `isDefault`  | Boolean | `true`    | `false` once user customizes |
+
+Update via `PATCH /users/settings` with Bearer token. Only send fields you want to change.
 
 ---
 
@@ -504,23 +575,6 @@ Console output is enabled in `development` mode only.
 
 ---
 
-## User Settings
-
-Each user has a `settings` object stored on their profile, returned in every login and refresh token response.
-
-| Field        | Type    | Default    | Description                        |
-| ------------ | ------- | ---------- | ---------------------------------- |
-| `isDark`     | Boolean | `false`    | Dark mode toggle                   |
-| `fontFamily` | String  | `Inter`    | UI font family                     |
-| `fontSize`   | Number  | `14`       | Font size (8–32)                   |
-| `colorCode`  | String  | `#1976D2`  | Primary color (hex)                |
-| `brightness` | Number  | `100`      | Brightness level (0–100)           |
-| `isDefault`  | Boolean | `true`     | `false` once user customizes       |
-
-Update via `PATCH /users/settings` with Bearer token. Only send fields you want to change.
-
----
-
 ## Testing
 
 ```bash
@@ -536,8 +590,10 @@ tests/
 ├── auth.test.js            # Auth endpoints
 ├── permission.test.js      # Permission CRUD
 ├── role.test.js            # Role CRUD + permission assignment
-├── organization.test.js    # Organization CRUD + status
-├── lend.test.js            # Lend CRUD
+├── shop.test.js            # Shop CRUD + status
+├── user.test.js            # User CRUD + status + settings
+├── userShop.test.js        # User shop mapping
+├── lend.test.js            # Lend CRUD + OTP flow
 └── creditScore.test.js     # Credit score flow
 ```
 
