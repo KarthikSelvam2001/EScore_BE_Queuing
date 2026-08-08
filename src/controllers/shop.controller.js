@@ -7,7 +7,7 @@ class ShopController {
   async getAll(req, res, next) {
     try {
       const shops = await shopService.getAll();
-      res.status(HTTP_STATUS.OK).json(ApiResponse.success({ message: 'Shops fetched successfully', shops }));
+      res.status(HTTP_STATUS.OK).json(ApiResponse.success({ message: MESSAGES.SHOP_FETCHED_ALL, shops }));
     } catch (error) {
       next(error);
     }
@@ -16,7 +16,7 @@ class ShopController {
   async getById(req, res, next) {
     try {
       const shop = await shopService.getById(req.params.id);
-      res.status(HTTP_STATUS.OK).json(ApiResponse.success({ message: 'Shop fetched successfully', shop }));
+      res.status(HTTP_STATUS.OK).json(ApiResponse.success({ message: MESSAGES.SHOP_FETCHED, shop }));
     } catch (error) {
       next(error);
     }
@@ -26,7 +26,7 @@ class ShopController {
     try {
       const { shop, user } = await shopService.create(req.body);
       auditLogService.log({ userId: req.user?._id, action: 'create', module: 'shop', newData: shop, ipAddress: req.ip });
-      res.status(HTTP_STATUS.CREATED).json(ApiResponse.success({ message: 'Shop created successfully', shop, user }));
+      res.status(HTTP_STATUS.CREATED).json(ApiResponse.success({ message: MESSAGES.SHOP_CREATED, shop, user }));
     } catch (error) {
       next(error);
     }
@@ -37,7 +37,7 @@ class ShopController {
       const old = await shopService.getById(req.params.id);
       const shop = await shopService.update(req.params.id, req.body);
       auditLogService.log({ userId: req.user?._id, action: 'update', module: 'shop', oldData: old, newData: shop, ipAddress: req.ip });
-      res.status(HTTP_STATUS.OK).json(ApiResponse.success({ message: 'Shop updated successfully', shop }));
+      res.status(HTTP_STATUS.OK).json(ApiResponse.success({ message: MESSAGES.SHOP_UPDATED, shop }));
     } catch (error) {
       next(error);
     }

@@ -7,7 +7,7 @@ class RoleController {
   async getAll(req, res, next) {
     try {
       const roles = await roleService.getAll();
-      res.status(HTTP_STATUS.OK).json(ApiResponse.success({ message: 'Roles fetched successfully', roles }));
+      res.status(HTTP_STATUS.OK).json(ApiResponse.success({ message: MESSAGES.ROLES_FETCHED, roles }));
     } catch (error) {
       next(error);
     }
@@ -16,7 +16,7 @@ class RoleController {
   async getById(req, res, next) {
     try {
       const role = await roleService.getById(req.params.id);
-      res.status(HTTP_STATUS.OK).json(ApiResponse.success({ message: 'Role fetched successfully', role }));
+      res.status(HTTP_STATUS.OK).json(ApiResponse.success({ message: MESSAGES.ROLE_FETCHED, role }));
     } catch (error) {
       next(error);
     }
@@ -32,7 +32,7 @@ class RoleController {
         newData: role,
         ipAddress: req.ip,
       });
-      res.status(HTTP_STATUS.CREATED).json(ApiResponse.success({ message: 'Role created successfully', role }));
+      res.status(HTTP_STATUS.CREATED).json(ApiResponse.success({ message: MESSAGES.ROLE_CREATED, role }));
     } catch (error) {
       next(error);
     }
@@ -50,7 +50,7 @@ class RoleController {
         newData: role,
         ipAddress: req.ip,
       });
-      res.status(HTTP_STATUS.OK).json(ApiResponse.success({ message: 'Role updated successfully', role }));
+      res.status(HTTP_STATUS.OK).json(ApiResponse.success({ message: MESSAGES.ROLE_UPDATED, role }));
     } catch (error) {
       next(error);
     }

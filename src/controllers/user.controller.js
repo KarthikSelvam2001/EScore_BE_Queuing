@@ -17,7 +17,7 @@ class UserController {
   async getAll(req, res, next) {
     try {
       const users = await userService.getAll(req.user, req.query);
-      res.status(HTTP_STATUS.OK).json(ApiResponse.success({ users }));
+      res.status(HTTP_STATUS.OK).json(ApiResponse.success({ message: MESSAGES.USERS_FETCHED, users }));
     } catch (error) {
       next(error);
     }
@@ -26,7 +26,7 @@ class UserController {
   async getById(req, res, next) {
     try {
       const user = await userService.getById(req.params.id, req.user);
-      res.status(HTTP_STATUS.OK).json(ApiResponse.success({ user }));
+      res.status(HTTP_STATUS.OK).json(ApiResponse.success({ message: MESSAGES.USER_FETCHED, user }));
     } catch (error) {
       next(error);
     }
@@ -60,7 +60,7 @@ class UserController {
       const old = await userService.getById(req.params.id, req.user);
       const user = await userService.updateStatus(req.params.id, isActive, req.user);
       auditLogService.log({ userId: req.user._id, action: 'status_change', module: 'user', oldData: { isActive: old.isActive }, newData: { isActive: user.isActive }, ipAddress: req.ip });
-      res.status(HTTP_STATUS.OK).json(ApiResponse.success({ message: `User ${isActive ? 'activated' : 'deactivated'} successfully`, user }));
+      res.status(HTTP_STATUS.OK).json(ApiResponse.success({ message: isActive ? MESSAGES.USER_ACTIVATED : MESSAGES.USER_DEACTIVATED, user }));
     } catch (error) {
       next(error);
     }

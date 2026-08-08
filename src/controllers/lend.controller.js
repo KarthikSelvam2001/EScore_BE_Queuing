@@ -14,7 +14,7 @@ const create = async (req, res, next) => {
 const getAll = async (req, res, next) => {
   try {
     const lends = await lendService.getAll(req.user);
-    res.status(HTTP_STATUS.OK).json(ApiResponse.success({ message: 'Lends fetched successfully', lends }));
+    res.status(HTTP_STATUS.OK).json(ApiResponse.success({ message: MESSAGES.LENDS_FETCHED, lends }));
   } catch (error) {
     next(error);
   }
@@ -23,7 +23,7 @@ const getAll = async (req, res, next) => {
 const getById = async (req, res, next) => {
   try {
     const lend = await lendService.getById(req.params.id, req.user);
-    res.status(HTTP_STATUS.OK).json(ApiResponse.success({ message: 'Lend fetched successfully', lend }));
+    res.status(HTTP_STATUS.OK).json(ApiResponse.success({ message: MESSAGES.LEND_FETCHED, lend }));
   } catch (error) {
     next(error);
   }

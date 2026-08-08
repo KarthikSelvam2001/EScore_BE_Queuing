@@ -25,12 +25,20 @@ module.exports = {
     TOKEN_VALID: 'Token is valid',
 
     // Permissions
+    PERMISSION_CREATED: 'Permission created successfully',
+    PERMISSION_FETCHED: 'Permission fetched successfully',
+    PERMISSIONS_FETCHED: 'Permissions fetched successfully',
+    PERMISSION_UPDATED: 'Permission updated successfully',
     PERMISSION_NOT_FOUND: 'Permission not found',
     PERMISSION_EXISTS: 'Permission already exists',
     PERMISSION_DELETED: 'Permission deleted successfully',
     PERMISSIONS_SEEDED: 'Default permissions seeded successfully',
 
     // Roles
+    ROLE_CREATED: 'Role created successfully',
+    ROLE_FETCHED: 'Role fetched successfully',
+    ROLES_FETCHED: 'Roles fetched successfully',
+    ROLE_UPDATED: 'Role updated successfully',
     ROLE_NOT_FOUND: 'Role not found',
     ROLE_CODE_EXISTS: 'Role code already exists',
     ROLE_DELETED: 'Role deleted successfully',
@@ -38,7 +46,11 @@ module.exports = {
     ROLE_SYSTEM_DELETE: 'System roles cannot be deleted',
     PERMISSIONS_ASSIGNED: 'Permissions assigned successfully',
 
-    // Organizations (Shop)
+    // Shop
+    SHOP_CREATED: 'Shop created successfully',
+    SHOP_FETCHED: 'Shop fetched successfully',
+    SHOP_FETCHED_ALL: 'Shops fetched successfully',
+    SHOP_UPDATED: 'Shop updated successfully',
     ORG_NOT_FOUND: 'Shop not found',
     ORG_CODE_EXISTS: 'Shop code already exists',
     ORG_EMAIL_EXISTS: 'Shop email already registered',
@@ -57,18 +69,68 @@ module.exports = {
 
     // Lend
     LEND_CREATED: 'Lend created successfully',
+    LEND_FETCHED: 'Lend fetched successfully',
+    LENDS_FETCHED: 'Lends fetched successfully',
     LEND_NOT_FOUND: 'Lend not found',
     AADHAAR_PHONE_MISMATCH: 'This Aadhaar number is already linked to a different phone number',
     PHONE_AADHAAR_MISMATCH: 'This phone number is already linked to a different Aadhaar number',
+
+    // User Shop
+    USER_SHOP_ASSIGNED: 'Shops assigned to user successfully',
+    USER_SHOP_FETCHED_BY_USER: 'User shop mappings fetched successfully',
+    USER_SHOP_FETCHED_BY_SHOP: 'Shop user mappings fetched successfully',
+    USER_SHOP_REMOVED: 'Shop mapping removed successfully',
+
+    // Audit Log
+    AUDIT_LOGS_FETCHED: 'Audit logs fetched successfully',
 
     // Rate limit
     RATE_LIMIT: 'Too many requests, please try again later.',
 
     // User
-    SETTINGS_UPDATED: 'Settings updated successfully',
+    USER_FETCHED: 'User fetched successfully',
+    USERS_FETCHED: 'Users fetched successfully',
     USER_CREATED: 'User created successfully',
     USER_UPDATED: 'User updated successfully',
     USER_DELETED: 'User deleted successfully',
+    USER_ACTIVATED: 'User activated successfully',
+    USER_DEACTIVATED: 'User deactivated successfully',
+    SETTINGS_UPDATED: 'Settings updated successfully',
+    USER_ACTIVATED: 'User activated successfully',
+    USER_DEACTIVATED: 'User deactivated successfully',
+    USERS_FETCHED: 'Users fetched successfully',
+    USER_FETCHED: 'User fetched successfully',
+
+    // Shop
+    SHOP_CREATED: 'Shop created successfully',
+    SHOP_UPDATED: 'Shop updated successfully',
+    SHOP_FETCHED: 'Shop fetched successfully',
+    SHOP_FETCHED_ALL: 'Shops fetched successfully',
+
+    // Role
+    ROLE_CREATED: 'Role created successfully',
+    ROLE_UPDATED: 'Role updated successfully',
+    ROLES_FETCHED: 'Roles fetched successfully',
+    ROLE_FETCHED: 'Role fetched successfully',
+
+    // Permission
+    PERMISSION_CREATED: 'Permission created successfully',
+    PERMISSION_UPDATED: 'Permission updated successfully',
+    PERMISSIONS_FETCHED: 'Permissions fetched successfully',
+    PERMISSION_FETCHED: 'Permission fetched successfully',
+
+    // Lend
+    LENDS_FETCHED: 'Lends fetched successfully',
+    LEND_FETCHED: 'Lend fetched successfully',
+
+    // User Shop
+    USER_SHOP_ASSIGNED: 'Shops assigned to user successfully',
+    USER_SHOP_FETCHED_BY_USER: 'User shop mappings fetched successfully',
+    USER_SHOP_FETCHED_BY_SHOP: 'Shop user mappings fetched successfully',
+    USER_SHOP_REMOVED: 'Shop mapping removed successfully',
+
+    // Audit Log
+    AUDIT_LOGS_FETCHED: 'Audit logs fetched successfully',
 
     // Auth Errors
     INVALID_CREDENTIALS: 'Invalid mobile number or password',
@@ -146,9 +208,9 @@ module.exports = {
       { min: 0, max: 20, label: 'Very Poor' },
     ],
     LEND_BREAKDOWN_RANGES: [
-      { label: 'Greater than ₹20,000', min: 20001, max: Infinity },
-      { label: 'Greater than ₹10,000', min: 10001, max: 20000 },
-      { label: 'Lesser than ₹50,000',  min: 0,     max: 10000 },
+      { label: 'Above ₹20,000',          min: 20001, max: Infinity },
+      { label: '₹10,001 – ₹20,000',      min: 10001, max: 20000   },
+      { label: '₹10,000 and below',      min: 0,     max: 10000   },
     ],
   },
 

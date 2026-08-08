@@ -1,7 +1,7 @@
 const creditScoreService = require('../services/creditScore.service');
 const auditLogService = require('../services/auditLog.service');
 const ApiResponse = require('../models/response.model');
-const { HTTP_STATUS } = require('../utils/constants');
+const { HTTP_STATUS, MESSAGES } = require('../utils/constants');
 
 const requestOtp = async (req, res, next) => {
   try {

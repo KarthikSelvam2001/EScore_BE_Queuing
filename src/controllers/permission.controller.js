@@ -7,7 +7,7 @@ class PermissionController {
   async getAll(req, res, next) {
     try {
       const permissions = await permissionService.getAll();
-      res.status(HTTP_STATUS.OK).json(ApiResponse.success({ message: 'Permissions fetched successfully', permissions }));
+      res.status(HTTP_STATUS.OK).json(ApiResponse.success({ message: MESSAGES.PERMISSIONS_FETCHED, permissions }));
     } catch (error) {
       next(error);
     }
@@ -16,7 +16,7 @@ class PermissionController {
   async getById(req, res, next) {
     try {
       const permission = await permissionService.getById(req.params.id);
-      res.status(HTTP_STATUS.OK).json(ApiResponse.success({ message: 'Permission fetched successfully', permission }));
+      res.status(HTTP_STATUS.OK).json(ApiResponse.success({ message: MESSAGES.PERMISSION_FETCHED, permission }));
     } catch (error) {
       next(error);
     }
@@ -32,7 +32,7 @@ class PermissionController {
         newData: permission,
         ipAddress: req.ip,
       });
-      res.status(HTTP_STATUS.CREATED).json(ApiResponse.success({ message: 'Permission created successfully', permission }));
+      res.status(HTTP_STATUS.CREATED).json(ApiResponse.success({ message: MESSAGES.PERMISSION_CREATED, permission }));
     } catch (error) {
       next(error);
     }
@@ -50,7 +50,7 @@ class PermissionController {
         newData: permission,
         ipAddress: req.ip,
       });
-      res.status(HTTP_STATUS.OK).json(ApiResponse.success({ message: 'Permission updated successfully', permission }));
+      res.status(HTTP_STATUS.OK).json(ApiResponse.success({ message: MESSAGES.PERMISSION_UPDATED, permission }));
     } catch (error) {
       next(error);
     }
