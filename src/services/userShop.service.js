@@ -9,9 +9,9 @@ class UserShopService {
     if (!user) throw Object.assign(new Error(MESSAGES.USER_NOT_FOUND), { statusCode: 404 });
 
     const roleCode = user.roleId?.roleCode;
-    if (![ROLES.ADMIN, ROLES.STAFF].includes(roleCode)) {
+    if (![ROLES.SUPER_ADMIN, ROLES.ADMIN, ROLES.STAFF, ROLES.SHOP_OWNER].includes(roleCode)) {
       throw Object.assign(
-        new Error('Shop mapping is only allowed for ADMIN and STAFF roles'),
+        new Error('Shop mapping is only allowed for SUPER_ADMIN, ADMIN, STAFF, and SHOP_OWNER roles'),
         { statusCode: 400 }
       );
     }

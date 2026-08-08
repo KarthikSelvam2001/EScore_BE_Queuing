@@ -32,7 +32,7 @@ const ROLE_PERMISSION_MAP = {
   // STAFF — read/edit users & shop details under their shop, read lends & customers
   [ROLES.STAFF]: [
     'shop.read', 'shop.update',
-    'user.read', 'user.update',
+    'user.create', 'user.read', 'user.update',
     'lend.read',
     'customer.read',
     'dashboard.read', 'report.read',

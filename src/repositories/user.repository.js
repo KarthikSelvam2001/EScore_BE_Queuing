@@ -3,7 +3,8 @@ const User = require('../models/user.model');
 class UserRepository {
   findById(id) {
     return User.findById(id)
-      .populate({ path: 'roleId', populate: { path: 'permissions' } });
+      .populate({ path: 'roleId', populate: { path: 'permissions' } })
+      .populate('createdBy', 'name mobileNumbers');
   }
 
   findByPrimaryMobile(number) {
@@ -25,7 +26,20 @@ class UserRepository {
   }
 
   findAll(filter = {}) {
-    return User.find(filter).populate('roleId').sort({ createdAt: -1 });
+    return User.find(filter)
+      .populate('roleId')
+      .populate('createdBy', 'name mobileNumbers')
+      .sort({ createdAt: -1 });
+  }
+
+  findUserIdsByCreator(creatorId) {
+    return User.find({ createdBy: creatorId, isActive: true }).distinct('_id');
+  }
+
+  findUserIdsByCreatorAndRole(creatorId, roleCode) {
+    return User.find({ createdBy: creatorId, isActive: true })
+      .populate({ path: 'roleId', match: { roleCode } })
+      .then((users) => users.filter((u) => u.roleId).map((u) => u._id));
   }
 
   create(data) {

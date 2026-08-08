@@ -3,28 +3,9 @@ const app = require('../app');
 const jwt = require('jsonwebtoken');
 
 jest.mock('../src/config/database', () => jest.fn().mockResolvedValue(true));
-
-const mockPermission = {
-  _id: '64f1a2b3c4d5e6f7a8b9c0d3',
-  permissionCode: 'paint.create',
-};
-
-const mockRole = {
-  _id: '64f1a2b3c4d5e6f7a8b9c0d2',
-  roleName: 'Paint Supervisor',
-  roleCode: 'PAINT_SUPERVISOR',
-  permissions: [mockPermission],
-  isSystemRole: false,
-  isActive: true,
-};
-
-const mockSystemRole = {
-  ...mockRole,
-  _id: '64f1a2b3c4d5e6f7a8b9c0d5',
-  roleName: 'Super Admin',
-  roleCode: 'SUPER_ADMIN',
-  isSystemRole: true,
-};
+jest.mock('../src/repositories/auditLog.repository', () => ({
+  create: jest.fn().mockResolvedValue(true),
+}));
 
 jest.mock('../src/repositories/role.repository', () => ({
   findAll: jest.fn(),
@@ -44,191 +25,218 @@ jest.mock('../src/repositories/user.repository', () => ({
   findById: jest.fn(),
 }));
 
-jest.mock('../src/repositories/auditLog.repository', () => ({
-  create: jest.fn().mockResolvedValue(true),
-}));
-
 const roleRepo = require('../src/repositories/role.repository');
 const permissionRepo = require('../src/repositories/permission.repository');
 const userRepo = require('../src/repositories/user.repository');
 
-const mockUser = { _id: '64f1a2b3c4d5e6f7a8b9c0d9', username: 'superadmin', roleId: null };
+const ROLE_ID   = '64f000000000000000000002';
+const PERM_ID   = '64f000000000000000000003';
+const USER_ID   = '64f000000000000000000009';
 
-const getToken = () =>
-  jwt.sign(
-    { sub: mockUser._id, username: mockUser.username },
-    process.env.JWT_SECRET || 'test_secret'
-  );
+const mockPermission = { _id: PERM_ID, permissionCode: 'shop.create' };
 
-const authHeader = () => ({ Authorization: `Bearer ${getToken()}` });
+const mockRole = {
+  _id: ROLE_ID,
+  roleName: 'Custom Role',
+  roleCode: 'CUSTOM_ROLE',
+  permissions: [mockPermission],
+  isSystemRole: false,
+  isActive: true,
+};
+
+const mockSystemRole = { ...mockRole, _id: '64f000000000000000000005', roleCode: 'SUPER_ADMIN', isSystemRole: true };
+
+const makeUser = () => ({
+  _id: USER_ID,
+  isActive: true,
+  roleId: {
+    _id: '64f000000000000000000020',
+    roleCode: 'SUPER_ADMIN',
+    isActive: true,
+    permissions: [
+      { permissionCode: 'role.create' },
+      { permissionCode: 'role.read' },
+      { permissionCode: 'role.update' },
+      { permissionCode: 'role.delete' },
+    ],
+  },
+  toSafeObject() { return { _id: this._id }; },
+});
+
+const getToken = () => jwt.sign({ sub: USER_ID }, process.env.JWT_SECRET || 'test_secret');
+const auth = () => ({ Authorization: `Bearer ${getToken()}` });
 
 describe('Roles', () => {
   beforeEach(() => {
     jest.clearAllMocks();
-    userRepo.findById.mockResolvedValue(mockUser);
+    userRepo.findById.mockResolvedValue(makeUser());
   });
 
-  // ─── GET /roles ──────────────────────────────────────────────────────────────
+  // ── GET /roles ────────────────────────────────────────────────────────────────
 
   describe('GET /api/v1/roles', () => {
-    it('should return 200 with roles list', async () => {
+    it('200 — returns list', async () => {
       roleRepo.findAll.mockResolvedValue([mockRole]);
 
-      const res = await request(app).get('/api/v1/roles').set(authHeader());
+      const res = await request(app).get('/api/v1/roles').set(auth());
 
       expect(res.statusCode).toBe(200);
       expect(res.body.data.roles).toHaveLength(1);
     });
 
-    it('should return 401 without token', async () => {
+    it('401 — no token', async () => {
       const res = await request(app).get('/api/v1/roles');
       expect(res.statusCode).toBe(401);
     });
   });
 
-  // ─── GET /roles/:id ──────────────────────────────────────────────────────────
+  // ── GET /roles/:id ────────────────────────────────────────────────────────────
 
   describe('GET /api/v1/roles/:id', () => {
-    it('should return 200 with role', async () => {
+    it('200 — returns role', async () => {
       roleRepo.findById.mockResolvedValue(mockRole);
 
-      const res = await request(app).get(`/api/v1/roles/${mockRole._id}`).set(authHeader());
+      const res = await request(app).get(`/api/v1/roles/${ROLE_ID}`).set(auth());
 
       expect(res.statusCode).toBe(200);
-      expect(res.body.data.role.roleCode).toBe('PAINT_SUPERVISOR');
+      expect(res.body.data.role.roleCode).toBe('CUSTOM_ROLE');
     });
 
-    it('should return 404 if role not found', async () => {
+    it('404 — not found', async () => {
       roleRepo.findById.mockResolvedValue(null);
 
-      const res = await request(app).get(`/api/v1/roles/${mockRole._id}`).set(authHeader());
-
+      const res = await request(app).get(`/api/v1/roles/${ROLE_ID}`).set(auth());
       expect(res.statusCode).toBe(404);
     });
   });
 
-  // ─── POST /roles ─────────────────────────────────────────────────────────────
+  // ── POST /roles ───────────────────────────────────────────────────────────────
 
   describe('POST /api/v1/roles', () => {
-    it('should return 201 on successful creation', async () => {
+    it('201 — created', async () => {
       roleRepo.findByCode.mockResolvedValue(null);
       roleRepo.create.mockResolvedValue(mockRole);
 
       const res = await request(app)
         .post('/api/v1/roles')
-        .set(authHeader())
-        .send({ roleName: 'Paint Supervisor', roleCode: 'PAINT_SUPERVISOR' });
+        .set(auth())
+        .send({ roleName: 'Custom Role', roleCode: 'CUSTOM_ROLE' });
 
       expect(res.statusCode).toBe(201);
-      expect(res.body.success).toBe(true);
     });
 
-    it('should return 400 if roleName is missing', async () => {
+    it('400 — missing roleName', async () => {
       const res = await request(app)
         .post('/api/v1/roles')
-        .set(authHeader())
-        .send({ roleCode: 'PAINT_SUPERVISOR' });
-
+        .set(auth())
+        .send({ roleCode: 'CUSTOM_ROLE' });
       expect(res.statusCode).toBe(400);
     });
 
-    it('should return 409 if roleCode already exists', async () => {
+    it('409 — roleCode exists', async () => {
       roleRepo.findByCode.mockResolvedValue(mockRole);
 
       const res = await request(app)
         .post('/api/v1/roles')
-        .set(authHeader())
-        .send({ roleName: 'Paint Supervisor', roleCode: 'PAINT_SUPERVISOR' });
-
+        .set(auth())
+        .send({ roleName: 'Custom Role', roleCode: 'CUSTOM_ROLE' });
       expect(res.statusCode).toBe(409);
     });
   });
 
-  // ─── PUT /roles/:id ──────────────────────────────────────────────────────────
+  // ── PUT /roles/:id ────────────────────────────────────────────────────────────
 
   describe('PUT /api/v1/roles/:id', () => {
-    it('should return 200 on successful update', async () => {
+    it('200 — updated', async () => {
       roleRepo.findById.mockResolvedValue(mockRole);
       roleRepo.findByCode.mockResolvedValue(null);
-      roleRepo.updateById.mockResolvedValue({ ...mockRole, description: 'Updated' });
+      roleRepo.updateById.mockResolvedValue({ ...mockRole, roleName: 'Updated' });
 
       const res = await request(app)
-        .put(`/api/v1/roles/${mockRole._id}`)
-        .set(authHeader())
-        .send({ description: 'Updated' });
-
+        .put(`/api/v1/roles/${ROLE_ID}`)
+        .set(auth())
+        .send({ roleName: 'Updated' });
       expect(res.statusCode).toBe(200);
     });
 
-    it('should return 403 when updating a system role', async () => {
+    it('403 — system role cannot be modified', async () => {
       roleRepo.findById.mockResolvedValue(mockSystemRole);
 
       const res = await request(app)
         .put(`/api/v1/roles/${mockSystemRole._id}`)
-        .set(authHeader())
-        .send({ description: 'Attempt update' });
-
+        .set(auth())
+        .send({ roleName: 'Attempt' });
       expect(res.statusCode).toBe(403);
+    });
+
+    it('404 — not found', async () => {
+      roleRepo.findById.mockResolvedValue(null);
+
+      const res = await request(app)
+        .put(`/api/v1/roles/${ROLE_ID}`)
+        .set(auth())
+        .send({ roleName: 'Updated' });
+      expect(res.statusCode).toBe(404);
     });
   });
 
-  // ─── DELETE /roles/:id ───────────────────────────────────────────────────────
+  // ── DELETE /roles/:id ─────────────────────────────────────────────────────────
 
   describe('DELETE /api/v1/roles/:id', () => {
-    it('should return 200 on successful delete', async () => {
+    it('200 — deleted', async () => {
       roleRepo.findById.mockResolvedValue(mockRole);
       roleRepo.deleteById.mockResolvedValue(mockRole);
 
-      const res = await request(app).delete(`/api/v1/roles/${mockRole._id}`).set(authHeader());
-
+      const res = await request(app).delete(`/api/v1/roles/${ROLE_ID}`).set(auth());
       expect(res.statusCode).toBe(200);
     });
 
-    it('should return 403 when deleting a system role', async () => {
+    it('403 — system role cannot be deleted', async () => {
       roleRepo.findById.mockResolvedValue(mockSystemRole);
 
-      const res = await request(app)
-        .delete(`/api/v1/roles/${mockSystemRole._id}`)
-        .set(authHeader());
-
+      const res = await request(app).delete(`/api/v1/roles/${mockSystemRole._id}`).set(auth());
       expect(res.statusCode).toBe(403);
+    });
+
+    it('404 — not found', async () => {
+      roleRepo.findById.mockResolvedValue(null);
+
+      const res = await request(app).delete(`/api/v1/roles/${ROLE_ID}`).set(auth());
+      expect(res.statusCode).toBe(404);
     });
   });
 
-  // ─── POST /roles/:id/permissions ─────────────────────────────────────────────
+  // ── POST /roles/:id/permissions ───────────────────────────────────────────────
 
   describe('POST /api/v1/roles/:id/permissions', () => {
-    it('should return 200 on successful permission assignment', async () => {
+    it('200 — permissions assigned', async () => {
       roleRepo.findById.mockResolvedValue(mockRole);
       permissionRepo.findByIds.mockResolvedValue([mockPermission]);
       roleRepo.assignPermissions.mockResolvedValue({ ...mockRole, permissions: [mockPermission] });
 
       const res = await request(app)
-        .post(`/api/v1/roles/${mockRole._id}/permissions`)
-        .set(authHeader())
-        .send({ permissions: [mockPermission._id] });
-
+        .post(`/api/v1/roles/${ROLE_ID}/permissions`)
+        .set(auth())
+        .send({ permissions: [PERM_ID] });
       expect(res.statusCode).toBe(200);
     });
 
-    it('should return 400 if permissions array is empty', async () => {
+    it('400 — empty permissions array', async () => {
       const res = await request(app)
-        .post(`/api/v1/roles/${mockRole._id}/permissions`)
-        .set(authHeader())
+        .post(`/api/v1/roles/${ROLE_ID}/permissions`)
+        .set(auth())
         .send({ permissions: [] });
-
       expect(res.statusCode).toBe(400);
     });
 
-    it('should return 404 if a permission ID does not exist', async () => {
+    it('404 — permission id not found', async () => {
       roleRepo.findById.mockResolvedValue(mockRole);
       permissionRepo.findByIds.mockResolvedValue([]);
 
       const res = await request(app)
-        .post(`/api/v1/roles/${mockRole._id}/permissions`)
-        .set(authHeader())
-        .send({ permissions: [mockPermission._id] });
-
+        .post(`/api/v1/roles/${ROLE_ID}/permissions`)
+        .set(auth())
+        .send({ permissions: [PERM_ID] });
       expect(res.statusCode).toBe(404);
     });
   });

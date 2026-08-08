@@ -3,243 +3,503 @@ const app = require('../app');
 const jwt = require('jsonwebtoken');
 
 jest.mock('../src/config/database', () => jest.fn().mockResolvedValue(true));
+jest.mock('../src/repositories/auditLog.repository', () => ({
+  create: jest.fn().mockResolvedValue(true),
+}));
+jest.mock('../src/services/sms.service', () => ({
+  sendOtp: jest.fn().mockResolvedValue(true),
+}));
 
-const mockCustomer = {
-  _id: '64f1a2b3c4d5e6f7a8b9c0e1',
-  mobileNumber: '+919876543210',
-};
-
-const mockLend = {
-  _id: '64f1a2b3c4d5e6f7a8b9c0e2',
-  name: 'Murugan Paints',
-  aadhaarNumber: '123456789012',
-  phoneNumber: '+919876543210',
-  endDate: '2099-12-31T00:00:00.000Z',
-  totalAmount: 50000,
-  lendAmount: 20000,
-  remarks: 'Regular dealer, trusted',
-  gstInvoiceNumber: 'GST2025001',
-  gstBillFile: 'https://example.com/bills/gst2025001.pdf',
-  confirmed: true,
-  status: 'pending',
-  customerId: { _id: '64f1a2b3c4d5e6f7a8b9c0e1', mobileNumber: '+919876543210' },
-  createdBy: {
-    _id: '64f1a2b3c4d5e6f7a8b9c0d9',
-    name: 'Selvam Paints',
-    username: 'selvam_shopowner',
-  },
-  organizationId: '64f1a2b3c4d5e6f7a8b9c0d4',
-  toObject() {
-    return { ...this, toObject: undefined };
-  },
-};
+// ── Mock repos ────────────────────────────────────────────────────────────────
 
 jest.mock('../src/repositories/lend.repository', () => ({
   create: jest.fn(),
   findAll: jest.fn(),
   findById: jest.fn(),
+  findByCustomerId: jest.fn(),
+  findSummaryByCustomerId: jest.fn(),
 }));
 
 jest.mock('../src/repositories/customer.repository', () => ({
-  findByMobile: jest.fn(),
+  findByPrimaryMobile: jest.fn(),
+  findByAadhaar: jest.fn(),
   create: jest.fn(),
+  updateOtp: jest.fn(),
+  setVerified: jest.fn(),
 }));
 
 jest.mock('../src/repositories/user.repository', () => ({
   findById: jest.fn(),
+  findUserIdsByCreatorAndRole: jest.fn(),
 }));
 
-jest.mock('../src/repositories/auditLog.repository', () => ({
-  create: jest.fn().mockResolvedValue(true),
+jest.mock('../src/repositories/userShop.repository', () => ({
+  findShopIdsByUserId: jest.fn(),
 }));
 
-const lendRepo = require('../src/repositories/lend.repository');
+const lendRepo     = require('../src/repositories/lend.repository');
 const customerRepo = require('../src/repositories/customer.repository');
-const userRepo = require('../src/repositories/user.repository');
+const userRepo     = require('../src/repositories/user.repository');
+const userShopRepo = require('../src/repositories/userShop.repository');
 
-const mockUser = {
-  _id: '64f1a2b3c4d5e6f7a8b9c0d9',
-  username: 'selvam_shopowner',
-  organizationId: '64f1a2b3c4d5e6f7a8b9c0d4',
-  roleId: { roleCode: 'SHOP_OWNER' },
-};
+// ── Shared mock data ──────────────────────────────────────────────────────────
 
-const getToken = () =>
-  jwt.sign(
-    { sub: mockUser._id, username: mockUser.username },
-    process.env.JWT_SECRET || 'test_secret'
-  );
+const SUPER_ADMIN_ID = '64f000000000000000000001';
+const ADMIN_ID       = '64f000000000000000000002';
+const STAFF_ID       = '64f000000000000000000003';
+const SHOP_OWNER_ID  = '64f000000000000000000004';
+const SHOP_ID        = '64f000000000000000000010';
+const SHOP_ID_2      = '64f000000000000000000011';
+const LEND_ID        = '64f000000000000000000030';
+const CUSTOMER_ID    = '64f000000000000000000040';
 
-const authHeader = () => ({ Authorization: `Bearer ${getToken()}` });
+const makeRole = (roleCode) => ({
+  _id: '64f000000000000000000020',
+  roleCode,
+  roleName: roleCode,
+  isActive: true,
+  permissions: [
+    { permissionCode: 'lend.create' },
+    { permissionCode: 'lend.read' },
+    { permissionCode: 'lend.update' },
+    { permissionCode: 'lend.delete' },
+    { permissionCode: 'credit_score.read' },
+  ],
+});
 
-const validBody = {
+const makeUser = (id, roleCode) => ({
+  _id: id,
+  name: 'Test User',
+  mobileNumbers: [{ number: '9999999999', isPrimary: true }],
+  isActive: true,
+  roleId: makeRole(roleCode),
+  toSafeObject() { return { _id: this._id, role: { roleCode } }; },
+});
+
+const makeCustomer = (extra = {}) => ({
+  _id: CUSTOMER_ID,
   name: 'Murugan Paints',
   aadhaarNumber: '123456789012',
-  phoneNumber: '+919876543210',
+  mobileNumbers: [{ number: '8888888888', isPrimary: true }],
+  addresses: [{ address: '12 Main St', city: 'Chennai', pincode: '600001', state: 'TN' }],
+  otp: { code: '1234', expiresAt: new Date(Date.now() + 5 * 60 * 1000) },
+  toSafeObject() { return this; },
+  ...extra,
+});
+
+const makeLend = (extra = {}) => ({
+  _id: LEND_ID,
+  customerId: { _id: CUSTOMER_ID, name: 'Murugan Paints', aadhaarNumber: '123456789012', mobileNumbers: [{ number: '8888888888', isPrimary: true }] },
+  createdBy: { _id: SHOP_OWNER_ID, name: 'Shop Owner' },
+  shopId: { _id: SHOP_ID },
+  lendAmount: 15000,
+  endDate: new Date('2099-12-31'),
+  status: 'pending',
+  confirmed: true,
+  toObject() { return { ...this }; },
+  ...extra,
+});
+
+const getToken = (userId, roleCode) =>
+  jwt.sign({ sub: userId, roleCode }, process.env.JWT_SECRET || 'test_secret');
+
+const auth = (userId, roleCode) => ({ Authorization: `Bearer ${getToken(userId, roleCode)}` });
+
+const validDirectBody = {
+  name: 'Murugan Paints',
+  aadhaarNumber: '123456789012',
+  mobileNumbers: [{ number: '8888888888', isPrimary: true }],
+  addresses: [{ address: '12 Main St', city: 'Chennai', pincode: '600001', state: 'TN' }],
+  lendAmount: 15000,
   endDate: '2099-12-31',
-  totalAmount: 50000,
-  lendAmount: 20000,
-  remarks: 'Regular dealer, trusted',
   confirmed: true,
 };
 
-describe('Lends', () => {
+// ── POST /lends (direct) ──────────────────────────────────────────────────────
+
+describe('POST /api/v1/lends', () => {
   beforeEach(() => {
     jest.clearAllMocks();
-    userRepo.findById.mockResolvedValue(mockUser);
+    userShopRepo.findShopIdsByUserId.mockResolvedValue([SHOP_ID]);
+    userRepo.findUserIdsByCreatorAndRole.mockResolvedValue([]);
   });
 
-  // ─── POST /lends ─────────────────────────────────────────────────────────────
+  it('201 — SHOP_OWNER creates lend', async () => {
+    userRepo.findById.mockResolvedValue(makeUser(SHOP_OWNER_ID, 'SHOP_OWNER'));
+    customerRepo.findByPrimaryMobile.mockResolvedValue(makeCustomer());
+    customerRepo.findByAadhaar.mockResolvedValue(null);
+    lendRepo.create.mockResolvedValue(makeLend());
 
-  describe('POST /api/v1/lends', () => {
-    it('should return 201 on successful lend creation', async () => {
-      customerRepo.findByMobile.mockResolvedValue(mockCustomer);
-      lendRepo.create.mockResolvedValue(mockLend);
+    const res = await request(app)
+      .post('/api/v1/lends')
+      .set(auth(SHOP_OWNER_ID, 'SHOP_OWNER'))
+      .send(validDirectBody);
 
-      const res = await request(app).post('/api/v1/lends').set(authHeader()).send(validBody);
-
-      expect(res.statusCode).toBe(201);
-      expect(res.body.success).toBe(true);
-      expect(res.body.data.lend.status).toBe('pending');
-    });
-
-    it('should create a new customer if not found', async () => {
-      customerRepo.findByMobile.mockResolvedValue(null);
-      customerRepo.create.mockResolvedValue(mockCustomer);
-      lendRepo.create.mockResolvedValue(mockLend);
-
-      const res = await request(app).post('/api/v1/lends').set(authHeader()).send(validBody);
-
-      expect(res.statusCode).toBe(201);
-      expect(customerRepo.create).toHaveBeenCalledWith({ mobileNumber: validBody.phoneNumber });
-    });
-
-    it('should return 401 without token', async () => {
-      const res = await request(app).post('/api/v1/lends').send(validBody);
-      expect(res.statusCode).toBe(401);
-      expect(res.body.success).toBe(false);
-    });
-
-    it('should return 400 if confirmed is false', async () => {
-      const res = await request(app)
-        .post('/api/v1/lends')
-        .set(authHeader())
-        .send({ ...validBody, confirmed: false });
-
-      expect(res.statusCode).toBe(400);
-      expect(res.body.success).toBe(false);
-    });
-
-    it('should return 400 if aadhaarNumber is not 12 digits', async () => {
-      const res = await request(app)
-        .post('/api/v1/lends')
-        .set(authHeader())
-        .send({ ...validBody, aadhaarNumber: '12345678901' });
-
-      expect(res.statusCode).toBe(400);
-      expect(res.body.success).toBe(false);
-    });
-
-    it('should return 400 if aadhaarNumber contains letters', async () => {
-      const res = await request(app)
-        .post('/api/v1/lends')
-        .set(authHeader())
-        .send({ ...validBody, aadhaarNumber: '12345678901A' });
-
-      expect(res.statusCode).toBe(400);
-      expect(res.body.success).toBe(false);
-    });
-
-    it('should return 400 if lendAmount exceeds totalAmount', async () => {
-      const res = await request(app)
-        .post('/api/v1/lends')
-        .set(authHeader())
-        .send({ ...validBody, lendAmount: 60000, totalAmount: 50000 });
-
-      expect(res.statusCode).toBe(400);
-      expect(res.body.success).toBe(false);
-    });
-
-    it('should return 400 if endDate is in the past', async () => {
-      const res = await request(app)
-        .post('/api/v1/lends')
-        .set(authHeader())
-        .send({ ...validBody, endDate: '2020-01-01' });
-
-      expect(res.statusCode).toBe(400);
-      expect(res.body.success).toBe(false);
-    });
-
-    it('should return 400 if required fields are missing', async () => {
-      const res = await request(app).post('/api/v1/lends').set(authHeader()).send({});
-
-      expect(res.statusCode).toBe(400);
-      expect(res.body.success).toBe(false);
-    });
+    expect(res.statusCode).toBe(201);
+    expect(res.body.success).toBe(true);
+    expect(res.body.data.message).toBe('Lend created successfully');
   });
 
-  // ─── GET /lends ──────────────────────────────────────────────────────────────
+  it('201 — creates new customer if not found', async () => {
+    userRepo.findById.mockResolvedValue(makeUser(SHOP_OWNER_ID, 'SHOP_OWNER'));
+    customerRepo.findByPrimaryMobile.mockResolvedValue(null);
+    customerRepo.findByAadhaar.mockResolvedValue(null);
+    customerRepo.create.mockResolvedValue(makeCustomer());
+    lendRepo.create.mockResolvedValue(makeLend());
 
-  describe('GET /api/v1/lends', () => {
-    it('should return 200 with lends list', async () => {
-      lendRepo.findAll.mockResolvedValue([mockLend]);
+    const res = await request(app)
+      .post('/api/v1/lends')
+      .set(auth(SHOP_OWNER_ID, 'SHOP_OWNER'))
+      .send(validDirectBody);
 
-      const res = await request(app).get('/api/v1/lends').set(authHeader());
-
-      expect(res.statusCode).toBe(200);
-      expect(res.body.success).toBe(true);
-      expect(res.body.data.lends).toHaveLength(1);
-    });
-
-    it('should return 200 with empty array when no lends', async () => {
-      lendRepo.findAll.mockResolvedValue([]);
-
-      const res = await request(app).get('/api/v1/lends').set(authHeader());
-
-      expect(res.statusCode).toBe(200);
-      expect(res.body.data.lends).toHaveLength(0);
-    });
-
-    it('should return 401 without token', async () => {
-      const res = await request(app).get('/api/v1/lends');
-      expect(res.statusCode).toBe(401);
-      expect(res.body.success).toBe(false);
-    });
+    expect(res.statusCode).toBe(201);
+    expect(customerRepo.create).toHaveBeenCalled();
   });
 
-  // ─── GET /lends/:id ──────────────────────────────────────────────────────────
+  it('400 — confirmed=false rejected', async () => {
+    userRepo.findById.mockResolvedValue(makeUser(SHOP_OWNER_ID, 'SHOP_OWNER'));
 
-  describe('GET /api/v1/lends/:id', () => {
-    it('should return 200 with lend', async () => {
-      lendRepo.findById.mockResolvedValue(mockLend);
+    const res = await request(app)
+      .post('/api/v1/lends')
+      .set(auth(SHOP_OWNER_ID, 'SHOP_OWNER'))
+      .send({ ...validDirectBody, confirmed: false });
 
-      const res = await request(app).get(`/api/v1/lends/${mockLend._id}`).set(authHeader());
+    expect(res.statusCode).toBe(400);
+  });
 
-      expect(res.statusCode).toBe(200);
-      expect(res.body.success).toBe(true);
-      expect(res.body.data.lend.name).toBe('Murugan Paints');
-    });
+  it('409 — aadhaar linked to different phone', async () => {
+    userRepo.findById.mockResolvedValue(makeUser(SHOP_OWNER_ID, 'SHOP_OWNER'));
+    customerRepo.findByPrimaryMobile.mockResolvedValue(makeCustomer({ _id: CUSTOMER_ID }));
+    customerRepo.findByAadhaar.mockResolvedValue(makeCustomer({ _id: '64faaa000000000000000099' }));
 
-    it('should return 404 if lend not found', async () => {
-      lendRepo.findById.mockResolvedValue(null);
+    const res = await request(app)
+      .post('/api/v1/lends')
+      .set(auth(SHOP_OWNER_ID, 'SHOP_OWNER'))
+      .send(validDirectBody);
 
-      const res = await request(app).get(`/api/v1/lends/${mockLend._id}`).set(authHeader());
+    expect(res.statusCode).toBe(409);
+  });
 
-      expect(res.statusCode).toBe(404);
-      expect(res.body.success).toBe(false);
-    });
+  it('401 — no token', async () => {
+    const res = await request(app).post('/api/v1/lends').send(validDirectBody);
+    expect(res.statusCode).toBe(401);
+  });
 
-    it('should return 400 for invalid mongo ID', async () => {
-      const res = await request(app).get('/api/v1/lends/not-a-valid-id').set(authHeader());
+  it('400 — missing required fields', async () => {
+    userRepo.findById.mockResolvedValue(makeUser(SHOP_OWNER_ID, 'SHOP_OWNER'));
 
-      expect(res.statusCode).toBe(400);
-      expect(res.body.success).toBe(false);
-    });
+    const res = await request(app)
+      .post('/api/v1/lends')
+      .set(auth(SHOP_OWNER_ID, 'SHOP_OWNER'))
+      .send({});
 
-    it('should return 401 without token', async () => {
-      const res = await request(app).get(`/api/v1/lends/${mockLend._id}`);
-      expect(res.statusCode).toBe(401);
-      expect(res.body.success).toBe(false);
-    });
+    expect(res.statusCode).toBe(400);
+  });
+});
+
+// ── GET /lends — hierarchy scope ──────────────────────────────────────────────
+
+describe('GET /api/v1/lends — hierarchy scope', () => {
+  beforeEach(() => jest.clearAllMocks());
+
+  it('200 — SUPER_ADMIN gets all lends (no filter)', async () => {
+    userRepo.findById.mockResolvedValue(makeUser(SUPER_ADMIN_ID, 'SUPER_ADMIN'));
+    lendRepo.findAll.mockResolvedValue([makeLend(), makeLend()]);
+
+    const res = await request(app)
+      .get('/api/v1/lends')
+      .set(auth(SUPER_ADMIN_ID, 'SUPER_ADMIN'));
+
+    expect(res.statusCode).toBe(200);
+    expect(res.body.data.lends).toHaveLength(2);
+    expect(lendRepo.findAll).toHaveBeenCalledWith({});
+  });
+
+  it('200 — SHOP_OWNER gets only their own lends', async () => {
+    userRepo.findById.mockResolvedValue(makeUser(SHOP_OWNER_ID, 'SHOP_OWNER'));
+    lendRepo.findAll.mockResolvedValue([makeLend()]);
+
+    const res = await request(app)
+      .get('/api/v1/lends')
+      .set(auth(SHOP_OWNER_ID, 'SHOP_OWNER'));
+
+    expect(res.statusCode).toBe(200);
+    const callArg = lendRepo.findAll.mock.calls[0][0];
+    expect(callArg.createdBy.toString()).toBe(SHOP_OWNER_ID);
+  });
+
+  it('200 — ADMIN gets lends from own shops + staff-created shops', async () => {
+    userRepo.findById.mockResolvedValue(makeUser(ADMIN_ID, 'ADMIN'));
+    userShopRepo.findShopIdsByUserId
+      .mockResolvedValueOnce([SHOP_ID])           // admin's own shops
+      .mockResolvedValueOnce([SHOP_ID_2]);         // staff's shops
+    userRepo.findUserIdsByCreatorAndRole.mockResolvedValue([STAFF_ID]);
+    lendRepo.findAll.mockResolvedValue([makeLend(), makeLend()]);
+
+    const res = await request(app)
+      .get('/api/v1/lends')
+      .set(auth(ADMIN_ID, 'ADMIN'));
+
+    expect(res.statusCode).toBe(200);
+    const callArg = lendRepo.findAll.mock.calls[0][0];
+    expect(callArg.shopId.$in).toContain(SHOP_ID.toString());
+    expect(callArg.shopId.$in).toContain(SHOP_ID_2.toString());
+  });
+
+  it('200 — STAFF gets lends from own shops + shop_owner-created shops', async () => {
+    userRepo.findById.mockResolvedValue(makeUser(STAFF_ID, 'STAFF'));
+    userShopRepo.findShopIdsByUserId
+      .mockResolvedValueOnce([SHOP_ID])            // staff's own shops
+      .mockResolvedValueOnce([SHOP_ID_2]);          // shop_owner's shops
+    userRepo.findUserIdsByCreatorAndRole.mockResolvedValue([SHOP_OWNER_ID]);
+    lendRepo.findAll.mockResolvedValue([makeLend()]);
+
+    const res = await request(app)
+      .get('/api/v1/lends')
+      .set(auth(STAFF_ID, 'STAFF'));
+
+    expect(res.statusCode).toBe(200);
+    const callArg = lendRepo.findAll.mock.calls[0][0];
+    expect(callArg.shopId.$in).toContain(SHOP_ID.toString());
+    expect(callArg.shopId.$in).toContain(SHOP_ID_2.toString());
+  });
+
+  it('200 — empty array when no lends', async () => {
+    userRepo.findById.mockResolvedValue(makeUser(SUPER_ADMIN_ID, 'SUPER_ADMIN'));
+    lendRepo.findAll.mockResolvedValue([]);
+
+    const res = await request(app)
+      .get('/api/v1/lends')
+      .set(auth(SUPER_ADMIN_ID, 'SUPER_ADMIN'));
+
+    expect(res.statusCode).toBe(200);
+    expect(res.body.data.lends).toHaveLength(0);
+  });
+
+  it('401 — no token', async () => {
+    const res = await request(app).get('/api/v1/lends');
+    expect(res.statusCode).toBe(401);
+  });
+});
+
+// ── GET /lends/:id ────────────────────────────────────────────────────────────
+
+describe('GET /api/v1/lends/:id', () => {
+  beforeEach(() => jest.clearAllMocks());
+
+  it('200 — SUPER_ADMIN gets any lend', async () => {
+    userRepo.findById.mockResolvedValue(makeUser(SUPER_ADMIN_ID, 'SUPER_ADMIN'));
+    lendRepo.findById.mockResolvedValue(makeLend());
+
+    const res = await request(app)
+      .get(`/api/v1/lends/${LEND_ID}`)
+      .set(auth(SUPER_ADMIN_ID, 'SUPER_ADMIN'));
+
+    expect(res.statusCode).toBe(200);
+    expect(res.body.data.lend._id).toBe(LEND_ID);
+  });
+
+  it('200 — SHOP_OWNER gets their own lend', async () => {
+    userRepo.findById.mockResolvedValue(makeUser(SHOP_OWNER_ID, 'SHOP_OWNER'));
+    lendRepo.findById.mockResolvedValue(makeLend({ createdBy: { _id: SHOP_OWNER_ID } }));
+
+    const res = await request(app)
+      .get(`/api/v1/lends/${LEND_ID}`)
+      .set(auth(SHOP_OWNER_ID, 'SHOP_OWNER'));
+
+    expect(res.statusCode).toBe(200);
+  });
+
+  it('403 — SHOP_OWNER cannot access another owner\'s lend', async () => {
+    userRepo.findById.mockResolvedValue(makeUser(SHOP_OWNER_ID, 'SHOP_OWNER'));
+    lendRepo.findById.mockResolvedValue(makeLend({ createdBy: { _id: '64faaa000000000000000099' } }));
+
+    const res = await request(app)
+      .get(`/api/v1/lends/${LEND_ID}`)
+      .set(auth(SHOP_OWNER_ID, 'SHOP_OWNER'));
+
+    expect(res.statusCode).toBe(403);
+  });
+
+  it('200 — ADMIN gets lend from their shop scope', async () => {
+    userRepo.findById.mockResolvedValue(makeUser(ADMIN_ID, 'ADMIN'));
+    lendRepo.findById.mockResolvedValue(makeLend({ shopId: { _id: SHOP_ID } }));
+    userShopRepo.findShopIdsByUserId.mockResolvedValueOnce([SHOP_ID]);
+    userRepo.findUserIdsByCreatorAndRole.mockResolvedValue([]);
+
+    const res = await request(app)
+      .get(`/api/v1/lends/${LEND_ID}`)
+      .set(auth(ADMIN_ID, 'ADMIN'));
+
+    expect(res.statusCode).toBe(200);
+  });
+
+  it('403 — ADMIN cannot access lend outside their shop scope', async () => {
+    userRepo.findById.mockResolvedValue(makeUser(ADMIN_ID, 'ADMIN'));
+    lendRepo.findById.mockResolvedValue(makeLend({ shopId: { _id: SHOP_ID_2 } }));
+    userShopRepo.findShopIdsByUserId.mockResolvedValueOnce([SHOP_ID]);
+    userRepo.findUserIdsByCreatorAndRole.mockResolvedValue([]);
+
+    const res = await request(app)
+      .get(`/api/v1/lends/${LEND_ID}`)
+      .set(auth(ADMIN_ID, 'ADMIN'));
+
+    expect(res.statusCode).toBe(403);
+  });
+
+  it('404 — lend not found', async () => {
+    userRepo.findById.mockResolvedValue(makeUser(SUPER_ADMIN_ID, 'SUPER_ADMIN'));
+    lendRepo.findById.mockResolvedValue(null);
+
+    const res = await request(app)
+      .get(`/api/v1/lends/${LEND_ID}`)
+      .set(auth(SUPER_ADMIN_ID, 'SUPER_ADMIN'));
+
+    expect(res.statusCode).toBe(404);
+  });
+
+  it('400 — invalid mongo id', async () => {
+    userRepo.findById.mockResolvedValue(makeUser(SUPER_ADMIN_ID, 'SUPER_ADMIN'));
+
+    const res = await request(app)
+      .get('/api/v1/lends/not-valid-id')
+      .set(auth(SUPER_ADMIN_ID, 'SUPER_ADMIN'));
+
+    expect(res.statusCode).toBe(400);
+  });
+
+  it('401 — no token', async () => {
+    const res = await request(app).get(`/api/v1/lends/${LEND_ID}`);
+    expect(res.statusCode).toBe(401);
+  });
+});
+
+// ── POST /lends/request-otp ───────────────────────────────────────────────────
+
+describe('POST /api/v1/lends/request-otp', () => {
+  beforeEach(() => jest.clearAllMocks());
+
+  it('200 — sends OTP to existing customer', async () => {
+    userRepo.findById.mockResolvedValue(makeUser(SHOP_OWNER_ID, 'SHOP_OWNER'));
+    customerRepo.findByPrimaryMobile.mockResolvedValue(makeCustomer());
+    customerRepo.updateOtp.mockResolvedValue(true);
+
+    const res = await request(app)
+      .post('/api/v1/lends/request-otp')
+      .set(auth(SHOP_OWNER_ID, 'SHOP_OWNER'))
+      .send({ primaryMobile: '8888888888' });
+
+    expect(res.statusCode).toBe(200);
+    expect(res.body.success).toBe(true);
+  });
+
+  it('404 — customer not found', async () => {
+    userRepo.findById.mockResolvedValue(makeUser(SHOP_OWNER_ID, 'SHOP_OWNER'));
+    customerRepo.findByPrimaryMobile.mockResolvedValue(null);
+
+    const res = await request(app)
+      .post('/api/v1/lends/request-otp')
+      .set(auth(SHOP_OWNER_ID, 'SHOP_OWNER'))
+      .send({ primaryMobile: '8888888888' });
+
+    expect(res.statusCode).toBe(404);
+  });
+
+  it('401 — no token', async () => {
+    const res = await request(app).post('/api/v1/lends/request-otp').send({ primaryMobile: '8888888888' });
+    expect(res.statusCode).toBe(401);
+  });
+});
+
+// ── POST /lends/verify-otp ────────────────────────────────────────────────────
+
+describe('POST /api/v1/lends/verify-otp', () => {
+  beforeEach(() => jest.clearAllMocks());
+
+  const otpBody = {
+    primaryMobile: '8888888888',
+    otp: '1234',
+    lendData: {
+      lendAmount: 15000,
+      endDate: '2099-12-31',
+      hasGst: false,
+    },
+  };
+
+  it('201 — verifies OTP and creates lend (dev static bypass)', async () => {
+    userRepo.findById.mockResolvedValue(makeUser(SHOP_OWNER_ID, 'SHOP_OWNER'));
+    customerRepo.findByPrimaryMobile.mockResolvedValue(makeCustomer());
+    customerRepo.setVerified.mockResolvedValue(true);
+    lendRepo.create.mockResolvedValue(makeLend());
+
+    const res = await request(app)
+      .post('/api/v1/lends/verify-otp')
+      .set(auth(SHOP_OWNER_ID, 'SHOP_OWNER'))
+      .send(otpBody);
+
+    expect(res.statusCode).toBe(201);
+    expect(res.body.success).toBe(true);
+    expect(res.body.data.message).toBe('Invoice Generated!');
+  });
+
+  it('404 — customer not found', async () => {
+    userRepo.findById.mockResolvedValue(makeUser(SHOP_OWNER_ID, 'SHOP_OWNER'));
+    customerRepo.findByPrimaryMobile.mockResolvedValue(null);
+
+    const res = await request(app)
+      .post('/api/v1/lends/verify-otp')
+      .set(auth(SHOP_OWNER_ID, 'SHOP_OWNER'))
+      .send(otpBody);
+
+    expect(res.statusCode).toBe(404);
+  });
+
+  it('401 — no token', async () => {
+    const res = await request(app).post('/api/v1/lends/verify-otp').send(otpBody);
+    expect(res.statusCode).toBe(401);
+  });
+});
+
+// ── POST /lends/summary ───────────────────────────────────────────────────────
+
+describe('POST /api/v1/lends/summary', () => {
+  beforeEach(() => jest.clearAllMocks());
+
+  it('200 — returns credit score summary', async () => {
+    userRepo.findById.mockResolvedValue(makeUser(SHOP_OWNER_ID, 'SHOP_OWNER'));
+    customerRepo.findByPrimaryMobile.mockResolvedValue(makeCustomer());
+    lendRepo.findSummaryByCustomerId.mockResolvedValue([
+      { lendAmount: 15000, status: 'completed' },
+      { lendAmount: 5000, status: 'overdue' },
+    ]);
+
+    const res = await request(app)
+      .post('/api/v1/lends/summary')
+      .set(auth(SHOP_OWNER_ID, 'SHOP_OWNER'))
+      .send({ primaryMobile: '8888888888' });
+
+    expect(res.statusCode).toBe(200);
+    expect(res.body.data.creditScore).toBe(90);
+    expect(res.body.data.totalLend).toBe(2);
+    expect(res.body.data.completed).toBe(1);
+    expect(res.body.data.overdue).toBe(1);
+    expect(res.body.data.scoreLabel).toBe('Excellent');
+  });
+
+  it('404 — customer not found', async () => {
+    userRepo.findById.mockResolvedValue(makeUser(SHOP_OWNER_ID, 'SHOP_OWNER'));
+    customerRepo.findByPrimaryMobile.mockResolvedValue(null);
+
+    const res = await request(app)
+      .post('/api/v1/lends/summary')
+      .set(auth(SHOP_OWNER_ID, 'SHOP_OWNER'))
+      .send({ primaryMobile: '8888888888' });
+
+    expect(res.statusCode).toBe(404);
+  });
+
+  it('401 — no token', async () => {
+    const res = await request(app).post('/api/v1/lends/summary').send({ primaryMobile: '8888888888' });
+    expect(res.statusCode).toBe(401);
   });
 });

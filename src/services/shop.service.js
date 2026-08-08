@@ -20,13 +20,11 @@ class ShopService {
   }
 
   async create(data) {
-    const { roleId, ...shopData } = data;
+    const { ...shopData } = data;
 
-    // Validate role exists and is SHOP_OWNER
-    const role = await roleRepository.findById(roleId);
+    // Always resolve SHOP_OWNER role internally — client never needs to pass roleId
+    const role = await roleRepository.findByCode(ROLES.SHOP_OWNER);
     if (!role) throw Object.assign(new Error(MESSAGES.ROLE_NOT_FOUND), { statusCode: 404 });
-    if (role.roleCode !== ROLES.SHOP_OWNER)
-      throw Object.assign(new Error('Only SHOP_OWNER role can be assigned on shop creation'), { statusCode: 400 });
 
     // Check primary mobile not already registered
     const primaryMobile = shopData.mobileNumbers?.find((m) => m.isPrimary)?.number;

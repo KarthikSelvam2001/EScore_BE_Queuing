@@ -85,7 +85,7 @@ const {
  *         application/json:
  *           schema:
  *             type: object
- *             required: [name, personName, roleId, mobileNumbers]
+ *             required: [name, personName, mobileNumbers]
  *             properties:
  *               name:
  *                 type: string
@@ -93,10 +93,6 @@ const {
  *               personName:
  *                 type: string
  *                 example: "Selvam Kumar"
- *               roleId:
- *                 type: string
- *                 description: Must be the ID of a role with roleCode SHOP_OWNER
- *                 example: "64f1a2b3c4d5e6f7a8b9c0d1"
  *               mobileNumbers:
  *                 type: array
  *                 items:

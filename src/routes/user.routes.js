@@ -19,17 +19,18 @@ const {
  *     User management — requires `user.*` permissions.
  *
  *     **Role hierarchy — who can create which roles:**
- *     | Creator      | Can create roles               |
- *     |--------------|--------------------------------|
+ *     | Creator       | Can create roles               |
+ *     |---------------|--------------------------------|
  *     | `SUPER_ADMIN` | ADMIN, STAFF, SHOP_OWNER, USER |
- *     | `ADMIN`      | STAFF, SHOP_OWNER, USER        |
- *     | `STAFF`      | SHOP_OWNER                     |
+ *     | `ADMIN`       | STAFF, SHOP_OWNER              |
+ *     | `STAFF`       | SHOP_OWNER                     |
  *
- *     **Scope rules:**
+ *     **Scope rules (GET /users):**
  *     - `SUPER_ADMIN` sees all users
- *     - `ADMIN` and `STAFF` can only access users within their own shop
+ *     - `ADMIN` sees users in own shops + shops of STAFFs they created
+ *     - `STAFF` sees users in own shops + shops of SHOP_OWNERs they created
  *     - `SHOP_OWNER` and `USER` have no user management access
- *     - `GET /users` supports `?isActive=true|false|all` (default: `true`)
+ *     - `GET /users` supports `?isActive=true|false|all` (default: `true`), `?roleCode=`, `?createdBy=`
  */
 
 /**
@@ -69,13 +70,11 @@ const {
  *               password:
  *                 type: string
  *                 example: "Admin@123"
- *               roleId:
+ *               roleCode:
  *                 type: string
- *                 example: "64f1a2b3c4d5e6f7a8b9c0d2"
- *               shopId:
- *                 type: string
- *                 description: Ignored for ADMIN/STAFF creators — auto-set to their own shop
- *                 example: "64f1a2b3c4d5e6f7a8b9c0d1"
+ *                 enum: [ADMIN, STAFF, SHOP_OWNER, USER]
+ *                 description: Role to assign. SUPER_ADMIN can create all. ADMIN can create STAFF/SHOP_OWNER. STAFF can create SHOP_OWNER only.
+ *                 example: "STAFF"
  *     responses:
  *       201:
  *         description: User created successfully
@@ -107,7 +106,11 @@ router.post('/users', authenticateJwt, authorize('user.create'), ...createUserVa
  * /users:
  *   get:
  *     summary: List users (scoped by role)
- *     description: SUPER_ADMIN sees all. ADMIN/STAFF see only users in their shop.
+ *     description: |
+ *       Returns users scoped by the caller's role and hierarchy.
+ *       - `SUPER_ADMIN` — all users
+ *       - `ADMIN` — users in own shops + shops of STAFFs they created
+ *       - `STAFF` — users in own shops + shops of SHOP_OWNERs they created
  *     tags: [Users]
  *     security:
  *       - BearerAuth: []
@@ -118,13 +121,18 @@ router.post('/users', authenticateJwt, authorize('user.create'), ...createUserVa
  *           type: string
  *           enum: [true, false, all]
  *           default: "true"
- *         description: Filter by active status. `true` = active only (default), `false` = inactive only, `all` = both
+ *         description: Filter by active status
  *       - in: query
  *         name: roleCode
  *         schema:
  *           type: string
  *           enum: [SUPER_ADMIN, ADMIN, STAFF, SHOP_OWNER, USER]
- *         description: Filter users by role code. Returns empty array if role not found.
+ *         description: Filter by role code
+ *       - in: query
+ *         name: createdBy
+ *         schema:
+ *           type: string
+ *         description: Filter by creator user ID (MongoDB ObjectId)
  *     responses:
  *       200:
  *         description: List of users

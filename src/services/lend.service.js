@@ -1,5 +1,7 @@
 const lendRepo = require('../repositories/lend.repository');
 const customerRepo = require('../repositories/customer.repository');
+const userRepository = require('../repositories/user.repository');
+const userShopRepository = require('../repositories/userShop.repository');
 const smsService = require('./sms.service');
 const auditLogService = require('./auditLog.service');
 const { MESSAGES, HTTP_STATUS, ROLES, CREDIT_SCORE, AUTH } = require('../utils/constants');
@@ -73,7 +75,8 @@ const verifyOtpAndCreate = async (primaryMobile, otp, lendData, userId, shopId) 
   }
 
   // Static bypass in development
-  if (otp !== AUTH.STATIC_OTP || process.env.NODE_ENV !== 'development') {
+  const isStaticBypass = ['development', 'test'].includes(process.env.NODE_ENV) && otp === AUTH.STATIC_OTP;
+  if (!isStaticBypass) {
     if (!customer.otp?.code) {
       const err = new Error(MESSAGES.INVALID_OTP);
       err.statusCode = 400;
@@ -168,15 +171,46 @@ const create = async (data, userId, shopId) => {
 
 // ── GET /lends (list) ─────────────────────────────────────────────────────────
 
+// Recursively collect all shopIds accessible to a user based on hierarchy
+const _collectShopIds = async (userId, roleCode) => {
+  const { ADMIN, STAFF } = ROLES;
+  const ownShopIds = await userShopRepository.findShopIdsByUserId(userId);
+
+  if (roleCode === ADMIN) {
+    // ADMIN: own shops + shops of all STAFFs they created
+    const createdStaffs = await userRepository.findUserIdsByCreatorAndRole(userId, STAFF);
+    const staffShopIds = await Promise.all(
+      createdStaffs.map((staffId) => userShopRepository.findShopIdsByUserId(staffId))
+    );
+    return [...new Set([...ownShopIds, ...staffShopIds.flat()].map(String))];
+  }
+
+  if (roleCode === STAFF) {
+    // STAFF: own shops + shops of SHOP_OWNERs they created
+    const createdOwners = await userRepository.findUserIdsByCreatorAndRole(userId, ROLES.SHOP_OWNER);
+    const ownerShopIds = await Promise.all(
+      createdOwners.map((ownerId) => userShopRepository.findShopIdsByUserId(ownerId))
+    );
+    return [...new Set([...ownShopIds, ...ownerShopIds.flat()].map(String))];
+  }
+
+  return ownShopIds.map(String);
+};
+
 const getAll = async (user) => {
-  const { SHOP_OWNER, ADMIN } = ROLES;
+  const { SHOP_OWNER, ADMIN, STAFF } = ROLES;
   const roleCode = user.roleId?.roleCode;
 
-  let filter = {};
-  if (roleCode === SHOP_OWNER) filter = { createdBy: user._id };
-  else if (roleCode === ADMIN) filter = { shopId: user.shopId?._id ?? user.shopId };
+  if (roleCode === ROLES.SUPER_ADMIN) return lendRepo.findAll({});
 
-  return lendRepo.findAll(filter);
+  if (roleCode === SHOP_OWNER) return lendRepo.findAll({ createdBy: user._id });
+
+  if (roleCode === ADMIN || roleCode === STAFF) {
+    const shopIds = await _collectShopIds(user._id, roleCode);
+    return lendRepo.findAll({ shopId: { $in: shopIds } });
+  }
+
+  return lendRepo.findAll({ createdBy: user._id });
 };
 
 // ── GET /lends/:id ────────────────────────────────────────────────────────────
@@ -190,7 +224,7 @@ const getById = async (id, user) => {
   }
 
   const roleCode = user.roleId?.roleCode;
-  const { SHOP_OWNER, ADMIN } = ROLES;
+  const { SHOP_OWNER, ADMIN, STAFF } = ROLES;
 
   if (roleCode === SHOP_OWNER && lend.createdBy._id?.toString() !== user._id.toString()) {
     const err = new Error(MESSAGES.ACCESS_DENIED);
@@ -198,10 +232,10 @@ const getById = async (id, user) => {
     throw err;
   }
 
-  if (roleCode === ADMIN) {
+  if (roleCode === ADMIN || roleCode === STAFF) {
+    const shopIds = await _collectShopIds(user._id, roleCode);
     const lendShopId = lend.shopId?._id?.toString() ?? lend.shopId?.toString();
-    const userShopId = user.shopId?._id?.toString() ?? user.shopId?.toString();
-    if (lendShopId && lendShopId !== userShopId) {
+    if (!shopIds.includes(lendShopId)) {
       const err = new Error(MESSAGES.ACCESS_DENIED);
       err.statusCode = 403;
       throw err;

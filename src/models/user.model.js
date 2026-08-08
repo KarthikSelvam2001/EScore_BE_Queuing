@@ -38,6 +38,11 @@ const userSchema = new mongoose.Schema(
       code: { type: String, default: null },
       expiresAt: { type: Date, default: null },
     },
+    createdBy: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'User',
+      default: null,
+    },
     isActive: { type: Boolean, default: true },
     settings: {
       isDark: { type: Boolean, default: false },

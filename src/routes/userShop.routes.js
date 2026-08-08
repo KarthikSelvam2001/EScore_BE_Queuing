@@ -31,7 +31,7 @@ const mongoIdParam = (name) => [
  * @swagger
  * tags:
  *   name: User Shop Mappings
- *   description: Assign and manage shop mappings for ADMIN and STAFF users
+ *   description: Assign and manage shop mappings for SUPER_ADMIN, ADMIN, STAFF, and SHOP_OWNER users
  */
 
 /**
@@ -78,7 +78,7 @@ const mongoIdParam = (name) => [
  *   post:
  *     summary: Assign a shop to an ADMIN or STAFF user
  *     description: |
- *       Maps a shop to a user. Only ADMIN and STAFF role users can be mapped.
+ *       Maps a shop to a user. SUPER_ADMIN, ADMIN, STAFF, and SHOP_OWNER roles can be mapped.
  *       A user can be mapped to multiple shops.
  *       Returns 409 if the mapping already exists.
  *     tags: [User Shop Mappings]
@@ -129,7 +129,7 @@ const mongoIdParam = (name) => [
  *                             type: string
  *                           example: ["64f1a2b3c4d5e6f7a8b9c0d2"]
  *       400:
- *         description: Validation error or role not ADMIN/STAFF
+ *         description: Validation error or role not mappable
  *       401:
  *         description: Unauthorized
  *       403:

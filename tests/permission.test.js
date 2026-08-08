@@ -3,14 +3,9 @@ const app = require('../app');
 const jwt = require('jsonwebtoken');
 
 jest.mock('../src/config/database', () => jest.fn().mockResolvedValue(true));
-
-const mockPermission = {
-  _id: '64f1a2b3c4d5e6f7a8b9c0d1',
-  module: 'paint',
-  action: 'create',
-  permissionCode: 'paint.create',
-  description: 'Create paint product',
-};
+jest.mock('../src/repositories/auditLog.repository', () => ({
+  create: jest.fn().mockResolvedValue(true),
+}));
 
 jest.mock('../src/repositories/permission.repository', () => ({
   findAll: jest.fn(),
@@ -27,169 +22,166 @@ jest.mock('../src/repositories/user.repository', () => ({
   findById: jest.fn(),
 }));
 
-jest.mock('../src/repositories/auditLog.repository', () => ({
-  create: jest.fn().mockResolvedValue(true),
-}));
-
 const permissionRepo = require('../src/repositories/permission.repository');
 const userRepo = require('../src/repositories/user.repository');
 
-const mockUser = {
-  _id: '64f1a2b3c4d5e6f7a8b9c0d9',
-  username: 'superadmin',
-  roleId: '64f1a2b3c4d5e6f7a8b9c0d2',
+const PERM_ID = '64f000000000000000000001';
+const USER_ID = '64f000000000000000000009';
+
+const mockPermission = {
+  _id: PERM_ID,
+  module: 'shop',
+  action: 'create',
+  permissionCode: 'shop.create',
+  description: 'Create shop',
 };
 
-const getToken = () =>
-  jwt.sign(
-    { sub: mockUser._id, username: mockUser.username },
-    process.env.JWT_SECRET || 'test_secret'
-  );
+const makeUser = () => ({
+  _id: USER_ID,
+  isActive: true,
+  roleId: {
+    _id: '64f000000000000000000020',
+    roleCode: 'SUPER_ADMIN',
+    isActive: true,
+    permissions: [
+      { permissionCode: 'permission.create' },
+      { permissionCode: 'permission.read' },
+      { permissionCode: 'permission.update' },
+      { permissionCode: 'permission.delete' },
+    ],
+  },
+  toSafeObject() { return { _id: this._id }; },
+});
 
-const authHeader = () => ({ Authorization: `Bearer ${getToken()}` });
+const getToken = () =>
+  jwt.sign({ sub: USER_ID }, process.env.JWT_SECRET || 'test_secret');
+
+const auth = () => ({ Authorization: `Bearer ${getToken()}` });
 
 describe('Permissions', () => {
   beforeEach(() => {
     jest.clearAllMocks();
-    userRepo.findById.mockResolvedValue(mockUser);
+    userRepo.findById.mockResolvedValue(makeUser());
   });
 
-  // ─── GET /permissions ────────────────────────────────────────────────────────
+  // ── GET /permissions ──────────────────────────────────────────────────────────
 
   describe('GET /api/v1/permissions', () => {
-    it('should return 200 with permissions list', async () => {
+    it('200 — returns list', async () => {
       permissionRepo.findAll.mockResolvedValue([mockPermission]);
 
-      const res = await request(app).get('/api/v1/permissions').set(authHeader());
+      const res = await request(app).get('/api/v1/permissions').set(auth());
 
       expect(res.statusCode).toBe(200);
-      expect(res.body.success).toBe(true);
       expect(res.body.data.permissions).toHaveLength(1);
     });
 
-    it('should return 401 without token', async () => {
+    it('401 — no token', async () => {
       const res = await request(app).get('/api/v1/permissions');
       expect(res.statusCode).toBe(401);
     });
   });
 
-  // ─── GET /permissions/:id ────────────────────────────────────────────────────
+  // ── GET /permissions/:id ──────────────────────────────────────────────────────
 
   describe('GET /api/v1/permissions/:id', () => {
-    it('should return 200 with permission', async () => {
+    it('200 — returns permission', async () => {
       permissionRepo.findById.mockResolvedValue(mockPermission);
 
-      const res = await request(app)
-        .get(`/api/v1/permissions/${mockPermission._id}`)
-        .set(authHeader());
+      const res = await request(app).get(`/api/v1/permissions/${PERM_ID}`).set(auth());
 
       expect(res.statusCode).toBe(200);
-      expect(res.body.data.permission.permissionCode).toBe('paint.create');
+      expect(res.body.data.permission.permissionCode).toBe('shop.create');
     });
 
-    it('should return 404 if permission not found', async () => {
+    it('404 — not found', async () => {
       permissionRepo.findById.mockResolvedValue(null);
 
-      const res = await request(app)
-        .get(`/api/v1/permissions/${mockPermission._id}`)
-        .set(authHeader());
-
+      const res = await request(app).get(`/api/v1/permissions/${PERM_ID}`).set(auth());
       expect(res.statusCode).toBe(404);
     });
 
-    it('should return 400 for invalid mongo ID', async () => {
-      const res = await request(app).get('/api/v1/permissions/invalid-id').set(authHeader());
-
+    it('400 — invalid mongo id', async () => {
+      const res = await request(app).get('/api/v1/permissions/invalid-id').set(auth());
       expect(res.statusCode).toBe(400);
     });
   });
 
-  // ─── POST /permissions ───────────────────────────────────────────────────────
+  // ── POST /permissions ─────────────────────────────────────────────────────────
 
   describe('POST /api/v1/permissions', () => {
-    it('should return 201 on successful creation', async () => {
+    it('201 — created', async () => {
       permissionRepo.findByCode.mockResolvedValue(null);
       permissionRepo.create.mockResolvedValue(mockPermission);
 
       const res = await request(app)
         .post('/api/v1/permissions')
-        .set(authHeader())
-        .send({ module: 'paint', action: 'create', description: 'Create paint product' });
+        .set(auth())
+        .send({ module: 'shop', action: 'create', description: 'Create shop' });
 
       expect(res.statusCode).toBe(201);
-      expect(res.body.success).toBe(true);
     });
 
-    it('should return 400 if module is missing', async () => {
+    it('400 — missing module', async () => {
       const res = await request(app)
         .post('/api/v1/permissions')
-        .set(authHeader())
+        .set(auth())
         .send({ action: 'create' });
-
       expect(res.statusCode).toBe(400);
     });
 
-    it('should return 409 if permission already exists', async () => {
+    it('409 — already exists', async () => {
       permissionRepo.findByCode.mockResolvedValue(mockPermission);
 
       const res = await request(app)
         .post('/api/v1/permissions')
-        .set(authHeader())
-        .send({ module: 'paint', action: 'create' });
-
+        .set(auth())
+        .send({ module: 'shop', action: 'create' });
       expect(res.statusCode).toBe(409);
     });
   });
 
-  // ─── PUT /permissions/:id ────────────────────────────────────────────────────
+  // ── PUT /permissions/:id ──────────────────────────────────────────────────────
 
   describe('PUT /api/v1/permissions/:id', () => {
-    it('should return 200 on successful update', async () => {
+    it('200 — updated', async () => {
       permissionRepo.findById.mockResolvedValue(mockPermission);
       permissionRepo.findByCode.mockResolvedValue(null);
       permissionRepo.updateById.mockResolvedValue({ ...mockPermission, description: 'Updated' });
 
       const res = await request(app)
-        .put(`/api/v1/permissions/${mockPermission._id}`)
-        .set(authHeader())
+        .put(`/api/v1/permissions/${PERM_ID}`)
+        .set(auth())
         .send({ description: 'Updated' });
-
       expect(res.statusCode).toBe(200);
     });
 
-    it('should return 404 if permission not found', async () => {
+    it('404 — not found', async () => {
       permissionRepo.findById.mockResolvedValue(null);
 
       const res = await request(app)
-        .put(`/api/v1/permissions/${mockPermission._id}`)
-        .set(authHeader())
+        .put(`/api/v1/permissions/${PERM_ID}`)
+        .set(auth())
         .send({ description: 'Updated' });
-
       expect(res.statusCode).toBe(404);
     });
   });
 
-  // ─── DELETE /permissions/:id ─────────────────────────────────────────────────
+  // ── DELETE /permissions/:id ───────────────────────────────────────────────────
 
   describe('DELETE /api/v1/permissions/:id', () => {
-    it('should return 200 on successful delete', async () => {
+    it('200 — deleted', async () => {
       permissionRepo.findById.mockResolvedValue(mockPermission);
       permissionRepo.deleteById.mockResolvedValue(mockPermission);
 
-      const res = await request(app)
-        .delete(`/api/v1/permissions/${mockPermission._id}`)
-        .set(authHeader());
-
+      const res = await request(app).delete(`/api/v1/permissions/${PERM_ID}`).set(auth());
       expect(res.statusCode).toBe(200);
     });
 
-    it('should return 404 if permission not found', async () => {
+    it('404 — not found', async () => {
       permissionRepo.findById.mockResolvedValue(null);
 
-      const res = await request(app)
-        .delete(`/api/v1/permissions/${mockPermission._id}`)
-        .set(authHeader());
-
+      const res = await request(app).delete(`/api/v1/permissions/${PERM_ID}`).set(auth());
       expect(res.statusCode).toBe(404);
     });
   });

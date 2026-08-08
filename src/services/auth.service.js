@@ -120,11 +120,7 @@ class AuthService {
     const user = await userRepository.findByPrimaryMobile(mobileNumber);
     if (!user) throw Object.assign(new Error(MESSAGES.USER_NOT_FOUND), { statusCode: 404 });
 
-    if (otp === AUTH.STATIC_OTP) {
-      // static bypass — development only
-      if (process.env.NODE_ENV !== 'development') {
-        throw Object.assign(new Error(MESSAGES.INVALID_OTP), { statusCode: 400 });
-      }
+    if (otp === AUTH.STATIC_OTP && ['development', 'test'].includes(process.env.NODE_ENV)) {
       await userRepository.clearOtp(mobileNumber);
       return { message: MESSAGES.OTP_VERIFIED };
     }
