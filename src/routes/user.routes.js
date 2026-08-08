@@ -18,16 +18,17 @@ const {
  *   description: |
  *     User management — requires `user.*` permissions.
  *
- *     **Role creation rules (who can create which roles):**
+ *     **Role hierarchy — who can create which roles:**
  *     | Creator      | Can create roles               |
  *     |--------------|--------------------------------|
- *     | SUPER_ADMIN  | ADMIN, STAFF, SHOP_OWNER, USER |
- *     | ADMIN        | STAFF, SHOP_OWNER              |
- *     | STAFF        | SHOP_OWNER                     |
+ *     | `SUPER_ADMIN` | ADMIN, STAFF, SHOP_OWNER, USER |
+ *     | `ADMIN`      | STAFF, SHOP_OWNER, USER        |
+ *     | `STAFF`      | SHOP_OWNER                     |
  *
  *     **Scope rules:**
- *     - SUPER_ADMIN sees all users
- *     - ADMIN and STAFF can only access users within their own shop
+ *     - `SUPER_ADMIN` sees all users
+ *     - `ADMIN` and `STAFF` can only access users within their own shop
+ *     - `SHOP_OWNER` and `USER` have no user management access
  *     - `GET /users` supports `?isActive=true|false|all` (default: `true`)
  */
 
@@ -118,6 +119,12 @@ router.post('/users', authenticateJwt, authorize('user.create'), ...createUserVa
  *           enum: [true, false, all]
  *           default: "true"
  *         description: Filter by active status. `true` = active only (default), `false` = inactive only, `all` = both
+ *       - in: query
+ *         name: roleCode
+ *         schema:
+ *           type: string
+ *           enum: [SUPER_ADMIN, ADMIN, STAFF, SHOP_OWNER, USER]
+ *         description: Filter users by role code. Returns empty array if role not found.
  *     responses:
  *       200:
  *         description: List of users
