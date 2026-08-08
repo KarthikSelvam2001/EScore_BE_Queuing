@@ -7,7 +7,7 @@ class AuditLogController {
     try {
       const { userId, module, action, from, to, page, limit } = req.query;
       const result = await auditLogService.getAll({ userId, module, action, from, to, page, limit });
-      res.status(HTTP_STATUS.OK).json(ApiResponse.success(result));
+      res.status(HTTP_STATUS.OK).json(ApiResponse.success({ message: 'Audit logs fetched successfully', ...result }));
     } catch (error) {
       next(error);
     }

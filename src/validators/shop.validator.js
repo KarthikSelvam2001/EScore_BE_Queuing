@@ -37,6 +37,7 @@ const addressRules = [
 const createShopValidator = [
   body('name').trim().notEmpty().withMessage('Shop name is required'),
   body('personName').trim().notEmpty().withMessage('Person name is required'),
+  body('roleId').trim().notEmpty().withMessage('roleId is required').isMongoId().withMessage('roleId must be a valid ID'),
   body('aadhaarNumber')
     .optional({ nullable: true })
     .trim()

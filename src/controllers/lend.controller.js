@@ -1,11 +1,11 @@
 const lendService = require('../services/lend.service');
 const ApiResponse = require('../models/response.model');
-const { HTTP_STATUS } = require('../utils/constants');
+const { HTTP_STATUS, MESSAGES } = require('../utils/constants');
 
 const create = async (req, res, next) => {
   try {
     const lend = await lendService.create(req.body, req.user._id, req.user.shopId);
-    res.status(HTTP_STATUS.CREATED).json(ApiResponse.success({ lend }));
+    res.status(HTTP_STATUS.CREATED).json(ApiResponse.success({ message: MESSAGES.LEND_CREATED, lend }));
   } catch (error) {
     next(error);
   }
@@ -14,7 +14,7 @@ const create = async (req, res, next) => {
 const getAll = async (req, res, next) => {
   try {
     const lends = await lendService.getAll(req.user);
-    res.status(HTTP_STATUS.OK).json(ApiResponse.success({ lends }));
+    res.status(HTTP_STATUS.OK).json(ApiResponse.success({ message: 'Lends fetched successfully', lends }));
   } catch (error) {
     next(error);
   }
@@ -23,7 +23,7 @@ const getAll = async (req, res, next) => {
 const getById = async (req, res, next) => {
   try {
     const lend = await lendService.getById(req.params.id, req.user);
-    res.status(HTTP_STATUS.OK).json(ApiResponse.success({ lend }));
+    res.status(HTTP_STATUS.OK).json(ApiResponse.success({ message: 'Lend fetched successfully', lend }));
   } catch (error) {
     next(error);
   }
