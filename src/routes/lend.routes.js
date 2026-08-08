@@ -484,6 +484,9 @@ router.post('/lends/summary', authenticateJwt, authorize('lend.read'), ...lendSu
  *                     data:
  *                       type: object
  *                       properties:
+ *                         message:
+ *                           type: string
+ *                           example: "Lend created successfully"
  *                         lend:
  *                           $ref: '#/components/schemas/Lend'
  *       400:
@@ -527,6 +530,9 @@ router.post('/lends', authenticateJwt, authorize('lend.create'), ...createLendVa
  *                     data:
  *                       type: object
  *                       properties:
+ *                         message:
+ *                           type: string
+ *                           example: "Lends fetched successfully"
  *                         lends:
  *                           type: array
  *                           items:
@@ -570,6 +576,9 @@ router.get('/lends', authenticateJwt, authorize('lend.read'), controller.getAll)
  *                     data:
  *                       type: object
  *                       properties:
+ *                         message:
+ *                           type: string
+ *                           example: "Lend fetched successfully"
  *                         lend:
  *                           $ref: '#/components/schemas/Lend'
  *       401:

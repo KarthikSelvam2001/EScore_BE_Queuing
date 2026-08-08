@@ -143,10 +143,16 @@ const {
  *               example: "SHOP_OWNER"
  *             permissions:
  *               type: array
- *               description: Permission codes assigned to this role
+ *               description: |
+ *                 Permission codes assigned to this role.
+ *                 - SUPER_ADMIN: all 30 permissions
+ *                 - ADMIN: shop CRUD, user CRUD, lend CRUD, customer CRUD, credit_score.read, dashboard.read, report.read, role.read, permission.read
+ *                 - STAFF: shop.read, shop.update, user.read, user.update, lend.read, customer.read, dashboard.read, report.read
+ *                 - SHOP_OWNER: shop.read, lend.create, lend.read, lend.update, customer.create, customer.read, customer.update, credit_score.read, dashboard.read
+ *                 - USER: lend.read, credit_score.read
  *               items:
  *                 type: string
- *               example: ["shop.read", "lend.create", "lend.read", "lend.update", "customer.create", "customer.read", "customer.update", "credit_score.read", "dashboard.read", "report.read"]
+ *               example: ["lend.create", "lend.read", "lend.update", "customer.create", "customer.read", "customer.update", "credit_score.read", "dashboard.read", "shop.read"]
  *         shop:
  *           type: object
  *           nullable: true
@@ -245,6 +251,9 @@ const {
  *                     data:
  *                       type: object
  *                       properties:
+ *                         message:
+ *                           type: string
+ *                           example: "User registered successfully"
  *                         user:
  *                           $ref: '#/components/schemas/UserSafe'
  *       400:
@@ -347,9 +356,9 @@ router.post('/auth/refresh-token', ...refreshTokenValidator, authController.refr
  *   post:
  *     summary: Send OTP to registered primary mobile number
  *     description: |
- *       Sends a 6-digit OTP to the user's primary mobile number.
+ *       Sends a 4-digit OTP to the user's primary mobile number.
  *       OTP expires in **5 minutes**.
- *       In development mode, OTP `123456` is always accepted as a static bypass.
+ *       In development mode, OTP `1234` is always accepted as a static bypass.
  *     tags: [Auth]
  *     security: []
  *     requestBody:
@@ -367,6 +376,19 @@ router.post('/auth/refresh-token', ...refreshTokenValidator, authController.refr
  *     responses:
  *       200:
  *         description: OTP sent successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               allOf:
+ *                 - $ref: '#/components/schemas/ApiSuccess'
+ *                 - type: object
+ *                   properties:
+ *                     data:
+ *                       type: object
+ *                       properties:
+ *                         message:
+ *                           type: string
+ *                           example: "OTP sent successfully"
  *       400:
  *         description: Validation error
  *       404:
@@ -380,9 +402,9 @@ router.post('/auth/forgot-password', ...forgotPasswordValidator, authController.
  *   post:
  *     summary: Verify 6-digit OTP from forgot-password flow
  *     description: |
- *       Verifies the 6-digit OTP sent via `POST /auth/forgot-password`.
+ *       Verifies the 4-digit OTP sent via `POST /auth/forgot-password`.
  *       OTP expires in **5 minutes**.
- *       In development mode, OTP `123456` is always accepted as a static bypass.
+ *       In development mode, OTP `1234` is always accepted as a static bypass.
  *       Must call `POST /auth/reset-password` after this step.
  *     tags: [Auth]
  *     security: []
@@ -400,11 +422,24 @@ router.post('/auth/forgot-password', ...forgotPasswordValidator, authController.
  *                 example: "9876543210"
  *               otp:
  *                 type: string
- *                 description: "6-digit numeric OTP (dev bypass: 123456)"
- *                 example: "123456"
+ *                 description: "4-digit numeric OTP (dev bypass: 1234)"
+ *                 example: "1234"
  *     responses:
  *       200:
  *         description: OTP verified successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               allOf:
+ *                 - $ref: '#/components/schemas/ApiSuccess'
+ *                 - type: object
+ *                   properties:
+ *                     data:
+ *                       type: object
+ *                       properties:
+ *                         message:
+ *                           type: string
+ *                           example: "OTP verified successfully"
  *       400:
  *         description: Invalid or expired OTP
  *       404:
@@ -444,6 +479,19 @@ router.post('/auth/verify-otp', ...verifyOtpValidator, authController.verifyOtp.
  *     responses:
  *       200:
  *         description: Password reset successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               allOf:
+ *                 - $ref: '#/components/schemas/ApiSuccess'
+ *                 - type: object
+ *                   properties:
+ *                     data:
+ *                       type: object
+ *                       properties:
+ *                         message:
+ *                           type: string
+ *                           example: "Password reset successfully"
  *       400:
  *         description: Validation error or same as old password
  *       404:
@@ -485,6 +533,19 @@ router.post('/auth/reset-password', ...resetPasswordValidator, authController.re
  *     responses:
  *       200:
  *         description: Password changed successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               allOf:
+ *                 - $ref: '#/components/schemas/ApiSuccess'
+ *                 - type: object
+ *                   properties:
+ *                     data:
+ *                       type: object
+ *                       properties:
+ *                         message:
+ *                           type: string
+ *                           example: "Password changed successfully"
  *       400:
  *         description: Old password incorrect or same as new password
  *       401:
@@ -515,6 +576,27 @@ router.post('/auth/change-password', authenticateJwt, ...changePasswordValidator
  *     responses:
  *       200:
  *         description: Logged out successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               allOf:
+ *                 - $ref: '#/components/schemas/ApiSuccess'
+ *                 - type: object
+ *                   properties:
+ *                     data:
+ *                       type: object
+ *                       properties:
+ *                         message:
+ *                           type: string
+ *                           example: "Logged out successfully"
+ *                         accessToken:
+ *                           type: string
+ *                           nullable: true
+ *                           example: null
+ *                         refreshToken:
+ *                           type: string
+ *                           nullable: true
+ *                           example: null
  *       401:
  *         description: Unauthorized
  */

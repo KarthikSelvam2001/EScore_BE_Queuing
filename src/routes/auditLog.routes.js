@@ -83,7 +83,9 @@ const { authorize } = require('../middleware/authorize.middleware');
  *           application/json:
  *             example:
  *               success: true
+ *               timestamp: "2025-01-01T00:00:00.000Z"
  *               data:
+ *                 message: "Audit logs fetched successfully"
  *                 logs:
  *                   - _id: "64f1a2b3c4d5e6f7a8b9c0d1"
  *                     userId:

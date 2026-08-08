@@ -14,7 +14,18 @@ const {
  * @swagger
  * tags:
  *   name: Roles
- *   description: Role management — requires `role.*` permissions. System roles cannot be modified or deleted.
+ *   description: |
+ *     Role management — requires `role.*` permissions. System roles cannot be modified or deleted.
+ *
+ *     **Role Hierarchy & Permissions:**
+ *
+ *     | Role | Access |
+ *     |------|--------|
+ *     | `SUPER_ADMIN` | All permissions — full system access |
+ *     | `ADMIN` | Shop CRUD, user CRUD, lend CRUD, customer CRUD, credit score, dashboard, reports, role/permission read |
+ *     | `STAFF` | Shop read/update, user read/update (own shop), lend read, customer read, dashboard, reports |
+ *     | `SHOP_OWNER` | Shop read, lend create/read/update, customer create/read/update, credit score, dashboard |
+ *     | `USER` | Lend read, credit score read only |
  */
 
 /**
@@ -102,6 +113,21 @@ const {
  *     responses:
  *       201:
  *         description: Role created successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               allOf:
+ *                 - $ref: '#/components/schemas/ApiSuccess'
+ *                 - type: object
+ *                   properties:
+ *                     data:
+ *                       type: object
+ *                       properties:
+ *                         message:
+ *                           type: string
+ *                           example: "Role created successfully"
+ *                         role:
+ *                           $ref: '#/components/schemas/Role'
  *       400:
  *         description: Validation error
  *       401:
@@ -134,6 +160,9 @@ router.post('/roles', authenticateJwt, authorize('role.create'), ...createRoleVa
  *                     data:
  *                       type: object
  *                       properties:
+ *                         message:
+ *                           type: string
+ *                           example: "Roles fetched successfully"
  *                         roles:
  *                           type: array
  *                           items:
@@ -162,6 +191,21 @@ router.get('/roles', authenticateJwt, authorize('role.read'), roleController.get
  *     responses:
  *       200:
  *         description: Role found
+ *         content:
+ *           application/json:
+ *             schema:
+ *               allOf:
+ *                 - $ref: '#/components/schemas/ApiSuccess'
+ *                 - type: object
+ *                   properties:
+ *                     data:
+ *                       type: object
+ *                       properties:
+ *                         message:
+ *                           type: string
+ *                           example: "Role fetched successfully"
+ *                         role:
+ *                           $ref: '#/components/schemas/Role'
  *       401:
  *         description: Unauthorized
  *       403:
@@ -203,6 +247,21 @@ router.get('/roles/:id', authenticateJwt, authorize('role.read'), ...mongoIdPara
  *     responses:
  *       200:
  *         description: Role updated successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               allOf:
+ *                 - $ref: '#/components/schemas/ApiSuccess'
+ *                 - type: object
+ *                   properties:
+ *                     data:
+ *                       type: object
+ *                       properties:
+ *                         message:
+ *                           type: string
+ *                           example: "Role updated successfully"
+ *                         role:
+ *                           $ref: '#/components/schemas/Role'
  *       400:
  *         description: Validation error
  *       401:
@@ -233,6 +292,19 @@ router.put('/roles/:id', authenticateJwt, authorize('role.update'), ...updateRol
  *     responses:
  *       200:
  *         description: Role deleted successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               allOf:
+ *                 - $ref: '#/components/schemas/ApiSuccess'
+ *                 - type: object
+ *                   properties:
+ *                     data:
+ *                       type: object
+ *                       properties:
+ *                         message:
+ *                           type: string
+ *                           example: "Role deleted successfully"
  *       401:
  *         description: Unauthorized
  *       403:
@@ -272,6 +344,21 @@ router.delete('/roles/:id', authenticateJwt, authorize('role.delete'), ...mongoI
  *     responses:
  *       200:
  *         description: Permissions assigned successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               allOf:
+ *                 - $ref: '#/components/schemas/ApiSuccess'
+ *                 - type: object
+ *                   properties:
+ *                     data:
+ *                       type: object
+ *                       properties:
+ *                         message:
+ *                           type: string
+ *                           example: "Permissions assigned successfully"
+ *                         role:
+ *                           $ref: '#/components/schemas/Role'
  *       400:
  *         description: Validation error
  *       401:
@@ -322,6 +409,21 @@ router.post('/roles/:id/permissions', authenticateJwt, authorize('role.update'),
  *     responses:
  *       200:
  *         description: Permission updated successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               allOf:
+ *                 - $ref: '#/components/schemas/ApiSuccess'
+ *                 - type: object
+ *                   properties:
+ *                     data:
+ *                       type: object
+ *                       properties:
+ *                         message:
+ *                           type: string
+ *                           example: "Permissions assigned successfully"
+ *                         role:
+ *                           $ref: '#/components/schemas/Role'
  *       400:
  *         description: Invalid action
  *       401:

@@ -44,6 +44,21 @@ const {
  *     responses:
  *       201:
  *         description: Default permissions seeded successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               allOf:
+ *                 - $ref: '#/components/schemas/ApiSuccess'
+ *                 - type: object
+ *                   properties:
+ *                     data:
+ *                       type: object
+ *                       properties:
+ *                         message:
+ *                           type: string
+ *                           example: "Default permissions seeded successfully"
+ *                         result:
+ *                           type: object
  *       401:
  *         description: Unauthorized
  *       403:
@@ -89,6 +104,9 @@ router.post('/permissions/default', authenticateJwt, authorize('permission.creat
  *                     data:
  *                       type: object
  *                       properties:
+ *                         message:
+ *                           type: string
+ *                           example: "Permission created successfully"
  *                         permission:
  *                           $ref: '#/components/schemas/Permission'
  *       400:
@@ -123,6 +141,9 @@ router.post('/permissions', authenticateJwt, authorize('permission.create'), ...
  *                     data:
  *                       type: object
  *                       properties:
+ *                         message:
+ *                           type: string
+ *                           example: "Permissions fetched successfully"
  *                         permissions:
  *                           type: array
  *                           items:
@@ -151,6 +172,21 @@ router.get('/permissions', authenticateJwt, authorize('permission.read'), permis
  *     responses:
  *       200:
  *         description: Permission found
+ *         content:
+ *           application/json:
+ *             schema:
+ *               allOf:
+ *                 - $ref: '#/components/schemas/ApiSuccess'
+ *                 - type: object
+ *                   properties:
+ *                     data:
+ *                       type: object
+ *                       properties:
+ *                         message:
+ *                           type: string
+ *                           example: "Permission fetched successfully"
+ *                         permission:
+ *                           $ref: '#/components/schemas/Permission'
  *       401:
  *         description: Unauthorized
  *       403:
@@ -190,6 +226,21 @@ router.get('/permissions/:id', authenticateJwt, authorize('permission.read'), ..
  *     responses:
  *       200:
  *         description: Permission updated — permissionCode auto-recalculated
+ *         content:
+ *           application/json:
+ *             schema:
+ *               allOf:
+ *                 - $ref: '#/components/schemas/ApiSuccess'
+ *                 - type: object
+ *                   properties:
+ *                     data:
+ *                       type: object
+ *                       properties:
+ *                         message:
+ *                           type: string
+ *                           example: "Permission updated successfully"
+ *                         permission:
+ *                           $ref: '#/components/schemas/Permission'
  *       400:
  *         description: Validation error
  *       401:
@@ -220,6 +271,19 @@ router.put('/permissions/:id', authenticateJwt, authorize('permission.update'), 
  *     responses:
  *       200:
  *         description: Permission deleted successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               allOf:
+ *                 - $ref: '#/components/schemas/ApiSuccess'
+ *                 - type: object
+ *                   properties:
+ *                     data:
+ *                       type: object
+ *                       properties:
+ *                         message:
+ *                           type: string
+ *                           example: "Permission deleted successfully"
  *       401:
  *         description: Unauthorized
  *       403:

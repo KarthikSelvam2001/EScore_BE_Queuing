@@ -12,14 +12,15 @@ const { PERMISSIONS, ROLES } = require('../utils/constants');
 const SEEDER_IP = 'seeder';
 
 const DEFAULT_ROLES = [
-  { roleName: 'Super Admin', roleCode: ROLES.SUPER_ADMIN, description: 'Full system access',     isSystemRole: true },
-  { roleName: 'Admin',       roleCode: ROLES.ADMIN,       description: 'Administrative access',   isSystemRole: true },
-  { roleName: 'Staff',       roleCode: ROLES.STAFF,       description: 'Manages shop owners',     isSystemRole: true },
-  { roleName: 'Shop Owner',  roleCode: ROLES.SHOP_OWNER,  description: 'Manages shop operations', isSystemRole: true },
-  { roleName: 'User',        roleCode: ROLES.USER,        description: 'Standard user access',    isSystemRole: true },
+  { roleName: 'Super Admin', roleCode: ROLES.SUPER_ADMIN, description: 'Full system access — all permissions',                                          isSystemRole: true },
+  { roleName: 'Admin',       roleCode: ROLES.ADMIN,       description: 'Manages shops, staff, shop owners, lends, customers and audit logs',            isSystemRole: true },
+  { roleName: 'Staff',       roleCode: ROLES.STAFF,       description: 'Read/edit users and shop details under their shop, read lends and customers',   isSystemRole: true },
+  { roleName: 'Shop Owner',  roleCode: ROLES.SHOP_OWNER,  description: 'Creates and manages lends for customers, views credit scores',                  isSystemRole: true },
+  { roleName: 'User',        roleCode: ROLES.USER,        description: 'Read-only access to own lends and credit score',                               isSystemRole: true },
 ];
 
 const ROLE_PERMISSION_MAP = {
+  // ADMIN — full shop & user management, all lend/customer ops, masters read, audit logs
   [ROLES.ADMIN]: [
     'shop.create', 'shop.read', 'shop.update', 'shop.delete',
     'user.create', 'user.read', 'user.update', 'user.delete',
@@ -28,19 +29,26 @@ const ROLE_PERMISSION_MAP = {
     'customer.create', 'customer.read', 'customer.update', 'customer.delete',
     'credit_score.read', 'dashboard.read', 'report.read',
   ],
+  // STAFF — read/edit users & shop details under their shop, read lends & customers
   [ROLES.STAFF]: [
-    'shop.create', 'shop.read', 'shop.update',
-    'user.create', 'user.read', 'user.update',
-    'lend.read', 'customer.read',
+    'shop.read', 'shop.update',
+    'user.read', 'user.update',
+    'lend.read',
+    'customer.read',
     'dashboard.read', 'report.read',
   ],
+  // SHOP_OWNER — manage lends for their customers, credit score
   [ROLES.SHOP_OWNER]: [
     'shop.read',
     'lend.create', 'lend.read', 'lend.update',
     'customer.create', 'customer.read', 'customer.update',
-    'credit_score.read', 'dashboard.read', 'report.read',
+    'credit_score.read', 'dashboard.read',
   ],
-  [ROLES.USER]: ['shop.read', 'user.read'],
+  // USER — read-only access to their own lends and credit score
+  [ROLES.USER]: [
+    'lend.read',
+    'credit_score.read',
+  ],
 };
 
 const runSeed = async () => {
