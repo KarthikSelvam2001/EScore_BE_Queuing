@@ -3,8 +3,7 @@ const User = require('../models/user.model');
 class UserRepository {
   findById(id) {
     return User.findById(id)
-      .populate({ path: 'roleId', populate: { path: 'permissions' } })
-      .populate('shopId');
+      .populate({ path: 'roleId', populate: { path: 'permissions' } });
   }
 
   findByPrimaryMobile(number) {
@@ -18,16 +17,15 @@ class UserRepository {
   // Login: match primary mobile
   findByMobileForAuth(number) {
     return User.findOne({ mobileNumbers: { $elemMatch: { number, isPrimary: true } } })
-      .populate({ path: 'roleId', populate: { path: 'permissions' } })
-      .populate('shopId');
+      .populate({ path: 'roleId', populate: { path: 'permissions' } });
   }
 
   findByRefreshToken(token) {
-    return User.findOne({ refreshTokens: token }).populate('roleId').populate('shopId');
+    return User.findOne({ refreshTokens: token }).populate('roleId');
   }
 
   findAll(filter = {}) {
-    return User.find(filter).populate('roleId').populate('shopId').sort({ createdAt: -1 });
+    return User.find(filter).populate('roleId').sort({ createdAt: -1 });
   }
 
   create(data) {
@@ -36,14 +34,12 @@ class UserRepository {
 
   updateById(id, data) {
     return User.findByIdAndUpdate(id, data, { new: true, runValidators: true })
-      .populate('roleId')
-      .populate('shopId');
+      .populate('roleId');
   }
 
   updateStatus(id, isActive) {
     return User.findByIdAndUpdate(id, { isActive }, { new: true })
-      .populate({ path: 'roleId', populate: { path: 'permissions' } })
-      .populate('shopId');
+      .populate({ path: 'roleId', populate: { path: 'permissions' } });
   }
 
   softDeleteById(id) {
@@ -88,8 +84,7 @@ class UserRepository {
 
   updateSettings(userId, update) {
     return User.findByIdAndUpdate(userId, { $set: update }, { new: true })
-      .populate('roleId')
-      .populate('shopId');
+      .populate('roleId');
   }
 }
 

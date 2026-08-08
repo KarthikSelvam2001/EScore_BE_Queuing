@@ -28,11 +28,6 @@ const userSchema = new mongoose.Schema(
     mobileNumbers: { type: [mobileSchema], default: [] },
     addresses: { type: [addressSchema], default: [] },
     password: { type: String, required: true },
-    shopId: {
-      type: mongoose.Schema.Types.ObjectId,
-      ref: 'Shop',
-      default: null,
-    },
     roleId: {
       type: mongoose.Schema.Types.ObjectId,
       ref: 'Role',
@@ -90,12 +85,6 @@ userSchema.methods.toSafeObject = function () {
         }
       : obj.roleId ?? null;
   delete obj.roleId;
-
-  obj.shop =
-    obj.shopId && typeof obj.shopId === 'object'
-      ? { _id: obj.shopId._id, name: obj.shopId.name }
-      : obj.shopId ?? null;
-  delete obj.shopId;
 
   return obj;
 };
