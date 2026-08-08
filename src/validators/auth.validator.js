@@ -1,4 +1,5 @@
 const { body } = require('express-validator');
+const { AUTH } = require('../utils/constants');
 
 const mobileRule = (field) =>
   body(field)
@@ -78,8 +79,8 @@ const verifyOtpValidator = [
     .trim()
     .notEmpty()
     .withMessage('OTP is required')
-    .isLength({ min: 6, max: 6 })
-    .withMessage('OTP must be 6 digits')
+    .isLength({ min: AUTH.OTP_LENGTH, max: AUTH.OTP_LENGTH })
+    .withMessage(`OTP must be ${AUTH.OTP_LENGTH} digits`)
     .isNumeric()
     .withMessage('OTP must contain only numbers'),
 ];

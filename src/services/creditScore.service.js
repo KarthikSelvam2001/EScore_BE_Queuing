@@ -1,8 +1,8 @@
 const customerRepo = require('../repositories/customer.repository');
 const lendRepo = require('../repositories/lend.repository');
-const { MESSAGES, HTTP_STATUS, CREDIT_SCORE } = require('../utils/constants');
+const { MESSAGES, HTTP_STATUS, CREDIT_SCORE, AUTH } = require('../utils/constants');
 
-const STATIC_OTP = '1234';
+const STATIC_OTP = AUTH.STATIC_OTP;
 
 const requestOtp = async (mobileNumber) => {
   let customer = await customerRepo.findByPrimaryMobile(mobileNumber);

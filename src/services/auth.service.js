@@ -21,7 +21,9 @@ class AuthService {
   }
 
   _generateOtp() {
-    return crypto.randomInt(100000, 999999).toString();
+    const min = Math.pow(10, AUTH.OTP_LENGTH - 1);
+    const max = Math.pow(10, AUTH.OTP_LENGTH) - 1;
+    return crypto.randomInt(min, max).toString();
   }
 
   _otpExpiresAt() {
@@ -118,7 +120,7 @@ class AuthService {
     const user = await userRepository.findByPrimaryMobile(mobileNumber);
     if (!user) throw Object.assign(new Error(MESSAGES.USER_NOT_FOUND), { statusCode: 404 });
 
-    if (otp === '123456') {
+    if (otp === AUTH.STATIC_OTP) {
       // static bypass — development only
       if (process.env.NODE_ENV !== 'development') {
         throw Object.assign(new Error(MESSAGES.INVALID_OTP), { statusCode: 400 });

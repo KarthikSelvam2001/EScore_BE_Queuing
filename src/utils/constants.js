@@ -157,7 +157,7 @@ module.exports = {
     REFRESH_TOKEN_EXPIRY: '1d',
     BCRYPT_ROUNDS: 12,
     OTP_EXPIRY_MINUTES: 5,
-    OTP_LENGTH: 6,       // auth forgot-password OTP
-    LEND_OTP_LENGTH: 4,  // lend confirmation OTP
+    OTP_LENGTH: 4,
+    STATIC_OTP: '1234',
   },
 };
