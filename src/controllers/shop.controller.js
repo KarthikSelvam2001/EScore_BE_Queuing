@@ -7,7 +7,7 @@ class ShopController {
   async getAll(req, res, next) {
     try {
       const shops = await shopService.getAll();
-      res.status(HTTP_STATUS.OK).json(ApiResponse.success({ shops }));
+      res.status(HTTP_STATUS.OK).json(ApiResponse.success({ message: 'Shops fetched successfully', shops }));
     } catch (error) {
       next(error);
     }
@@ -16,7 +16,7 @@ class ShopController {
   async getById(req, res, next) {
     try {
       const shop = await shopService.getById(req.params.id);
-      res.status(HTTP_STATUS.OK).json(ApiResponse.success({ shop }));
+      res.status(HTTP_STATUS.OK).json(ApiResponse.success({ message: 'Shop fetched successfully', shop }));
     } catch (error) {
       next(error);
     }
@@ -24,9 +24,9 @@ class ShopController {
 
   async create(req, res, next) {
     try {
-      const shop = await shopService.create(req.body);
+      const { shop, user } = await shopService.create(req.body);
       auditLogService.log({ userId: req.user?._id, action: 'create', module: 'shop', newData: shop, ipAddress: req.ip });
-      res.status(HTTP_STATUS.CREATED).json(ApiResponse.success({ shop }));
+      res.status(HTTP_STATUS.CREATED).json(ApiResponse.success({ message: 'Shop created successfully', shop, user }));
     } catch (error) {
       next(error);
     }
@@ -37,7 +37,7 @@ class ShopController {
       const old = await shopService.getById(req.params.id);
       const shop = await shopService.update(req.params.id, req.body);
       auditLogService.log({ userId: req.user?._id, action: 'update', module: 'shop', oldData: old, newData: shop, ipAddress: req.ip });
-      res.status(HTTP_STATUS.OK).json(ApiResponse.success({ shop }));
+      res.status(HTTP_STATUS.OK).json(ApiResponse.success({ message: 'Shop updated successfully', shop }));
     } catch (error) {
       next(error);
     }
@@ -59,7 +59,7 @@ class ShopController {
       const old = await shopService.getById(req.params.id);
       const shop = await shopService.updateStatus(req.params.id, req.body.status);
       auditLogService.log({ userId: req.user?._id, action: 'status_change', module: 'shop', oldData: { status: old.status }, newData: { status: shop.status }, ipAddress: req.ip });
-      res.status(HTTP_STATUS.OK).json(ApiResponse.success({ shop }));
+      res.status(HTTP_STATUS.OK).json(ApiResponse.success({ message: MESSAGES.ORG_STATUS_UPDATED, shop }));
     } catch (error) {
       next(error);
     }

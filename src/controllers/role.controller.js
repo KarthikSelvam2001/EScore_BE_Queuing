@@ -1,13 +1,13 @@
 const roleService = require('../services/role.service');
 const auditLogService = require('../services/auditLog.service');
 const ApiResponse = require('../models/response.model');
-const { HTTP_STATUS } = require('../utils/constants');
+const { HTTP_STATUS, MESSAGES } = require('../utils/constants');
 
 class RoleController {
   async getAll(req, res, next) {
     try {
       const roles = await roleService.getAll();
-      res.status(HTTP_STATUS.OK).json(ApiResponse.success({ roles }));
+      res.status(HTTP_STATUS.OK).json(ApiResponse.success({ message: 'Roles fetched successfully', roles }));
     } catch (error) {
       next(error);
     }
@@ -16,7 +16,7 @@ class RoleController {
   async getById(req, res, next) {
     try {
       const role = await roleService.getById(req.params.id);
-      res.status(HTTP_STATUS.OK).json(ApiResponse.success({ role }));
+      res.status(HTTP_STATUS.OK).json(ApiResponse.success({ message: 'Role fetched successfully', role }));
     } catch (error) {
       next(error);
     }
@@ -32,7 +32,7 @@ class RoleController {
         newData: role,
         ipAddress: req.ip,
       });
-      res.status(HTTP_STATUS.CREATED).json(ApiResponse.success({ role }));
+      res.status(HTTP_STATUS.CREATED).json(ApiResponse.success({ message: 'Role created successfully', role }));
     } catch (error) {
       next(error);
     }
@@ -50,7 +50,7 @@ class RoleController {
         newData: role,
         ipAddress: req.ip,
       });
-      res.status(HTTP_STATUS.OK).json(ApiResponse.success({ role }));
+      res.status(HTTP_STATUS.OK).json(ApiResponse.success({ message: 'Role updated successfully', role }));
     } catch (error) {
       next(error);
     }
@@ -67,9 +67,7 @@ class RoleController {
         oldData: old,
         ipAddress: req.ip,
       });
-      res
-        .status(HTTP_STATUS.OK)
-        .json(ApiResponse.success({ message: 'Role deleted successfully' }));
+      res.status(HTTP_STATUS.OK).json(ApiResponse.success({ message: MESSAGES.ROLE_DELETED }));
     } catch (error) {
       next(error);
     }
@@ -87,7 +85,7 @@ class RoleController {
         newData: { permissions: role.permissions },
         ipAddress: req.ip,
       });
-      res.status(HTTP_STATUS.OK).json(ApiResponse.success({ role }));
+      res.status(HTTP_STATUS.OK).json(ApiResponse.success({ message: MESSAGES.PERMISSIONS_ASSIGNED, role }));
     } catch (error) {
       next(error);
     }
@@ -110,7 +108,7 @@ class RoleController {
         newData: { permissions: role.permissions },
         ipAddress: req.ip,
       });
-      res.status(HTTP_STATUS.OK).json(ApiResponse.success({ role }));
+      res.status(HTTP_STATUS.OK).json(ApiResponse.success({ message: MESSAGES.PERMISSIONS_ASSIGNED, role }));
     } catch (error) {
       next(error);
     }

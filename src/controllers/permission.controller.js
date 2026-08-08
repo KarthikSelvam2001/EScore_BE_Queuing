@@ -1,13 +1,13 @@
 const permissionService = require('../services/permission.service');
 const auditLogService = require('../services/auditLog.service');
 const ApiResponse = require('../models/response.model');
-const { HTTP_STATUS } = require('../utils/constants');
+const { HTTP_STATUS, MESSAGES } = require('../utils/constants');
 
 class PermissionController {
   async getAll(req, res, next) {
     try {
       const permissions = await permissionService.getAll();
-      res.status(HTTP_STATUS.OK).json(ApiResponse.success({ permissions }));
+      res.status(HTTP_STATUS.OK).json(ApiResponse.success({ message: 'Permissions fetched successfully', permissions }));
     } catch (error) {
       next(error);
     }
@@ -16,7 +16,7 @@ class PermissionController {
   async getById(req, res, next) {
     try {
       const permission = await permissionService.getById(req.params.id);
-      res.status(HTTP_STATUS.OK).json(ApiResponse.success({ permission }));
+      res.status(HTTP_STATUS.OK).json(ApiResponse.success({ message: 'Permission fetched successfully', permission }));
     } catch (error) {
       next(error);
     }
@@ -32,7 +32,7 @@ class PermissionController {
         newData: permission,
         ipAddress: req.ip,
       });
-      res.status(HTTP_STATUS.CREATED).json(ApiResponse.success({ permission }));
+      res.status(HTTP_STATUS.CREATED).json(ApiResponse.success({ message: 'Permission created successfully', permission }));
     } catch (error) {
       next(error);
     }
@@ -50,7 +50,7 @@ class PermissionController {
         newData: permission,
         ipAddress: req.ip,
       });
-      res.status(HTTP_STATUS.OK).json(ApiResponse.success({ permission }));
+      res.status(HTTP_STATUS.OK).json(ApiResponse.success({ message: 'Permission updated successfully', permission }));
     } catch (error) {
       next(error);
     }
@@ -67,9 +67,7 @@ class PermissionController {
         oldData: old,
         ipAddress: req.ip,
       });
-      res
-        .status(HTTP_STATUS.OK)
-        .json(ApiResponse.success({ message: 'Permission deleted successfully' }));
+      res.status(HTTP_STATUS.OK).json(ApiResponse.success({ message: MESSAGES.PERMISSION_DELETED }));
     } catch (error) {
       next(error);
     }
@@ -85,9 +83,7 @@ class PermissionController {
         newData: { seeded: true },
         ipAddress: req.ip,
       });
-      res
-        .status(HTTP_STATUS.CREATED)
-        .json(ApiResponse.success({ message: 'Default permissions seeded', result }));
+      res.status(HTTP_STATUS.CREATED).json(ApiResponse.success({ message: MESSAGES.PERMISSIONS_SEEDED, result }));
     } catch (error) {
       next(error);
     }

@@ -2,7 +2,7 @@ const lendRepo = require('../repositories/lend.repository');
 const customerRepo = require('../repositories/customer.repository');
 const smsService = require('./sms.service');
 const auditLogService = require('./auditLog.service');
-const { MESSAGES, HTTP_STATUS, ROLES, CREDIT_SCORE } = require('../utils/constants');
+const { MESSAGES, HTTP_STATUS, ROLES, CREDIT_SCORE, AUTH } = require('../utils/constants');
 const crypto = require('crypto');
 
 const LEND_OTP_EXPIRY_MINUTES = 5;
@@ -73,7 +73,7 @@ const verifyOtpAndCreate = async (primaryMobile, otp, lendData, userId, shopId) 
   }
 
   // Static bypass in development
-  if (otp !== '1234' || process.env.NODE_ENV !== 'development') {
+  if (otp !== AUTH.STATIC_OTP || process.env.NODE_ENV !== 'development') {
     if (!customer.otp?.code) {
       const err = new Error(MESSAGES.INVALID_OTP);
       err.statusCode = 400;
