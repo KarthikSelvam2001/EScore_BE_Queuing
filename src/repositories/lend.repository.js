@@ -7,15 +7,17 @@ class LendRepository {
 
   findAll(filter = {}) {
     return Lend.find(filter)
-      .populate('customerId', 'name aadhaarNumber mobileNumbers')
+      .populate('customerId', 'name aadhaarNumber mobileNumbers addresses')
       .populate('createdBy', 'name mobileNumbers')
+      .populate('shopId', 'shopName shopCode')
       .sort({ createdAt: -1 });
   }
 
   findById(id) {
     return Lend.findById(id)
-      .populate('customerId', 'name aadhaarNumber mobileNumbers')
-      .populate('createdBy', 'name mobileNumbers');
+      .populate('customerId', 'name aadhaarNumber mobileNumbers addresses')
+      .populate('createdBy', 'name mobileNumbers')
+      .populate('shopId', 'shopName shopCode');
   }
 
   findByCustomerIdWithFilter(customerId, filter = {}) {
@@ -27,7 +29,9 @@ class LendRepository {
   }
 
   findByCustomerId(customerId) {
-    return Lend.find({ customerId });
+    return Lend.find({ customerId })
+      .select('lendAmount endDate status remarks hasGst gstInvoiceNumber gstBillFile createdAt')
+      .sort({ createdAt: -1 });
   }
 
   updateStatus(id, status) {

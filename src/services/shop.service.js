@@ -2,7 +2,7 @@ const shopRepository = require('../repositories/shop.repository');
 const userRepository = require('../repositories/user.repository');
 const userShopRepository = require('../repositories/userShop.repository');
 const roleRepository = require('../repositories/role.repository');
-const { MESSAGES, ROLES } = require('../utils/constants');
+const { MESSAGES, ROLES, AUTH } = require('../utils/constants');
 
 class ShopService {
   async getAll() {
@@ -38,7 +38,7 @@ class ShopService {
     const user = await userRepository.create({
       name: shopData.personName,
       mobileNumbers: shopData.mobileNumbers,
-      password: 'Password@123',
+      password: AUTH.DEFAULT_PASSWORD,
       roleId: role._id,
     });
 

@@ -95,10 +95,26 @@ const createLendValidator = [
 
 const mongoIdParamValidator = [param('id').isMongoId().withMessage('Invalid ID'), handle];
 
+const mobileParamValidator = [
+  param('mobile')
+    .trim().notEmpty().withMessage('Mobile number is required')
+    .matches(/^\d{10}$/).withMessage('Mobile number must be exactly 10 digits'),
+  handle,
+];
+
 const lendOtpRequestValidator = [
   body('primaryMobile')
     .trim().notEmpty().withMessage('Primary mobile number is required')
     .matches(/^\d{10}$/).withMessage('Mobile number must be exactly 10 digits'),
+  // Customer fields — required only when customer does not exist yet
+  body('name').optional({ nullable: true }).trim(),
+  body('aadhaarNumber')
+    .optional({ nullable: true })
+    .trim()
+    .isLength({ min: 12, max: 12 }).withMessage('Aadhaar must be 12 digits')
+    .isNumeric().withMessage('Aadhaar must contain only numbers'),
+  body('addresses').optional({ nullable: true }).isArray(),
+  ...addressValidator('addresses'),
   body('lendData').notEmpty().withMessage('Lend data is required').isObject().withMessage('lendData must be an object'),
   body('lendData.lendAmount')
     .notEmpty().withMessage('Lend amount is required')
@@ -148,4 +164,4 @@ const lendSummaryValidator = [
   handle,
 ];
 
-module.exports = { createLendValidator, mongoIdParamValidator, lendOtpRequestValidator, lendOtpVerifyValidator, lendSummaryValidator };
+module.exports = { createLendValidator, mongoIdParamValidator, mobileParamValidator, lendOtpRequestValidator, lendOtpVerifyValidator, lendSummaryValidator };

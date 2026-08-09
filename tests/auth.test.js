@@ -96,14 +96,14 @@ describe('Auth', () => {
       expect(res.statusCode).toBe(400);
     });
 
-    it('500 — user not found', async () => {
+    it('401 — user not found', async () => {
       userRepo.findByMobileForAuth.mockResolvedValue(null);
 
       const res = await request(app).post('/api/v1/auth/login').send({
         mobileNumber: '9876543210',
         password: 'Test@1234',
       });
-      expect(res.statusCode).toBe(500);
+      expect(res.statusCode).toBe(401);
     });
 
     it('200 — successful login', async () => {

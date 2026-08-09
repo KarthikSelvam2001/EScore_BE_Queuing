@@ -108,7 +108,7 @@ describe('Credit Score', () => {
   // ── POST /credit-score/verify-otp ────────────────────────────────────────────
 
   describe('POST /api/v1/credit-score/verify-otp', () => {
-    it('200 — score 100 for no lends', async () => {
+    it('200 — score 50 for no lends (base score)', async () => {
       customerRepo.findByPrimaryMobile.mockResolvedValue(mockCustomer);
       customerRepo.setVerified.mockResolvedValue(mockCustomer);
       lendRepo.findByCustomerId.mockResolvedValue([]);
@@ -119,13 +119,13 @@ describe('Credit Score', () => {
         .send({ mobileNumber: '9876543210', otp: '1234' });
 
       expect(res.statusCode).toBe(200);
-      expect(res.body.data.creditScore).toBe(100);
-      expect(res.body.data.scoreLabel).toBe('Excellent');
+      expect(res.body.data.creditScore).toBe(50);
+      expect(res.body.data.scoreLabel).toBe('Fair');
       expect(res.body.data.totalLend).toBe(0);
       expect(res.body.data.lendBreakdown).toHaveLength(3);
     });
 
-    it('200 — reduced score for overdue lends', async () => {
+    it('200 — score formula: 50 + completed*5 - overdue*10', async () => {
       customerRepo.findByPrimaryMobile.mockResolvedValue(mockCustomer);
       customerRepo.setVerified.mockResolvedValue(mockCustomer);
       lendRepo.findByCustomerId.mockResolvedValue([
@@ -135,25 +135,27 @@ describe('Credit Score', () => {
         { status: 'completed', lendAmount: 25000 },
       ]);
 
+      // score = 50 + 1*5 - 3*10 = 25
       const res = await request(app)
         .post('/api/v1/credit-score/verify-otp')
         .set(auth())
         .send({ mobileNumber: '9876543210', otp: '1234' });
 
       expect(res.statusCode).toBe(200);
-      expect(res.body.data.creditScore).toBe(70);
-      expect(res.body.data.scoreLabel).toBe('Good');
+      expect(res.body.data.creditScore).toBe(25);
+      expect(res.body.data.scoreLabel).toBe('Poor');
       expect(res.body.data.overdue).toBe(3);
       expect(res.body.data.completed).toBe(1);
     });
 
-    it('200 — score 0 for 10+ overdue lends', async () => {
+    it('200 — score 0 when overdue drives score below 0', async () => {
       customerRepo.findByPrimaryMobile.mockResolvedValue(mockCustomer);
       customerRepo.setVerified.mockResolvedValue(mockCustomer);
       lendRepo.findByCustomerId.mockResolvedValue(
         Array(10).fill({ status: 'overdue', lendAmount: 5000 })
       );
 
+      // score = 50 - 10*10 = -50 → clamped to 0
       const res = await request(app)
         .post('/api/v1/credit-score/verify-otp')
         .set(auth())

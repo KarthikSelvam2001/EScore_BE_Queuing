@@ -10,10 +10,7 @@ class UserShopService {
 
     const roleCode = user.roleId?.roleCode;
     if (![ROLES.SUPER_ADMIN, ROLES.ADMIN, ROLES.STAFF, ROLES.SHOP_OWNER].includes(roleCode)) {
-      throw Object.assign(
-        new Error('Shop mapping is only allowed for SUPER_ADMIN, ADMIN, STAFF, and SHOP_OWNER roles'),
-        { statusCode: 400 }
-      );
+      throw Object.assign(new Error(MESSAGES.USER_SHOP_ROLE_INVALID), { statusCode: 400 });
     }
 
     const results = [];
@@ -21,7 +18,7 @@ class UserShopService {
 
     for (const shopId of shopIds) {
       const shop = await shopRepository.findById(shopId);
-      if (!shop) throw Object.assign(new Error(`Shop not found: ${shopId}`), { statusCode: 404 });
+      if (!shop) throw Object.assign(new Error(MESSAGES.ORG_NOT_FOUND), { statusCode: 404 });
 
       const existing = await userShopRepository.findByUserAndShop(userId, shopId);
       if (existing) { skipped.push(shopId); continue; }
@@ -47,7 +44,7 @@ class UserShopService {
 
   async remove(id) {
     const mapping = await userShopRepository.findById(id);
-    if (!mapping) throw Object.assign(new Error('Shop mapping not found'), { statusCode: 404 });
+    if (!mapping) throw Object.assign(new Error(MESSAGES.USER_SHOP_NOT_FOUND), { statusCode: 404 });
     await userShopRepository.deleteById(id);
   }
 }

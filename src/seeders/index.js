@@ -7,7 +7,7 @@ const Permission = require('../models/permission.model');
 const Role = require('../models/role.model');
 const User = require('../models/user.model');
 const AuditLog = require('../models/auditLog.model');
-const { PERMISSIONS, ROLES } = require('../utils/constants');
+const { PERMISSIONS, ROLES, AUTH } = require('../utils/constants');
 
 const SEEDER_IP = 'seeder';
 
@@ -100,7 +100,7 @@ const runSeed = async () => {
     superAdmin = await User.create({
       name: 'Super Admin',
       mobileNumbers: [{ number: '0000000000', isPrimary: true }],
-      password: 'SuperAdmin@123',
+      password: AUTH.SUPER_ADMIN_PASSWORD,
       roleId: roleByCode[ROLES.SUPER_ADMIN]._id,
       isActive: true,
     });
@@ -111,7 +111,7 @@ const runSeed = async () => {
       newData: superAdmin.toSafeObject(),
       ipAddress: SEEDER_IP,
     });
-    summary.superAdmin = { mobile: '0000000000', password: 'SuperAdmin@123', created: true };
+    summary.superAdmin = { mobile: '0000000000', password: AUTH.SUPER_ADMIN_PASSWORD, created: true };
   } else {
     await User.findByIdAndUpdate(superAdmin._id, { roleId: roleByCode[ROLES.SUPER_ADMIN]._id });
     summary.superAdmin = { mobile: '0000000000', created: false, note: 'already exists, roleId updated' };

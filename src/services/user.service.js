@@ -1,7 +1,7 @@
 const userRepository = require('../repositories/user.repository');
 const userShopRepository = require('../repositories/userShop.repository');
 const roleRepository = require('../repositories/role.repository');
-const { MESSAGES, ROLES } = require('../utils/constants');
+const { MESSAGES, ROLES, AUTH } = require('../utils/constants');
 
 class UserService {
   async create(data, requestingUser) {
@@ -9,12 +9,13 @@ class UserService {
 
     const allowedRoleCreation = {
       [ROLES.SUPER_ADMIN]: [ROLES.ADMIN, ROLES.STAFF, ROLES.SHOP_OWNER, ROLES.USER],
-      [ROLES.ADMIN]: [ROLES.STAFF, ROLES.SHOP_OWNER],
-      [ROLES.STAFF]: [ROLES.SHOP_OWNER],
+      [ROLES.ADMIN]: [ROLES.STAFF, ROLES.SHOP_OWNER, ROLES.USER],
+      [ROLES.STAFF]: [ROLES.SHOP_OWNER, ROLES.USER],
     };
 
-    if (data.roleCode && allowedRoleCreation[creatorRole]) {
-      if (!allowedRoleCreation[creatorRole].includes(data.roleCode)) {
+    if (data.roleCode) {
+      const allowed = allowedRoleCreation[creatorRole];
+      if (!allowed || !allowed.includes(data.roleCode)) {
         throw Object.assign(new Error(MESSAGES.ACCESS_DENIED), { statusCode: 403 });
       }
     }
@@ -25,7 +26,7 @@ class UserService {
     }
 
     // Set default password if not provided
-    if (!data.password) data.password = 'Password@123';
+    if (!data.password) data.password = AUTH.DEFAULT_PASSWORD;
 
     // Resolve roleCode → roleId
     if (data.roleCode) {
@@ -154,7 +155,7 @@ class UserService {
       update[`settings.${key}`] = value;
     }
     if (Object.keys(update).length === 0) {
-      throw Object.assign(new Error('No settings provided'), { statusCode: 400 });
+      throw Object.assign(new Error(MESSAGES.NO_SETTINGS_PROVIDED), { statusCode: 400 });
     }
     if (settings.isDefault === undefined) {
       update['settings.isDefault'] = false;
@@ -168,6 +169,17 @@ class UserService {
   async _assertScope(targetUser, requestingUser) {
     const roleCode = requestingUser.roleId?.roleCode;
     if (roleCode === ROLES.SUPER_ADMIN) return;
+
+    // Role hierarchy — lower index = higher privilege
+    const HIERARCHY = [ROLES.SUPER_ADMIN, ROLES.ADMIN, ROLES.STAFF, ROLES.SHOP_OWNER, ROLES.USER];
+    const requesterLevel = HIERARCHY.indexOf(roleCode);
+    const targetRoleCode = targetUser.roleId?.roleCode ?? targetUser.roleId?.roleCode;
+    const targetLevel = HIERARCHY.indexOf(targetRoleCode);
+
+    // Cannot act on users with same or higher role
+    if (targetLevel !== -1 && targetLevel <= requesterLevel) {
+      throw Object.assign(new Error(MESSAGES.ACCESS_DENIED), { statusCode: 403 });
+    }
 
     if (roleCode === ROLES.ADMIN || roleCode === ROLES.STAFF) {
       const ownShopIds = await userShopRepository.findShopIdsByUserId(requestingUser._id);

@@ -80,13 +80,14 @@ class AuthService {
 
     const user = await userRepository.findByRefreshToken(token);
     if (!user) throw Object.assign(new Error(MESSAGES.INVALID_REFRESH_TOKEN), { statusCode: 401 });
+    if (!user.isActive) throw Object.assign(new Error(MESSAGES.ACCOUNT_INACTIVE), { statusCode: 403 });
 
     // Rotate refresh token
     const payload = {
-      sub: decoded.sub,
-      username: decoded.username,
-      roleCode: decoded.roleCode ?? null,
-      shopId: decoded.shopId ?? null,
+      sub: user._id,
+      mobileNumber: user.getPrimaryMobile(),
+      roleCode: user.roleId?.roleCode ?? null,
+      shopId: user.shopId?._id ?? user.shopId ?? null,
     };
     const newAccessToken = this._generateAccessToken(payload);
     const newRefreshToken = this._generateRefreshToken(payload);

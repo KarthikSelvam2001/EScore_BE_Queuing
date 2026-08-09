@@ -18,7 +18,7 @@ const errorHandler = (err, req, res, _next) => {
 };
 
 const notFoundHandler = (req, res) => {
-  res.status(HTTP_STATUS.NOT_FOUND).json(ApiResponse.error('Route not found'));
+  res.status(HTTP_STATUS.NOT_FOUND).json(ApiResponse.error(MESSAGES.ROUTE_NOT_FOUND));
 };
 
 module.exports = { errorHandler, notFoundHandler };

@@ -82,7 +82,7 @@ class RoleService {
     }
     if (action === 'add') return roleRepository.addPermission(id, permissionId);
     if (action === 'remove') return roleRepository.removePermission(id, permissionId);
-    const error = new Error('action must be add or remove');
+    const error = new Error(MESSAGES.ROLE_ACTION_INVALID);
     error.statusCode = 400;
     throw error;
   }

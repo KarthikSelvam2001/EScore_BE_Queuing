@@ -2,6 +2,7 @@ const lendRepo = require('../repositories/lend.repository');
 const customerRepo = require('../repositories/customer.repository');
 const userRepository = require('../repositories/user.repository');
 const userShopRepository = require('../repositories/userShop.repository');
+const roleRepository = require('../repositories/role.repository');
 const smsService = require('./sms.service');
 const auditLogService = require('./auditLog.service');
 const { MESSAGES, HTTP_STATUS, ROLES, CREDIT_SCORE, AUTH } = require('../utils/constants');
@@ -46,14 +47,48 @@ const _findOrCreateCustomer = async (name, aadhaarNumber, mobileNumbers, address
   return customer;
 };
 
+// ── Auto-create USER account for customer if not exists ──────────────────────
+
+const _ensureUserAccount = async (customer) => {
+  const primaryMobile = customer.getPrimaryMobile();
+  if (!primaryMobile) return;
+
+  const existing = await userRepository.findByPrimaryMobile(primaryMobile);
+  if (existing) return;
+
+  const userRole = await roleRepository.findByCode(ROLES.USER);
+  if (!userRole) return;
+
+  await userRepository.create({
+    name: customer.name,
+    aadhaarNumber: customer.aadhaarNumber || null,
+    mobileNumbers: customer.mobileNumbers,
+    addresses: customer.addresses || [],
+    password: AUTH.DEFAULT_PASSWORD,
+    roleId: userRole._id,
+  });
+};
+
 // ── Step 1: send OTP to customer primary mobile ───────────────────────────────
 
-const requestOtp = async (primaryMobile, lendData, userId, shopId) => {
+const requestOtp = async (primaryMobile, lendData, userId, shopId, customerData = {}) => {
   let customer = await customerRepo.findByPrimaryMobile(primaryMobile);
+  let isNewCustomer = false;
+
   if (!customer) {
-    const err = new Error(MESSAGES.CUSTOMER_NOT_FOUND);
-    err.statusCode = 404;
-    throw err;
+    const { name, aadhaarNumber, addresses } = customerData;
+    if (!name || !aadhaarNumber) {
+      const err = new Error(MESSAGES.LEND_CUSTOMER_NEW_REQUIRED);
+      err.statusCode = 404;
+      throw err;
+    }
+    customer = await customerRepo.create({
+      name,
+      aadhaarNumber,
+      mobileNumbers: [{ number: primaryMobile, isPrimary: true }],
+      addresses: addresses || [],
+    });
+    isNewCustomer = true;
   }
 
   const otp = _generateOtp();
@@ -62,7 +97,11 @@ const requestOtp = async (primaryMobile, lendData, userId, shopId) => {
   await customerRepo.updatePendingLend(customer._id, { ...lendData, createdBy: userId, shopId: shopId || null });
   await smsService.sendOtp(primaryMobile, otp);
 
-  return { message: 'OTP sent to customer mobile', mobileNumber: primaryMobile };
+  return {
+    message: MESSAGES.LEND_OTP_SENT,
+    mobileNumber: primaryMobile,
+    isNewCustomer,
+  };
 };
 
 // ── Step 2: verify OTP + create lend ─────────────────────────────────────────
@@ -96,7 +135,7 @@ const verifyOtpAndCreate = async (primaryMobile, otp) => {
 
   const pending = customer.pendingLend;
   if (!pending?.lendAmount || !pending?.endDate) {
-    const err = new Error('No pending lend found. Please call request-otp first.');
+    const err = new Error(MESSAGES.LEND_NO_PENDING);
     err.statusCode = 400;
     throw err;
   }
@@ -120,10 +159,11 @@ const verifyOtpAndCreate = async (primaryMobile, otp) => {
   });
 
   auditLogService.log({ userId: createdBy, action: 'create', module: 'lend', newData: lend.toObject(), ipAddress: null });
+  await _ensureUserAccount(customer);
 
   const primaryAddr = customer.addresses?.[0];
   return {
-    message: 'Invoice Generated!',
+    message: MESSAGES.LEND_INVOICE_GENERATED,
     lend: {
       _id: lend._id,
       customer: {
@@ -152,7 +192,7 @@ const create = async (data, userId, shopId) => {
   const { name, aadhaarNumber, mobileNumbers, addresses, lendAmount, endDate, remarks, hasGst, gstInvoiceNumber, gstBillFile, confirmed } = data;
 
   if (confirmed !== true) {
-    const err = new Error('You must confirm the lend terms to proceed');
+    const err = new Error(MESSAGES.LEND_CONFIRM_REQUIRED);
     err.statusCode = 400;
     throw err;
   }
@@ -173,6 +213,7 @@ const create = async (data, userId, shopId) => {
   });
 
   auditLogService.log({ userId, action: 'create', module: 'lend', newData: lend.toObject(), ipAddress: null });
+  await _ensureUserAccount(customer);
   return lend;
 };
 
@@ -217,7 +258,13 @@ const getAll = async (user) => {
     return lendRepo.findAll({ shopId: { $in: shopIds } });
   }
 
-  return lendRepo.findAll({ createdBy: user._id });
+  // USER role — see only their own lends via customerId matched by primary mobile
+  const primaryMobile = user.mobileNumbers?.find((m) => m.isPrimary)?.number
+    ?? user.mobileNumbers?.[0]?.number;
+  if (!primaryMobile) return [];
+  const customer = await customerRepo.findByPrimaryMobile(primaryMobile);
+  if (!customer) return [];
+  return lendRepo.findAll({ customerId: customer._id });
 };
 
 // ── GET /lends/:id ────────────────────────────────────────────────────────────
@@ -239,6 +286,17 @@ const getById = async (id, user) => {
     throw err;
   }
 
+  if (roleCode === ROLES.USER) {
+    const primaryMobile = user.mobileNumbers?.find((m) => m.isPrimary)?.number
+      ?? user.mobileNumbers?.[0]?.number;
+    const customer = primaryMobile ? await customerRepo.findByPrimaryMobile(primaryMobile) : null;
+    if (!customer || lend.customerId?._id?.toString() !== customer._id.toString()) {
+      const err = new Error(MESSAGES.ACCESS_DENIED);
+      err.statusCode = 403;
+      throw err;
+    }
+  }
+
   if (roleCode === ADMIN || roleCode === STAFF) {
     const shopIds = await _collectShopIds(user._id, roleCode);
     const lendShopId = lend.shopId?._id?.toString() ?? lend.shopId?.toString();
@@ -248,7 +306,6 @@ const getById = async (id, user) => {
       throw err;
     }
   }
-
   return lend;
 };
 
@@ -320,4 +377,37 @@ const getSummary = async (primaryMobile, filters = {}) => {
   return response;
 };
 
-module.exports = { create, requestOtp, verifyOtpAndCreate, getAll, getById, getSummary };
+// ── GET /lends/customer/:mobile ──────────────────────────────────────────────
+
+const getByCustomerMobile = async (mobile) => {
+  const customer = await customerRepo.findByPrimaryMobile(mobile);
+  if (!customer) {
+    const err = new Error(MESSAGES.CUSTOMER_NOT_FOUND);
+    err.statusCode = 404;
+    throw err;
+  }
+
+  const lends = await lendRepo.findByCustomerId(customer._id);
+
+  return {
+    customer: {
+      name: customer.name,
+      aadhaarNumber: customer.aadhaarNumber,
+      mobileNumbers: customer.mobileNumbers,
+      addresses: customer.addresses,
+    },
+    lends: lends.map((l) => ({
+      _id: l._id,
+      lendAmount: l.lendAmount,
+      endDate: l.endDate,
+      status: l.status,
+      remarks: l.remarks,
+      hasGst: l.hasGst,
+      gstInvoiceNumber: l.gstInvoiceNumber,
+      gstBillFile: l.gstBillFile,
+      createdAt: l.createdAt,
+    })),
+  };
+};
+
+module.exports = { create, requestOtp, verifyOtpAndCreate, getAll, getById, getSummary, getByCustomerMobile };

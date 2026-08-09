@@ -59,6 +59,8 @@ module.exports = {
 
     // RBAC
     ACCESS_DENIED: 'Access denied',
+    UNAUTHORIZED: 'Unauthorized access',
+    FORBIDDEN: 'Forbidden',
     NO_ROLE_ASSIGNED: 'Access denied: no role assigned',
     ROLE_INACTIVE: 'Access denied: role not found or inactive',
 
@@ -72,8 +74,22 @@ module.exports = {
     LEND_FETCHED: 'Lend fetched successfully',
     LENDS_FETCHED: 'Lends fetched successfully',
     LEND_NOT_FOUND: 'Lend not found',
+    LEND_OTP_SENT: 'OTP sent to customer mobile',
+    LEND_INVOICE_GENERATED: 'Invoice Generated!',
+    LEND_NO_PENDING: 'No pending lend found. Please call request-otp first.',
+    LEND_CUSTOMER_NEW_REQUIRED: 'Customer not found. Please provide name and aadhaarNumber to register.',
     AADHAAR_PHONE_MISMATCH: 'This Aadhaar number is already linked to a different phone number',
     PHONE_AADHAAR_MISMATCH: 'This phone number is already linked to a different Aadhaar number',
+
+    // User
+    USER_CREATED: 'User created successfully',
+    USER_FETCHED: 'User fetched successfully',
+    USERS_FETCHED: 'Users fetched successfully',
+    USER_UPDATED: 'User updated successfully',
+    USER_DELETED: 'User deleted successfully',
+    USER_ACTIVATED: 'User activated successfully',
+    USER_DEACTIVATED: 'User deactivated successfully',
+    SETTINGS_UPDATED: 'Settings updated successfully',
 
     // User Shop
     USER_SHOP_ASSIGNED: 'Shops assigned to user successfully',
@@ -87,50 +103,15 @@ module.exports = {
     // Rate limit
     RATE_LIMIT: 'Too many requests, please try again later.',
 
-    // User
-    USER_FETCHED: 'User fetched successfully',
-    USERS_FETCHED: 'Users fetched successfully',
-    USER_CREATED: 'User created successfully',
-    USER_UPDATED: 'User updated successfully',
-    USER_DELETED: 'User deleted successfully',
-    USER_ACTIVATED: 'User activated successfully',
-    USER_DEACTIVATED: 'User deactivated successfully',
-    SETTINGS_UPDATED: 'Settings updated successfully',
-    USER_ACTIVATED: 'User activated successfully',
-    USER_DEACTIVATED: 'User deactivated successfully',
-    USERS_FETCHED: 'Users fetched successfully',
-    USER_FETCHED: 'User fetched successfully',
-
-    // Shop
-    SHOP_CREATED: 'Shop created successfully',
-    SHOP_UPDATED: 'Shop updated successfully',
-    SHOP_FETCHED: 'Shop fetched successfully',
-    SHOP_FETCHED_ALL: 'Shops fetched successfully',
-
-    // Role
-    ROLE_CREATED: 'Role created successfully',
-    ROLE_UPDATED: 'Role updated successfully',
-    ROLES_FETCHED: 'Roles fetched successfully',
-    ROLE_FETCHED: 'Role fetched successfully',
-
-    // Permission
-    PERMISSION_CREATED: 'Permission created successfully',
-    PERMISSION_UPDATED: 'Permission updated successfully',
-    PERMISSIONS_FETCHED: 'Permissions fetched successfully',
-    PERMISSION_FETCHED: 'Permission fetched successfully',
-
-    // Lend
-    LENDS_FETCHED: 'Lends fetched successfully',
-    LEND_FETCHED: 'Lend fetched successfully',
-
-    // User Shop
-    USER_SHOP_ASSIGNED: 'Shops assigned to user successfully',
-    USER_SHOP_FETCHED_BY_USER: 'User shop mappings fetched successfully',
-    USER_SHOP_FETCHED_BY_SHOP: 'Shop user mappings fetched successfully',
-    USER_SHOP_REMOVED: 'Shop mapping removed successfully',
-
-    // Audit Log
-    AUDIT_LOGS_FETCHED: 'Audit logs fetched successfully',
+    // Misc
+    NO_SETTINGS_PROVIDED: 'No settings provided',
+    LEND_CONFIRM_REQUIRED: 'You must confirm the lend terms to proceed',
+    ROUTE_NOT_FOUND: 'Route not found',
+    HEALTH_CHECK_FAILED: 'Health check failed',
+    ACCOUNT_DEACTIVATED: 'Account is deactivated',
+    USER_SHOP_NOT_FOUND: 'Shop mapping not found',
+    USER_SHOP_ROLE_INVALID: 'Shop mapping is only allowed for SUPER_ADMIN, ADMIN, STAFF, and SHOP_OWNER roles',
+    ROLE_ACTION_INVALID: 'action must be add or remove',
 
     // Auth Errors
     ACCOUNT_INACTIVE: 'Your account has been deactivated. Please contact support.',
@@ -225,5 +206,7 @@ module.exports = {
     OTP_EXPIRY_MINUTES: 5,
     OTP_LENGTH: 4,
     STATIC_OTP: '1234',
+    DEFAULT_PASSWORD: 'Password@123',
+    SUPER_ADMIN_PASSWORD: 'SuperAdmin@123',
   },
 };

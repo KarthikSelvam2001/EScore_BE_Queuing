@@ -6,6 +6,7 @@ const { authorize } = require('../middleware/authorize.middleware');
 const {
   createLendValidator,
   mongoIdParamValidator,
+  mobileParamValidator,
   lendOtpRequestValidator,
   lendOtpVerifyValidator,
   lendSummaryValidator,
@@ -25,12 +26,13 @@ const {
  *     ```
  *
  *     **Access control for GET /lends:**
- *     | Role        | Returns                            |
- *     |-------------|------------------------------------|
- *     | SUPER_ADMIN | All lends in the system            |
- *     | ADMIN       | All lends under their shop         |
- *     | STAFF       | All lends in the system            |
- *     | SHOP_OWNER  | Only lends they personally created |
+ *     | Role        | Returns                                                        |
+ *     |-------------|----------------------------------------------------------------|
+ *     | SUPER_ADMIN | All lends in the system                                        |
+ *     | ADMIN       | Lends under their shops + shops of STAFFs they created         |
+ *     | STAFF       | Lends under shops of SHOP_OWNERs they created                  |
+ *     | SHOP_OWNER  | Only lends they personally created                             |
+ *     | USER        | Only lends belonging to their customer record                  |
  */
 
 /**
@@ -58,6 +60,10 @@ const {
  *               type: array
  *               items:
  *                 $ref: '#/components/schemas/MobileNumber'
+ *             addresses:
+ *               type: array
+ *               items:
+ *                 $ref: '#/components/schemas/Address'
  *         createdBy:
  *           type: object
  *           properties:
@@ -71,9 +77,18 @@ const {
  *               items:
  *                 $ref: '#/components/schemas/MobileNumber'
  *         shopId:
- *           type: string
+ *           type: object
  *           nullable: true
- *           example: "64f1a2b3c4d5e6f7a8b9c0d3"
+ *           properties:
+ *             _id:
+ *               type: string
+ *               example: "64f1a2b3c4d5e6f7a8b9c0d3"
+ *             shopName:
+ *               type: string
+ *               example: "Selvam Traders"
+ *             shopCode:
+ *               type: string
+ *               example: "SELVAM001"
  *         lendAmount:
  *           type: number
  *           example: 15000
@@ -156,8 +171,11 @@ const {
  *     summary: "Step 1 — Send OTP to customer with lend details"
  *     description: |
  *       Shop owner enters lend details + customer mobile. OTP is sent to the customer.
- *       Customer receives OTP (SMS includes lend amount). Lend data is stored temporarily.
- *       OTP expires in **5 minutes**. In development, OTP `1234` is accepted as static bypass.
+ *       Lend data is stored temporarily. OTP expires in **5 minutes**.
+ *       In development, OTP `1234` is accepted as static bypass.
+ *
+ *       **If customer does not exist yet**, also pass `name`, `aadhaarNumber`, and optionally `addresses`
+ *       to auto-register the customer. If customer already exists, these fields are ignored.
  *     tags: [Lends]
  *     security:
  *       - BearerAuth: []
@@ -172,6 +190,19 @@ const {
  *               primaryMobile:
  *                 type: string
  *                 example: "9999999999"
+ *               name:
+ *                 type: string
+ *                 description: Required if customer does not exist
+ *                 example: "Ravi Kumar"
+ *               aadhaarNumber:
+ *                 type: string
+ *                 description: Required if customer does not exist (12 digits)
+ *                 example: "123456789012"
+ *               addresses:
+ *                 type: array
+ *                 description: Optional. Used only when creating a new customer
+ *                 items:
+ *                   $ref: '#/components/schemas/Address'
  *               lendData:
  *                 $ref: '#/components/schemas/LendData'
  *     responses:
@@ -192,7 +223,7 @@ const {
  *       403:
  *         description: Missing permission lend.create
  *       404:
- *         description: Customer not found
+ *         description: Customer not found and name/aadhaarNumber not provided for auto-registration
  */
 router.post('/lends/request-otp', authenticateJwt, authorize('lend.create'), ...lendOtpRequestValidator, controller.requestOtp);
 
@@ -277,7 +308,7 @@ router.post('/lends/verify-otp', authenticateJwt, authorize('lend.create'), ...l
  *       If no flags sent → `lendBreakdown.totalLend[]` returned by default. No `lends[]` in response.
  *       If `totalLend: true` is set alongside others, all lends are returned in `lends[]`.
  *
- *       **Score Formula:** `max(0, 100 - overdue × 10)`
+ *       **Score Formula (summary):** `max(0, 100 - overdue × 10)`
  *
  *       **Breakdown Ranges:**
  *       | Label                | Range             |
@@ -501,12 +532,13 @@ router.post('/lends', authenticateJwt, authorize('lend.create'), ...createLendVa
  *     description: |
  *       Returns lends filtered by the requesting user's role.
  *
- *       | Role | Returns |
- *       |------|---------|
- *       | SUPER_ADMIN | All lends in the system |
- *       | ADMIN | All lends under their shop |
- *       | STAFF | All lends in the system |
- *       | SHOP_OWNER | Only lends they personally created |
+ *       | Role        | Returns                                                        |
+ *       |-------------|----------------------------------------------------------------|
+ *       | SUPER_ADMIN | All lends in the system                                        |
+ *       | ADMIN       | Lends under their shops + shops of STAFFs they created         |
+ *       | STAFF       | Lends under shops of SHOP_OWNERs they created                  |
+ *       | SHOP_OWNER  | Only lends they personally created                             |
+ *       | USER        | Only lends belonging to their customer record                  |
  *     tags: [Lends]
  *     security:
  *       - BearerAuth: []
@@ -539,13 +571,85 @@ router.get('/lends', authenticateJwt, authorize('lend.read'), controller.getAll)
 
 /**
  * @swagger
+ * /lends/customer/{mobile}:
+ *   get:
+ *     summary: Get customer profile + all their lends by primary mobile
+ *     description: |
+ *       Returns customer basic details **once** at the top, followed by a slim list of all their lends.
+ *       Each lend contains only lend-specific fields — customer details are not repeated per lend.
+ *     tags: [Lends]
+ *     security:
+ *       - BearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: mobile
+ *         required: true
+ *         schema:
+ *           type: string
+ *         example: "9876543210"
+ *     responses:
+ *       200:
+ *         description: Customer profile and lends returned
+ *         content:
+ *           application/json:
+ *             example:
+ *               success: true
+ *               timestamp: "2025-01-01T00:00:00.000Z"
+ *               data:
+ *                 customer:
+ *                   name: "Ravi Kumar"
+ *                   aadhaarNumber: "123456789012"
+ *                   mobileNumbers:
+ *                     - number: "9876543210"
+ *                       isPrimary: true
+ *                   addresses:
+ *                     - address: "12 Main St"
+ *                       city: "Chennai"
+ *                       pincode: "600001"
+ *                       state: "TN"
+ *                 lends:
+ *                   - _id: "64f1a2b3c4d5e6f7a8b9c0d1"
+ *                     lendAmount: 15000
+ *                     endDate: "2026-01-01T00:00:00.000Z"
+ *                     status: "pending"
+ *                     remarks: "Paint materials"
+ *                     hasGst: true
+ *                     gstInvoiceNumber: "GST20250001"
+ *                     gstBillFile: "uploads/bill.pdf"
+ *                     createdAt: "2025-01-01T00:00:00.000Z"
+ *                   - _id: "64f1a2b3c4d5e6f7a8b9c0d2"
+ *                     lendAmount: 8000
+ *                     endDate: "2025-09-01T00:00:00.000Z"
+ *                     status: "completed"
+ *                     remarks: null
+ *                     hasGst: false
+ *                     gstInvoiceNumber: null
+ *                     gstBillFile: null
+ *                     createdAt: "2025-03-01T00:00:00.000Z"
+ *       401:
+ *         description: Unauthorized
+ *       403:
+ *         description: Missing permission lend.read
+ *       404:
+ *         description: Customer not found
+ */
+router.get('/lends/customer/:mobile', authenticateJwt, authorize('lend.read'), ...mobileParamValidator, controller.getByCustomerMobile);
+
+/**
+ * @swagger
  * /lends/{id}:
  *   get:
  *     summary: Get lend by ID
  *     description: |
- *       SHOP_OWNER can only fetch their own lends.
- *       ADMIN can only fetch lends within their shop.
- *       SUPER_ADMIN and STAFF can fetch any lend.
+ *       Returns a single lend by ID. Access is scoped by role:
+ *
+ *       | Role        | Access                                                        |
+ *       |-------------|---------------------------------------------------------------|
+ *       | SUPER_ADMIN | Any lend                                                      |
+ *       | ADMIN       | Only if lend's shopId is within their shop hierarchy          |
+ *       | STAFF       | Only if lend's shopId belongs to a SHOP_OWNER they created    |
+ *       | SHOP_OWNER  | Only if createdBy matches their userId                        |
+ *       | USER        | Only if customerId matches their primary mobile               |
  *     tags: [Lends]
  *     security:
  *       - BearerAuth: []

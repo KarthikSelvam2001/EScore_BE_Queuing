@@ -242,6 +242,7 @@ STEP 24 — Lend via OTP flow (request OTP)
       }
     }
   Expected: 200 — OTP sent to customer mobile (dev static: 1234)
+  Note: If customer doesn't exist, also pass name + aadhaarNumber to auto-register
 
 STEP 25 — Lend via OTP flow (verify OTP + create lend)
   POST /lends/verify-otp

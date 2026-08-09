@@ -22,7 +22,8 @@ class UserRepository {
   }
 
   findByRefreshToken(token) {
-    return User.findOne({ refreshTokens: token }).populate('roleId');
+    return User.findOne({ refreshTokens: token })
+      .populate({ path: 'roleId', populate: { path: 'permissions' } });
   }
 
   findAll(filter = {}) {

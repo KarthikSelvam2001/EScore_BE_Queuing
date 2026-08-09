@@ -67,7 +67,8 @@ router.post('/credit-score/request-otp', authenticateJwt, authorize('credit_scor
  *       calculated from their lend history.
  *       **Bearer token required.** Requires `credit_score.read` permission.
  *
- *       **Score Formula:** `max(0, 100 - overdue_lends × 10)`
+ *       **Score Formula:** `max(0, min(100, 50 + completed × 5 - overdue × 10))`
+ *       Base score is 50. No lends = 50.
  *
  *       **Score Labels:**
  *       | Range  | Label     |
@@ -117,10 +118,11 @@ router.post('/credit-score/request-otp', authenticateJwt, authorize('credit_scor
  *                   name: "Ravi Kumar"
  *                   mobileNumbers: [{"number": "+919876543210", "isPrimary": true}]
  *                   aadhaarNumber: "123456789012"
- *                 creditScore: 80
- *                 scoreLabel: "Good"
- *                 totalLend: 3
+ *                 creditScore: 45
+ *                 scoreLabel: "Fair"
+ *                 totalLend: 4
  *                 completed: 1
+ *                 pending: 1
  *                 overdue: 2
  *                 lendBreakdown:
  *                   - label: "Greater than ₹20,000"

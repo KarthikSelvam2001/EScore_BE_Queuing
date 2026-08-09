@@ -589,7 +589,7 @@ LEND ACCESS SCOPE
 Role          GET /lends returns
 ──────────    ──────────────────────────────────────────────────────────────────
 SUPER_ADMIN   All lends in the system
-STAFF         All lends in the system
+STAFF         Lends under shops of SHOP_OWNERs they created
 ADMIN         All lends under their shop
 SHOP_OWNER    Only lends they personally created
 

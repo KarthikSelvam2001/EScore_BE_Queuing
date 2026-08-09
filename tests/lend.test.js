@@ -25,12 +25,20 @@ jest.mock('../src/repositories/customer.repository', () => ({
   findByAadhaar: jest.fn(),
   create: jest.fn(),
   updateOtp: jest.fn(),
+  updatePendingLend: jest.fn(),
   setVerified: jest.fn(),
+  clearPendingLend: jest.fn(),
 }));
 
 jest.mock('../src/repositories/user.repository', () => ({
   findById: jest.fn(),
+  findByPrimaryMobile: jest.fn(),
   findUserIdsByCreatorAndRole: jest.fn(),
+  create: jest.fn(),
+}));
+
+jest.mock('../src/repositories/role.repository', () => ({
+  findByCode: jest.fn().mockResolvedValue(null),
 }));
 
 jest.mock('../src/repositories/userShop.repository', () => ({
@@ -83,6 +91,8 @@ const makeCustomer = (extra = {}) => ({
   mobileNumbers: [{ number: '8888888888', isPrimary: true }],
   addresses: [{ address: '12 Main St', city: 'Chennai', pincode: '600001', state: 'TN' }],
   otp: { code: '1234', expiresAt: new Date(Date.now() + 5 * 60 * 1000) },
+  pendingLend: { lendAmount: 15000, endDate: new Date('2099-12-31'), createdBy: SHOP_OWNER_ID, shopId: SHOP_ID },
+  getPrimaryMobile() { return '8888888888'; },
   toSafeObject() { return this; },
   ...extra,
 });
@@ -387,20 +397,42 @@ describe('POST /api/v1/lends/request-otp', () => {
     const res = await request(app)
       .post('/api/v1/lends/request-otp')
       .set(auth(SHOP_OWNER_ID, 'SHOP_OWNER'))
-      .send({ primaryMobile: '8888888888' });
+      .send({ primaryMobile: '8888888888', lendData: { lendAmount: 5000, endDate: '2099-12-31' } });
 
     expect(res.statusCode).toBe(200);
     expect(res.body.success).toBe(true);
+    expect(res.body.data.isNewCustomer).toBe(false);
   });
 
-  it('404 — customer not found', async () => {
+  it('200 — auto-creates new customer when name+aadhaar provided', async () => {
+    userRepo.findById.mockResolvedValue(makeUser(SHOP_OWNER_ID, 'SHOP_OWNER'));
+    customerRepo.findByPrimaryMobile.mockResolvedValue(null);
+    customerRepo.create.mockResolvedValue(makeCustomer());
+    customerRepo.updateOtp.mockResolvedValue(true);
+
+    const res = await request(app)
+      .post('/api/v1/lends/request-otp')
+      .set(auth(SHOP_OWNER_ID, 'SHOP_OWNER'))
+      .send({
+        primaryMobile: '8888888888',
+        name: 'New Customer',
+        aadhaarNumber: '123456789012',
+        lendData: { lendAmount: 5000, endDate: '2099-12-31' },
+      });
+
+    expect(res.statusCode).toBe(200);
+    expect(res.body.data.isNewCustomer).toBe(true);
+    expect(customerRepo.create).toHaveBeenCalled();
+  });
+
+  it('404 — customer not found and no name/aadhaar provided', async () => {
     userRepo.findById.mockResolvedValue(makeUser(SHOP_OWNER_ID, 'SHOP_OWNER'));
     customerRepo.findByPrimaryMobile.mockResolvedValue(null);
 
     const res = await request(app)
       .post('/api/v1/lends/request-otp')
       .set(auth(SHOP_OWNER_ID, 'SHOP_OWNER'))
-      .send({ primaryMobile: '8888888888' });
+      .send({ primaryMobile: '8888888888', lendData: { lendAmount: 5000, endDate: '2099-12-31' } });
 
     expect(res.statusCode).toBe(404);
   });
@@ -500,6 +532,55 @@ describe('POST /api/v1/lends/summary', () => {
 
   it('401 — no token', async () => {
     const res = await request(app).post('/api/v1/lends/summary').send({ primaryMobile: '8888888888' });
+    expect(res.statusCode).toBe(401);
+  });
+});
+
+// ── GET /lends/customer/:mobile ───────────────────────────────────────────────
+
+describe('GET /api/v1/lends/customer/:mobile', () => {
+  beforeEach(() => jest.clearAllMocks());
+
+  it('200 — returns customer profile + slim lend list', async () => {
+    userRepo.findById.mockResolvedValue(makeUser(SHOP_OWNER_ID, 'SHOP_OWNER'));
+    customerRepo.findByPrimaryMobile.mockResolvedValue(makeCustomer());
+    lendRepo.findByCustomerId.mockResolvedValue([
+      { _id: LEND_ID, lendAmount: 15000, endDate: new Date('2099-12-31'), status: 'pending', remarks: null, hasGst: false, gstInvoiceNumber: null, gstBillFile: null, createdAt: new Date() },
+    ]);
+
+    const res = await request(app)
+      .get('/api/v1/lends/customer/8888888888')
+      .set(auth(SHOP_OWNER_ID, 'SHOP_OWNER'));
+
+    expect(res.statusCode).toBe(200);
+    expect(res.body.data.customer.name).toBe('Murugan Paints');
+    expect(res.body.data.lends).toHaveLength(1);
+    expect(res.body.data.lends[0].lendAmount).toBe(15000);
+  });
+
+  it('404 — customer not found', async () => {
+    userRepo.findById.mockResolvedValue(makeUser(SHOP_OWNER_ID, 'SHOP_OWNER'));
+    customerRepo.findByPrimaryMobile.mockResolvedValue(null);
+
+    const res = await request(app)
+      .get('/api/v1/lends/customer/8888888888')
+      .set(auth(SHOP_OWNER_ID, 'SHOP_OWNER'));
+
+    expect(res.statusCode).toBe(404);
+  });
+
+  it('400 — invalid mobile (not 10 digits)', async () => {
+    userRepo.findById.mockResolvedValue(makeUser(SHOP_OWNER_ID, 'SHOP_OWNER'));
+
+    const res = await request(app)
+      .get('/api/v1/lends/customer/123')
+      .set(auth(SHOP_OWNER_ID, 'SHOP_OWNER'));
+
+    expect(res.statusCode).toBe(400);
+  });
+
+  it('401 — no token', async () => {
+    const res = await request(app).get('/api/v1/lends/customer/8888888888');
     expect(res.statusCode).toBe(401);
   });
 });
