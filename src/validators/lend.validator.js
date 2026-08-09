@@ -99,6 +99,31 @@ const lendOtpRequestValidator = [
   body('primaryMobile')
     .trim().notEmpty().withMessage('Primary mobile number is required')
     .matches(/^\d{10}$/).withMessage('Mobile number must be exactly 10 digits'),
+  body('lendData').notEmpty().withMessage('Lend data is required').isObject().withMessage('lendData must be an object'),
+  body('lendData.lendAmount')
+    .notEmpty().withMessage('Lend amount is required')
+    .isNumeric().withMessage('Lend amount must be a number')
+    .custom((v) => v > 0).withMessage('Lend amount must be greater than 0'),
+  body('lendData.endDate')
+    .notEmpty().withMessage('End date is required')
+    .isISO8601().withMessage('Invalid date format')
+    .custom((v) => new Date(v) > new Date()).withMessage('End date must be in the future'),
+  body('lendData.remarks').optional({ nullable: true }).trim(),
+  body('lendData.hasGst').optional().isBoolean().withMessage('hasGst must be a boolean'),
+  body('lendData.gstInvoiceNumber')
+    .optional({ nullable: true }).trim()
+    .custom((val, { req }) => {
+      if (req.body.lendData?.hasGst === true && !val)
+        throw new Error('GST invoice number is required when hasGst is true');
+      return true;
+    }),
+  body('lendData.gstBillFile')
+    .optional({ nullable: true }).trim()
+    .custom((val, { req }) => {
+      if (req.body.lendData?.hasGst === true && !val)
+        throw new Error('GST bill file is required when hasGst is true');
+      return validateFileField(val);
+    }),
   handle,
 ];
 
@@ -110,7 +135,6 @@ const lendOtpVerifyValidator = [
     .trim().notEmpty().withMessage('OTP is required')
     .isLength({ min: 4, max: 4 }).withMessage('OTP must be 4 digits')
     .isNumeric().withMessage('OTP must contain only numbers'),
-  body('lendData').notEmpty().withMessage('Lend data is required').isObject().withMessage('lendData must be an object'),
   handle,
 ];
 

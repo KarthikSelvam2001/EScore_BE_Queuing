@@ -63,6 +63,16 @@ class UserService {
 
     if (query.createdBy) filter.createdBy = query.createdBy;
 
+    // Never expose SUPER_ADMIN users to anyone
+    const superAdminRole = await roleRepository.findByCode(ROLES.SUPER_ADMIN);
+    if (superAdminRole) {
+      if (filter.roleId) {
+        if (filter.roleId.toString() === superAdminRole._id.toString()) return [];
+      } else {
+        filter.roleId = { $ne: superAdminRole._id };
+      }
+    }
+
     // ADMIN/STAFF — hierarchy-aware scope
     if (roleCode === ROLES.ADMIN || roleCode === ROLES.STAFF) {
       const ownShopIds = await userShopRepository.findShopIdsByUserId(requestingUser._id);

@@ -31,7 +31,8 @@ const getById = async (req, res, next) => {
 
 const requestOtp = async (req, res, next) => {
   try {
-    const result = await lendService.requestOtp(req.body.primaryMobile);
+    const { primaryMobile, lendData } = req.body;
+    const result = await lendService.requestOtp(primaryMobile, lendData, req.user._id, req.user.shopId);
     res.status(HTTP_STATUS.OK).json(ApiResponse.success(result));
   } catch (error) {
     next(error);
@@ -40,10 +41,8 @@ const requestOtp = async (req, res, next) => {
 
 const verifyOtpAndCreate = async (req, res, next) => {
   try {
-    const { primaryMobile, otp, lendData } = req.body;
-    const result = await lendService.verifyOtpAndCreate(
-      primaryMobile, otp, lendData, req.user._id, req.user.shopId
-    );
+    const { primaryMobile, otp } = req.body;
+    const result = await lendService.verifyOtpAndCreate(primaryMobile, otp);
     res.status(HTTP_STATUS.CREATED).json(ApiResponse.success(result));
   } catch (error) {
     next(error);

@@ -38,8 +38,12 @@ const verifyOtp = async (mobileNumber, otp) => {
   const totalLend = lends.length;
   const completed = lends.filter((l) => l.status === 'completed').length;
   const overdue = lends.filter((l) => l.status === 'overdue').length;
+  const pending = lends.filter((l) => l.status === 'pending').length;
 
-  const creditScore = Math.max(0, 100 - overdue * 10);
+  const { BASE_SCORE, COMPLETED_BONUS, OVERDUE_PENALTY } = CREDIT_SCORE;
+  const creditScore = totalLend === 0
+    ? BASE_SCORE
+    : Math.min(100, Math.max(0, BASE_SCORE + completed * COMPLETED_BONUS - overdue * OVERDUE_PENALTY));
 
   const { label: scoreLabel } = CREDIT_SCORE.SCORE_LABELS.find(
     (r) => creditScore >= r.min && creditScore <= r.max
@@ -61,6 +65,7 @@ const verifyOtp = async (mobileNumber, otp) => {
     scoreLabel,
     totalLend,
     completed,
+    pending,
     overdue,
     lendBreakdown,
   };

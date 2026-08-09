@@ -234,8 +234,14 @@ STEP 24 — Lend via OTP flow (request OTP)
   POST /lends/request-otp
   Headers: Authorization: Bearer <OWNER_TOKEN>
   Body:
-    { "primaryMobile": "9999999999" }
-  Expected: 200 — OTP sent (dev static: 1234)
+    {
+      "primaryMobile": "9999999999",
+      "lendData": {
+        "lendAmount": 5000,
+        "endDate": "2099-12-31"
+      }
+    }
+  Expected: 200 — OTP sent to customer mobile (dev static: 1234)
 
 STEP 25 — Lend via OTP flow (verify OTP + create lend)
   POST /lends/verify-otp
@@ -243,12 +249,7 @@ STEP 25 — Lend via OTP flow (verify OTP + create lend)
   Body:
     {
       "primaryMobile": "9999999999",
-      "otp": "1234",
-      "lendData": {
-        "lendAmount": 5000,
-        "endDate": "2099-12-31",
-        "hasGst": false
-      }
+      "otp": "1234"
     }
   Expected: 201 — Invoice Generated!
 

@@ -33,6 +33,14 @@ class CustomerRepository {
     return Customer.findByIdAndUpdate(id, { otp: { code, expiresAt } }, { new: true });
   }
 
+  updatePendingLend(id, pendingLend) {
+    return Customer.findByIdAndUpdate(id, { pendingLend }, { new: true });
+  }
+
+  clearPendingLend(id) {
+    return Customer.findByIdAndUpdate(id, { pendingLend: {} }, { new: true });
+  }
+
   setVerified(id) {
     return Customer.findByIdAndUpdate(id, { isVerified: true, 'otp.code': null }, { new: true });
   }

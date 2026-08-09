@@ -28,6 +28,16 @@ const customerSchema = new mongoose.Schema(
       code: { type: String, default: null },
       expiresAt: { type: Date, default: null },
     },
+    pendingLend: {
+      lendAmount: { type: Number, default: null },
+      endDate: { type: Date, default: null },
+      remarks: { type: String, default: null },
+      hasGst: { type: Boolean, default: false },
+      gstInvoiceNumber: { type: String, default: null },
+      gstBillFile: { type: String, default: null },
+      createdBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User', default: null },
+      shopId: { type: mongoose.Schema.Types.ObjectId, ref: 'Shop', default: null },
+    },
     isVerified: { type: Boolean, default: false },
   },
   { timestamps: true }

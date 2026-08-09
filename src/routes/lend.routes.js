@@ -153,10 +153,10 @@ const {
  * @swagger
  * /lends/request-otp:
  *   post:
- *     summary: "Step 1 — Send OTP to customer primary mobile to confirm lend"
+ *     summary: "Step 1 — Send OTP to customer with lend details"
  *     description: |
- *       Sends a 4-digit OTP to the customer's primary mobile number.
- *       The customer must already exist — create them first via `POST /lends` with `confirmed: true`.
+ *       Shop owner enters lend details + customer mobile. OTP is sent to the customer.
+ *       Customer receives OTP (SMS includes lend amount). Lend data is stored temporarily.
  *       OTP expires in **5 minutes**. In development, OTP `1234` is accepted as static bypass.
  *     tags: [Lends]
  *     security:
@@ -167,11 +167,13 @@ const {
  *         application/json:
  *           schema:
  *             type: object
- *             required: [primaryMobile]
+ *             required: [primaryMobile, lendData]
  *             properties:
  *               primaryMobile:
  *                 type: string
- *                 example: "+919876543210"
+ *                 example: "9999999999"
+ *               lendData:
+ *                 $ref: '#/components/schemas/LendData'
  *     responses:
  *       200:
  *         description: OTP sent to customer mobile
@@ -200,8 +202,8 @@ router.post('/lends/request-otp', authenticateJwt, authorize('lend.create'), ...
  *   post:
  *     summary: "Step 2 — Verify OTP and create lend (returns invoice)"
  *     description: |
- *       Verifies the 4-digit OTP sent to the customer's primary mobile.
- *       On success, creates the lend record and returns invoice details with masked Aadhaar.
+ *       Shop owner enters the OTP received from the customer.
+ *       Lend data from Step 1 is retrieved and the lend is created.
  *       In development, OTP `1234` is accepted as static bypass.
  *     tags: [Lends]
  *     security:
@@ -212,26 +214,17 @@ router.post('/lends/request-otp', authenticateJwt, authorize('lend.create'), ...
  *         application/json:
  *           schema:
  *             type: object
- *             required: [primaryMobile, otp, lendData]
+ *             required: [primaryMobile, otp]
  *             properties:
  *               primaryMobile:
  *                 type: string
- *                 example: "+919876543210"
+ *                 example: "9999999999"
  *               otp:
  *                 type: string
  *                 example: "1234"
- *               lendData:
- *                 $ref: '#/components/schemas/LendData'
  *           example:
- *             primaryMobile: "+919876543210"
+ *             primaryMobile: "9999999999"
  *             otp: "1234"
- *             lendData:
- *               lendAmount: 3000
- *               endDate: "2026-08-02"
- *               remarks: "Autem fugiat animi"
- *               hasGst: true
- *               gstInvoiceNumber: "646123452345"
- *               gstBillFile: null
  *     responses:
  *       201:
  *         description: Lend created — invoice generated

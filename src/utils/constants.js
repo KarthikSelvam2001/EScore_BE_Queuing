@@ -133,6 +133,7 @@ module.exports = {
     AUDIT_LOGS_FETCHED: 'Audit logs fetched successfully',
 
     // Auth Errors
+    ACCOUNT_INACTIVE: 'Your account has been deactivated. Please contact support.',
     INVALID_CREDENTIALS: 'Invalid mobile number or password',
     USER_NOT_FOUND: 'User not found',
     DUPLICATE_USERNAME: 'Username already taken',
@@ -200,6 +201,9 @@ module.exports = {
   },
 
   CREDIT_SCORE: {
+    BASE_SCORE: 50,
+    COMPLETED_BONUS: 5,
+    OVERDUE_PENALTY: 10,
     SCORE_LABELS: [
       { min: 81, max: 100, label: 'Excellent' },
       { min: 61, max: 80, label: 'Good' },

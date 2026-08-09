@@ -5,7 +5,7 @@ const userRepository = require('../repositories/user.repository');
 const smsService = require('./sms.service');
 const auditLogService = require('./auditLog.service');
 const config = require('../config/env.config');
-const { AUTH, MESSAGES } = require('../utils/constants');
+const { AUTH, MESSAGES, ROLES } = require('../utils/constants');
 
 class AuthService {
   // ─── Token Helpers ───────────────────────────────────────────────────────────
@@ -47,10 +47,12 @@ class AuthService {
 
   async login(mobileNumber, password) {
     const user = await userRepository.findByMobileForAuth(mobileNumber);
-    if (!user) throw Object.assign(new Error(MESSAGES.INVALID_CREDENTIALS), { statusCode: 500 });
+    if (!user) throw Object.assign(new Error(MESSAGES.INVALID_CREDENTIALS), { statusCode: 401 });
 
     const isMatch = await user.comparePassword(password);
-    if (!isMatch) throw Object.assign(new Error(MESSAGES.INVALID_CREDENTIALS), { statusCode: 500 });
+    if (!isMatch) throw Object.assign(new Error(MESSAGES.INVALID_CREDENTIALS), { statusCode: 401 });
+
+    if (!user.isActive) throw Object.assign(new Error(MESSAGES.ACCOUNT_INACTIVE), { statusCode: 403 });
 
     const payload = {
       sub: user._id,

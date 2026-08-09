@@ -48,7 +48,7 @@ const _findOrCreateCustomer = async (name, aadhaarNumber, mobileNumbers, address
 
 // ── Step 1: send OTP to customer primary mobile ───────────────────────────────
 
-const requestOtp = async (primaryMobile) => {
+const requestOtp = async (primaryMobile, lendData, userId, shopId) => {
   let customer = await customerRepo.findByPrimaryMobile(primaryMobile);
   if (!customer) {
     const err = new Error(MESSAGES.CUSTOMER_NOT_FOUND);
@@ -59,6 +59,7 @@ const requestOtp = async (primaryMobile) => {
   const otp = _generateOtp();
   const expiresAt = new Date(Date.now() + LEND_OTP_EXPIRY_MINUTES * 60 * 1000);
   await customerRepo.updateOtp(customer._id, otp, expiresAt);
+  await customerRepo.updatePendingLend(customer._id, { ...lendData, createdBy: userId, shopId: shopId || null });
   await smsService.sendOtp(primaryMobile, otp);
 
   return { message: 'OTP sent to customer mobile', mobileNumber: primaryMobile };
@@ -66,7 +67,7 @@ const requestOtp = async (primaryMobile) => {
 
 // ── Step 2: verify OTP + create lend ─────────────────────────────────────────
 
-const verifyOtpAndCreate = async (primaryMobile, otp, lendData, userId, shopId) => {
+const verifyOtpAndCreate = async (primaryMobile, otp) => {
   const customer = await customerRepo.findByPrimaryMobile(primaryMobile);
   if (!customer) {
     const err = new Error(MESSAGES.CUSTOMER_NOT_FOUND);
@@ -74,7 +75,6 @@ const verifyOtpAndCreate = async (primaryMobile, otp, lendData, userId, shopId) 
     throw err;
   }
 
-  // Static bypass in development
   const isStaticBypass = ['development', 'test'].includes(process.env.NODE_ENV) && otp === AUTH.STATIC_OTP;
   if (!isStaticBypass) {
     if (!customer.otp?.code) {
@@ -94,13 +94,21 @@ const verifyOtpAndCreate = async (primaryMobile, otp, lendData, userId, shopId) 
     }
   }
 
-  await customerRepo.setVerified(customer._id);
+  const pending = customer.pendingLend;
+  if (!pending?.lendAmount || !pending?.endDate) {
+    const err = new Error('No pending lend found. Please call request-otp first.');
+    err.statusCode = 400;
+    throw err;
+  }
 
-  const { lendAmount, endDate, remarks, hasGst, gstInvoiceNumber, gstBillFile } = lendData;
+  await customerRepo.setVerified(customer._id);
+  await customerRepo.clearPendingLend(customer._id);
+
+  const { lendAmount, endDate, remarks, hasGst, gstInvoiceNumber, gstBillFile, createdBy, shopId } = pending;
 
   const lend = await lendRepo.create({
     customerId: customer._id,
-    createdBy: userId,
+    createdBy,
     shopId: shopId || null,
     lendAmount,
     endDate,
@@ -111,9 +119,8 @@ const verifyOtpAndCreate = async (primaryMobile, otp, lendData, userId, shopId) 
     confirmed: true,
   });
 
-  auditLogService.log({ userId, action: 'create', module: 'lend', newData: lend.toObject(), ipAddress: null });
+  auditLogService.log({ userId: createdBy, action: 'create', module: 'lend', newData: lend.toObject(), ipAddress: null });
 
-  // Return invoice-style response
   const primaryAddr = customer.addresses?.[0];
   return {
     message: 'Invoice Generated!',
