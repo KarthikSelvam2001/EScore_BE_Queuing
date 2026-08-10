@@ -53,20 +53,25 @@ const _ensureUserAccount = async (customer) => {
   const primaryMobile = customer.getPrimaryMobile();
   if (!primaryMobile) return;
 
-  const existing = await userRepository.findByPrimaryMobile(primaryMobile);
-  if (existing) return;
+  let userAccount = await userRepository.findByPrimaryMobile(primaryMobile);
 
-  const userRole = await roleRepository.findByCode(ROLES.USER);
-  if (!userRole) return;
+  if (!userAccount) {
+    const userRole = await roleRepository.findByCode(ROLES.USER);
+    if (!userRole) return;
+    userAccount = await userRepository.create({
+      name: customer.name,
+      aadhaarNumber: customer.aadhaarNumber || null,
+      mobileNumbers: customer.mobileNumbers,
+      addresses: customer.addresses || [],
+      password: AUTH.DEFAULT_PASSWORD,
+      roleId: userRole._id,
+    });
+  }
 
-  await userRepository.create({
-    name: customer.name,
-    aadhaarNumber: customer.aadhaarNumber || null,
-    mobileNumbers: customer.mobileNumbers,
-    addresses: customer.addresses || [],
-    password: AUTH.DEFAULT_PASSWORD,
-    roleId: userRole._id,
-  });
+  // Link userId on customer if not already set
+  if (!customer.userId) {
+    await customerRepo.updateById(customer._id, { userId: userAccount._id });
+  }
 };
 
 // ── Step 1: send OTP to customer primary mobile ───────────────────────────────

@@ -38,6 +38,11 @@ const customerSchema = new mongoose.Schema(
       createdBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User', default: null },
       shopId: { type: mongoose.Schema.Types.ObjectId, ref: 'Shop', default: null },
     },
+    userId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'User',
+      default: null,
+    },
     isVerified: { type: Boolean, default: false },
   },
   { timestamps: true }

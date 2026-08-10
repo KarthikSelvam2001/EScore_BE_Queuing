@@ -1,6 +1,8 @@
 const userRepository = require('../repositories/user.repository');
 const userShopRepository = require('../repositories/userShop.repository');
 const roleRepository = require('../repositories/role.repository');
+const lendRepository = require('../repositories/lend.repository');
+const customerRepository = require('../repositories/customer.repository');
 const { MESSAGES, ROLES, AUTH } = require('../utils/constants');
 
 class UserService {
@@ -75,25 +77,51 @@ class UserService {
       }
     }
 
-    // ADMIN/STAFF — hierarchy-aware scope
-    if (roleCode === ROLES.ADMIN || roleCode === ROLES.STAFF) {
-      const ownShopIds = await userShopRepository.findShopIdsByUserId(requestingUser._id);
-      let allShopIds = [...ownShopIds.map(String)];
+    // USER — no access
+    if (roleCode === ROLES.USER) {
+      throw Object.assign(new Error(MESSAGES.ACCESS_DENIED), { statusCode: 403 });
+    }
 
-      if (roleCode === ROLES.ADMIN) {
-        // ADMIN: also include shops of STAFFs they created
-        const createdStaffs = await userRepository.findUserIdsByCreatorAndRole(requestingUser._id, ROLES.STAFF);
-        const staffShopIds = await Promise.all(createdStaffs.map((id) => userShopRepository.findShopIdsByUserId(id)));
-        allShopIds = [...new Set([...allShopIds, ...staffShopIds.flat().map(String)])];
-      } else if (roleCode === ROLES.STAFF) {
-        // STAFF: also include shops of SHOP_OWNERs they created
-        const createdOwners = await userRepository.findUserIdsByCreatorAndRole(requestingUser._id, ROLES.SHOP_OWNER);
-        const ownerShopIds = await Promise.all(createdOwners.map((id) => userShopRepository.findShopIdsByUserId(id)));
-        allShopIds = [...new Set([...allShopIds, ...ownerShopIds.flat().map(String)])];
-      }
+    // SHOP_OWNER — only USER accounts linked via customer.userId for lends they created
+    if (roleCode === ROLES.SHOP_OWNER) {
+      const customerIds = await lendRepository.findDistinctCustomerIdsByCreator(requestingUser._id);
+      if (!customerIds.length) return [];
+      const customers = await customerRepository.findAll({ _id: { $in: customerIds }, userId: { $ne: null } });
+      const userIds = customers.map((c) => c.userId).filter(Boolean);
+      if (!userIds.length) return [];
+      filter._id = { $in: userIds };
+      const users = await userRepository.findAll(filter);
+      return users.map((u) => u.toSafeObject());
+    }
 
-      const allMappings = await Promise.all(allShopIds.map((sid) => userShopRepository.findByShopId(sid)));
-      const userIds = [...new Set(allMappings.flat().map((m) => m.userId?._id?.toString() ?? m.userId?.toString()))];
+    // ADMIN — own shop-mapped + directly created + under-staff created users
+    if (roleCode === ROLES.ADMIN) {
+      const ownShopIds = (await userShopRepository.findShopIdsByUserId(requestingUser._id)).map(String);
+      const createdStaffs = await userRepository.findUserIdsByCreatorAndRole(requestingUser._id, ROLES.STAFF);
+      const staffShopIds = (await Promise.all(createdStaffs.map((id) => userShopRepository.findShopIdsByUserId(id)))).flat().map(String);
+      const allShopIds = [...new Set([...ownShopIds, ...staffShopIds])];
+
+      const allMappings = (await Promise.all(allShopIds.map((sid) => userShopRepository.findByShopId(sid)))).flat();
+      const shopMappedIds = allMappings.map((m) => m.userId?._id?.toString() ?? m.userId?.toString());
+      const directlyCreatedIds = (await userRepository.findUserIdsByCreator(requestingUser._id)).map(String);
+      const underStaffCreatedIds = (await Promise.all(createdStaffs.map((id) => userRepository.findUserIdsByCreator(id)))).flat().map(String);
+
+      const userIds = [...new Set([...shopMappedIds, ...directlyCreatedIds, ...underStaffCreatedIds])];
+      filter._id = { $in: userIds };
+    }
+
+    // STAFF — own shop-mapped + directly created users
+    if (roleCode === ROLES.STAFF) {
+      const ownShopIds = (await userShopRepository.findShopIdsByUserId(requestingUser._id)).map(String);
+      const createdOwners = await userRepository.findUserIdsByCreatorAndRole(requestingUser._id, ROLES.SHOP_OWNER);
+      const ownerShopIds = (await Promise.all(createdOwners.map((id) => userShopRepository.findShopIdsByUserId(id)))).flat().map(String);
+      const allShopIds = [...new Set([...ownShopIds, ...ownerShopIds])];
+
+      const allMappings = (await Promise.all(allShopIds.map((sid) => userShopRepository.findByShopId(sid)))).flat();
+      const shopMappedIds = allMappings.map((m) => m.userId?._id?.toString() ?? m.userId?.toString());
+      const directlyCreatedIds = (await userRepository.findUserIdsByCreator(requestingUser._id)).map(String);
+
+      const userIds = [...new Set([...shopMappedIds, ...directlyCreatedIds])];
       filter._id = { $in: userIds };
     }
 
@@ -115,9 +143,8 @@ class UserService {
 
     await this._assertScope(user, requestingUser);
 
-    // Prevent privilege escalation — cannot assign a role higher than creator's level
     if (data.roleId) {
-      delete data.roleId; // role changes must go through dedicated role assignment
+      delete data.roleId;
     }
 
     if (data.mobileNumbers) {
@@ -168,39 +195,38 @@ class UserService {
     return user.toSafeObject();
   }
 
-  // Scope check — hierarchy-aware: ADMIN sees own+staff shops, STAFF sees own+shop_owner shops
   async _assertScope(targetUser, requestingUser) {
     const roleCode = requestingUser.roleId?.roleCode;
     if (roleCode === ROLES.SUPER_ADMIN) return;
 
-    // Role hierarchy — lower index = higher privilege
     const HIERARCHY = [ROLES.SUPER_ADMIN, ROLES.ADMIN, ROLES.STAFF, ROLES.SHOP_OWNER, ROLES.USER];
     const requesterLevel = HIERARCHY.indexOf(roleCode);
-    const targetRoleCode = targetUser.roleId?.roleCode ?? targetUser.roleId?.roleCode;
+    const targetRoleCode = targetUser.roleId?.roleCode;
     const targetLevel = HIERARCHY.indexOf(targetRoleCode);
 
-    // Cannot act on users with same or higher role
     if (targetLevel !== -1 && targetLevel <= requesterLevel) {
       throw Object.assign(new Error(MESSAGES.ACCESS_DENIED), { statusCode: 403 });
     }
 
     if (roleCode === ROLES.ADMIN || roleCode === ROLES.STAFF) {
-      const ownShopIds = await userShopRepository.findShopIdsByUserId(requestingUser._id);
-      let allShopIds = [...ownShopIds.map(String)];
+      const ownShopIds = (await userShopRepository.findShopIdsByUserId(requestingUser._id)).map(String);
+      let allShopIds = [...ownShopIds];
 
       if (roleCode === ROLES.ADMIN) {
         const createdStaffs = await userRepository.findUserIdsByCreatorAndRole(requestingUser._id, ROLES.STAFF);
-        const staffShopIds = await Promise.all(createdStaffs.map((id) => userShopRepository.findShopIdsByUserId(id)));
-        allShopIds = [...new Set([...allShopIds, ...staffShopIds.flat().map(String)])];
+        const staffShopIds = (await Promise.all(createdStaffs.map((id) => userShopRepository.findShopIdsByUserId(id)))).flat().map(String);
+        allShopIds = [...new Set([...allShopIds, ...staffShopIds])];
       } else {
         const createdOwners = await userRepository.findUserIdsByCreatorAndRole(requestingUser._id, ROLES.SHOP_OWNER);
-        const ownerShopIds = await Promise.all(createdOwners.map((id) => userShopRepository.findShopIdsByUserId(id)));
-        allShopIds = [...new Set([...allShopIds, ...ownerShopIds.flat().map(String)])];
+        const ownerShopIds = (await Promise.all(createdOwners.map((id) => userShopRepository.findShopIdsByUserId(id)))).flat().map(String);
+        allShopIds = [...new Set([...allShopIds, ...ownerShopIds])];
       }
 
       const targetShopIds = (await userShopRepository.findShopIdsByUserId(targetUser._id)).map(String);
       const hasOverlap = targetShopIds.some((id) => allShopIds.includes(id));
-      if (!hasOverlap) throw Object.assign(new Error(MESSAGES.ACCESS_DENIED), { statusCode: 403 });
+      const wasCreatedByMe = targetUser.createdBy?._id?.toString() === requestingUser._id.toString()
+        || targetUser.createdBy?.toString() === requestingUser._id.toString();
+      if (!hasOverlap && !wasCreatedByMe) throw Object.assign(new Error(MESSAGES.ACCESS_DENIED), { statusCode: 403 });
     }
   }
 }

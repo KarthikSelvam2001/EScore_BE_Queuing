@@ -19,11 +19,20 @@ jest.mock('../src/repositories/user.repository', () => ({
   softDeleteById: jest.fn(),
   updateSettings: jest.fn(),
   findUserIdsByCreatorAndRole: jest.fn(),
+  findUserIdsByCreator: jest.fn(),
 }));
 
 jest.mock('../src/repositories/userShop.repository', () => ({
   findShopIdsByUserId: jest.fn(),
   findByShopId: jest.fn(),
+}));
+
+jest.mock('../src/repositories/lend.repository', () => ({
+  findDistinctCustomerIdsByCreator: jest.fn().mockResolvedValue([]),
+}));
+
+jest.mock('../src/repositories/customer.repository', () => ({
+  findAll: jest.fn().mockResolvedValue([]),
 }));
 
 jest.mock('../src/repositories/role.repository', () => ({
@@ -219,6 +228,7 @@ describe('GET /api/v1/users', () => {
     userShopRepo.findShopIdsByUserId.mockResolvedValue([]);
     userShopRepo.findByShopId.mockResolvedValue([]);
     userRepo.findUserIdsByCreatorAndRole.mockResolvedValue([]);
+    userRepo.findUserIdsByCreator.mockResolvedValue([]);
   });
 
   it('200 — SUPER_ADMIN gets all users', async () => {

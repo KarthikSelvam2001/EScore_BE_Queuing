@@ -39,6 +39,10 @@ class UserRepository {
     return User.find({ createdBy: creatorId, isActive: true }).distinct('_id');
   }
 
+  findByMobileNumbers(numbers) {
+    return User.find({ 'mobileNumbers.number': { $in: numbers } }).distinct('_id');
+  }
+
   findUserIdsByCreatorAndRole(creatorId, roleCode) {
     return User.find({ createdBy: creatorId, isActive: true })
       .populate({ path: 'roleId', match: { roleCode } })

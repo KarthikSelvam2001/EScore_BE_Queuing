@@ -5,8 +5,25 @@ const roleRepository = require('../repositories/role.repository');
 const { MESSAGES, ROLES, AUTH } = require('../utils/constants');
 
 class ShopService {
-  async getAll() {
-    return shopRepository.findAll();
+  async getAll(requestingUser) {
+    const roleCode = requestingUser.roleId?.roleCode;
+
+    if (roleCode === ROLES.SUPER_ADMIN || roleCode === ROLES.ADMIN || roleCode === ROLES.STAFF) {
+      // ADMIN/STAFF: only their mapped shops
+      if (roleCode === ROLES.ADMIN || roleCode === ROLES.STAFF) {
+        const shopIds = await userShopRepository.findShopIdsByUserId(requestingUser._id);
+        return shopRepository.findByIds(shopIds);
+      }
+      // SUPER_ADMIN: all non-deleted shops
+      return shopRepository.findAll();
+    }
+
+    if (roleCode === ROLES.SHOP_OWNER) {
+      const shopIds = await userShopRepository.findShopIdsByUserId(requestingUser._id);
+      return shopRepository.findByIds(shopIds);
+    }
+
+    throw Object.assign(new Error(MESSAGES.ACCESS_DENIED), { statusCode: 403 });
   }
 
   async getById(id) {

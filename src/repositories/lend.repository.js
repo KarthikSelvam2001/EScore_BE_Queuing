@@ -34,6 +34,10 @@ class LendRepository {
       .sort({ createdAt: -1 });
   }
 
+  findDistinctCustomerIdsByCreator(createdBy) {
+    return Lend.find({ createdBy }).distinct('customerId');
+  }
+
   updateStatus(id, status) {
     return Lend.findByIdAndUpdate(id, { status }, { new: true });
   }

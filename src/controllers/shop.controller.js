@@ -6,7 +6,7 @@ const { HTTP_STATUS, MESSAGES } = require('../utils/constants');
 class ShopController {
   async getAll(req, res, next) {
     try {
-      const shops = await shopService.getAll();
+      const shops = await shopService.getAll(req.user);
       res.status(HTTP_STATUS.OK).json(ApiResponse.success({ message: MESSAGES.SHOP_FETCHED_ALL, shops }));
     } catch (error) {
       next(error);
