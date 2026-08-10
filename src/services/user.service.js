@@ -44,7 +44,8 @@ class UserService {
       if (existing) throw Object.assign(new Error(MESSAGES.DUPLICATE_MOBILE), { statusCode: 409 });
     }
 
-    const user = await userRepository.create(data);
+    const created = await userRepository.create(data);
+    const user = await userRepository.findById(created._id);
     return user.toSafeObject();
   }
 
@@ -130,7 +131,8 @@ class UserService {
     }
 
     const updated = await userRepository.updateById(id, data);
-    return updated.toSafeObject();
+    const refreshed = await userRepository.findById(updated._id);
+    return refreshed.toSafeObject();
   }
 
   async remove(id, requestingUser) {
@@ -145,7 +147,8 @@ class UserService {
     const user = await userRepository.findById(id);
     if (!user) throw Object.assign(new Error(MESSAGES.USER_NOT_FOUND), { statusCode: 404 });
     await this._assertScope(user, requestingUser);
-    const updated = await userRepository.updateStatus(id, isActive);
+    await userRepository.updateStatus(id, isActive);
+    const updated = await userRepository.findById(id);
     return updated.toSafeObject();
   }
 
