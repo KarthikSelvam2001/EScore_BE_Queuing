@@ -36,33 +36,33 @@ class ShopService {
     return shop;
   }
 
-  async create(data) {
+  async create(data, requestingUser) {
     const { ...shopData } = data;
 
-    // Always resolve SHOP_OWNER role internally — client never needs to pass roleId
     const role = await roleRepository.findByCode(ROLES.SHOP_OWNER);
     if (!role) throw Object.assign(new Error(MESSAGES.ROLE_NOT_FOUND), { statusCode: 404 });
 
-    // Check primary mobile not already registered
     const primaryMobile = shopData.mobileNumbers?.find((m) => m.isPrimary)?.number;
     if (primaryMobile) {
       const existing = await userRepository.findByPrimaryMobile(primaryMobile);
       if (existing) throw Object.assign(new Error(MESSAGES.DUPLICATE_MOBILE), { statusCode: 409 });
     }
 
-    const shop = await shopRepository.create(shopData);
+    const shop = await shopRepository.create({ ...shopData, createdBy: requestingUser._id });
 
     const user = await userRepository.create({
       name: shopData.personName,
       mobileNumbers: shopData.mobileNumbers,
       password: AUTH.DEFAULT_PASSWORD,
       roleId: role._id,
+      createdBy: requestingUser._id,
     });
 
     await userShopRepository.create({ userId: user._id, shopId: shop._id });
 
+    const populatedShop = await shopRepository.findById(shop._id);
     const populatedUser = await userRepository.findById(user._id);
-    return { shop, user: populatedUser.toSafeObject() };
+    return { shop: populatedShop, user: populatedUser.toSafeObject() };
   }
 
   async update(id, data) {

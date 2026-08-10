@@ -24,7 +24,7 @@ class ShopController {
 
   async create(req, res, next) {
     try {
-      const { shop, user } = await shopService.create(req.body);
+      const { shop, user } = await shopService.create(req.body, req.user);
       auditLogService.log({ userId: req.user?._id, action: 'create', module: 'shop', newData: shop, ipAddress: req.ip });
       res.status(HTTP_STATUS.CREATED).json(ApiResponse.success({ message: MESSAGES.SHOP_CREATED, shop, user }));
     } catch (error) {

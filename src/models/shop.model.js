@@ -34,6 +34,11 @@ const shopSchema = new mongoose.Schema(
       default: 'active',
     },
     deletedAt: { type: Date, default: null },
+    createdBy: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'User',
+      default: null,
+    },
   },
   { timestamps: true }
 );
