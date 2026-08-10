@@ -87,6 +87,10 @@ class UserRepository {
     );
   }
 
+  setIsFirst(userId, value) {
+    return User.findByIdAndUpdate(userId, { isFirst: value }, { new: true });
+  }
+
   addRefreshToken(userId, token) {
     return User.findByIdAndUpdate(userId, { $push: { refreshTokens: token } }, { new: true });
   }

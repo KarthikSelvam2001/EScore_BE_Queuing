@@ -174,6 +174,7 @@ class AuthService {
 
     const hashed = await bcrypt.hash(newPassword, AUTH.BCRYPT_ROUNDS);
     await userRepository.updatePassword(mobileNumber, hashed);
+    await userRepository.setIsFirst(user._id, true);
     auditLogService.log({ userId: user._id, action: 'change_password', module: 'auth', newData: { mobileNumber } });
     return { message: MESSAGES.CHANGE_PASSWORD_SUCCESS };
   }

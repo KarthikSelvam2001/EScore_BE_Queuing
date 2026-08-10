@@ -44,6 +44,7 @@ const userSchema = new mongoose.Schema(
       default: null,
     },
     isActive: { type: Boolean, default: true },
+    isFirst: { type: Boolean, default: false },
     settings: {
       isDark: { type: Boolean, default: false },
       fontFamily: { type: String, default: 'Inter' },
