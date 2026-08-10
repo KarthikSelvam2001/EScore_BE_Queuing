@@ -91,6 +91,18 @@ userSchema.methods.toSafeObject = function () {
       : obj.roleId ?? null;
   delete obj.roleId;
 
+  if (obj.createdBy && typeof obj.createdBy === 'object') {
+    const cb = obj.createdBy;
+    obj.createdBy = {
+      _id: cb._id,
+      name: cb.name,
+      mobileNumbers: cb.mobileNumbers,
+      role: cb.roleId && typeof cb.roleId === 'object'
+        ? { _id: cb.roleId._id, roleName: cb.roleId.roleName, roleCode: cb.roleId.roleCode }
+        : null,
+    };
+  }
+
   return obj;
 };
 

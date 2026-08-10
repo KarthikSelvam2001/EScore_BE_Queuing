@@ -4,7 +4,7 @@ class UserRepository {
   findById(id) {
     return User.findById(id)
       .populate({ path: 'roleId', populate: { path: 'permissions' } })
-      .populate('createdBy', 'name mobileNumbers');
+      .populate({ path: 'createdBy', select: 'name mobileNumbers roleId', populate: { path: 'roleId', select: 'roleName roleCode' } });
   }
 
   findByPrimaryMobile(number) {
@@ -18,18 +18,20 @@ class UserRepository {
   // Login: match primary mobile
   findByMobileForAuth(number) {
     return User.findOne({ mobileNumbers: { $elemMatch: { number, isPrimary: true } } })
-      .populate({ path: 'roleId', populate: { path: 'permissions' } });
+      .populate({ path: 'roleId', populate: { path: 'permissions' } })
+      .populate({ path: 'createdBy', select: 'name mobileNumbers roleId', populate: { path: 'roleId', select: 'roleName roleCode' } });
   }
 
   findByRefreshToken(token) {
     return User.findOne({ refreshTokens: token })
-      .populate({ path: 'roleId', populate: { path: 'permissions' } });
+      .populate({ path: 'roleId', populate: { path: 'permissions' } })
+      .populate({ path: 'createdBy', select: 'name mobileNumbers roleId', populate: { path: 'roleId', select: 'roleName roleCode' } });
   }
 
   findAll(filter = {}) {
     return User.find(filter)
       .populate('roleId')
-      .populate('createdBy', 'name mobileNumbers')
+      .populate({ path: 'createdBy', select: 'name mobileNumbers roleId', populate: { path: 'roleId', select: 'roleName roleCode' } })
       .sort({ createdAt: -1 });
   }
 
