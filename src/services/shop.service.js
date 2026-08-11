@@ -4,18 +4,30 @@ const userShopRepository = require('../repositories/userShop.repository');
 const roleRepository = require('../repositories/role.repository');
 const { MESSAGES, ROLES, AUTH } = require('../utils/constants');
 
+const _collectShopIds = async (userId, roleCode) => {
+  const ownShopIds = (await userShopRepository.findShopIdsByUserId(userId)).map(String);
+  if (roleCode === ROLES.ADMIN) {
+    const createdStaffs = await userRepository.findUserIdsByCreatorAndRole(userId, ROLES.STAFF);
+    const staffShopIds = (await Promise.all(createdStaffs.map((id) => userShopRepository.findShopIdsByUserId(id)))).flat().map(String);
+    return [...new Set([...ownShopIds, ...staffShopIds])];
+  }
+  if (roleCode === ROLES.STAFF) {
+    const createdOwners = await userRepository.findUserIdsByCreatorAndRole(userId, ROLES.SHOP_OWNER);
+    const ownerShopIds = (await Promise.all(createdOwners.map((id) => userShopRepository.findShopIdsByUserId(id)))).flat().map(String);
+    return [...new Set([...ownShopIds, ...ownerShopIds])];
+  }
+  return ownShopIds;
+};
+
 class ShopService {
   async getAll(requestingUser) {
     const roleCode = requestingUser.roleId?.roleCode;
 
-    if (roleCode === ROLES.SUPER_ADMIN || roleCode === ROLES.ADMIN || roleCode === ROLES.STAFF) {
-      // ADMIN/STAFF: only their mapped shops
-      if (roleCode === ROLES.ADMIN || roleCode === ROLES.STAFF) {
-        const shopIds = await userShopRepository.findShopIdsByUserId(requestingUser._id);
-        return shopRepository.findByIds(shopIds);
-      }
-      // SUPER_ADMIN: all non-deleted shops
-      return shopRepository.findAll();
+    if (roleCode === ROLES.SUPER_ADMIN) return shopRepository.findAll();
+
+    if (roleCode === ROLES.ADMIN || roleCode === ROLES.STAFF) {
+      const shopIds = await _collectShopIds(requestingUser._id, roleCode);
+      return shopRepository.findByIds(shopIds);
     }
 
     if (roleCode === ROLES.SHOP_OWNER) {
@@ -60,6 +72,11 @@ class ShopService {
 
     await userShopRepository.create({ userId: user._id, shopId: shop._id });
 
+    // Also map the creator (ADMIN/SUPER_ADMIN) to the shop so they can see it
+    if (requestingUser._id.toString() !== user._id.toString()) {
+      await userShopRepository.create({ userId: requestingUser._id, shopId: shop._id });
+    }
+
     const populatedShop = await shopRepository.findById(shop._id);
     const populatedUser = await userRepository.findById(user._id);
     return { shop: populatedShop, user: populatedUser.toSafeObject() };
@@ -67,7 +84,25 @@ class ShopService {
 
   async update(id, data) {
     await this.getById(id);
-    return shopRepository.updateById(id, data);
+    const updatedShop = await shopRepository.updateById(id, data);
+
+    // Sync SHOP_OWNER user — name (personName) and mobileNumbers
+    const userUpdate = {};
+    if (data.personName) userUpdate.name = data.personName;
+    if (data.mobileNumbers) userUpdate.mobileNumbers = data.mobileNumbers;
+
+    if (Object.keys(userUpdate).length) {
+      const mappings = await userShopRepository.findByShopId(id);
+      const shopOwnerRole = await roleRepository.findByCode(ROLES.SHOP_OWNER);
+      const shopOwnerMapping = mappings.find(
+        (m) => m.userId?.roleId?.toString() === shopOwnerRole?._id?.toString()
+      );
+      if (shopOwnerMapping?.userId?._id) {
+        await userRepository.updateById(shopOwnerMapping.userId._id, userUpdate);
+      }
+    }
+
+    return updatedShop;
   }
 
   async remove(id) {

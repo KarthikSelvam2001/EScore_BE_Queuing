@@ -2,6 +2,7 @@ const jwt = require('jsonwebtoken');
 const config = require('../config/env.config');
 const ApiResponse = require('../models/response.model');
 const userRepository = require('../repositories/user.repository');
+const userShopRepository = require('../repositories/userShop.repository');
 const { HTTP_STATUS, MESSAGES } = require('../utils/constants');
 
 const _extractToken = (req) => {
@@ -32,7 +33,10 @@ const authenticateJwt = async (req, res, next) => {
       return res.status(HTTP_STATUS.UNAUTHORIZED).json(ApiResponse.error(MESSAGES.ACCOUNT_DEACTIVATED));
     }
 
+    // Attach primary shopId for SHOP_OWNER (first mapped shop)
+    const shopMappings = await userShopRepository.findShopIdsByUserId(user._id);
     req.user = user;
+    req.user.shopId = shopMappings.length ? shopMappings[0] : null;
     next();
   } catch {
     return res.status(HTTP_STATUS.UNAUTHORIZED).json(ApiResponse.error(MESSAGES.INVALID_TOKEN));

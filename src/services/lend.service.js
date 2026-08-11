@@ -42,6 +42,9 @@ const _findOrCreateCustomer = async (name, aadhaarNumber, mobileNumbers, address
 
   if (!customer) {
     customer = await customerRepo.create({ name, aadhaarNumber, mobileNumbers, addresses });
+  } else if (customer.name === 'Unknown' || customer.aadhaarNumber === '000000000000') {
+    // Update dummy customer created by credit score OTP with real details
+    customer = await customerRepo.updateById(customer._id, { name, aadhaarNumber, addresses });
   }
 
   return customer;
@@ -204,6 +207,17 @@ const create = async (data, userId, shopId) => {
 
   const customer = await _findOrCreateCustomer(name, aadhaarNumber, mobileNumbers, addresses);
 
+  // Prevent duplicate lend: same customer + amount + endDate + createdBy within 10 seconds
+  const tenSecondsAgo = new Date(Date.now() - 10000);
+  const existing = await lendRepo.findOne({
+    customerId: customer._id,
+    createdBy: userId,
+    lendAmount,
+    endDate: new Date(endDate),
+    createdAt: { $gte: tenSecondsAgo },
+  });
+  if (existing) return existing;
+
   const lend = await lendRepo.create({
     customerId: customer._id,
     createdBy: userId,
@@ -330,7 +344,10 @@ const getSummary = async (primaryMobile, filters = {}) => {
   const completed = allLends.filter((l) => l.status === 'completed').length;
   const overdue = allLends.filter((l) => l.status === 'overdue').length;
 
-  const creditScore = Math.max(0, 100 - overdue * 10);
+  const { BASE_SCORE, COMPLETED_BONUS, OVERDUE_PENALTY } = CREDIT_SCORE;
+  const creditScore = totalLend === 0
+    ? BASE_SCORE
+    : Math.min(100, Math.max(0, BASE_SCORE + completed * COMPLETED_BONUS - overdue * OVERDUE_PENALTY));
   const { label: scoreLabel } = CREDIT_SCORE.SCORE_LABELS.find(
     (r) => creditScore >= r.min && creditScore <= r.max
   ) || { label: 'Very Poor' };

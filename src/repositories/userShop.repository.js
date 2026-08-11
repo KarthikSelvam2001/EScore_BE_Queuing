@@ -6,7 +6,7 @@ class UserShopRepository {
   }
 
   findByShopId(shopId) {
-    return UserShop.find({ shopId }).populate('userId');
+    return UserShop.find({ shopId }).populate({ path: 'userId', populate: { path: 'roleId' } });
   }
 
   findByUserAndShop(userId, shopId) {

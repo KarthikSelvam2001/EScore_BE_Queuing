@@ -2,12 +2,22 @@ const jwt = require('jsonwebtoken');
 const bcrypt = require('bcryptjs');
 const crypto = require('crypto');
 const userRepository = require('../repositories/user.repository');
+const userShopRepository = require('../repositories/userShop.repository');
 const smsService = require('./sms.service');
 const auditLogService = require('./auditLog.service');
 const config = require('../config/env.config');
 const { AUTH, MESSAGES, ROLES } = require('../utils/constants');
 
 class AuthService {
+  // ─── Shop Helper ─────────────────────────────────────────────────────────────
+
+  async _attachShop(user, safeUser) {
+    const mappings = await userShopRepository.findByUserId(user._id);
+    const shops = mappings.map((m) => m.shopId).filter(Boolean);
+    safeUser.shops = shops;
+    return safeUser;
+  }
+
   // ─── Token Helpers ───────────────────────────────────────────────────────────
 
   _generateAccessToken(payload) {
@@ -65,7 +75,8 @@ class AuthService {
 
     await userRepository.addRefreshToken(user._id, refreshToken);
     auditLogService.log({ userId: user._id, action: 'login', module: 'auth', newData: { mobileNumber } });
-    return { accessToken, refreshToken, user: user.toSafeObject() };
+    const safeUser = await this._attachShop(user, user.toSafeObject());
+    return { accessToken, refreshToken, user: safeUser };
   }
 
   // ─── Refresh Token ───────────────────────────────────────────────────────────
@@ -95,10 +106,11 @@ class AuthService {
     await userRepository.removeRefreshToken(user._id, token);
     await userRepository.addRefreshToken(user._id, newRefreshToken);
     auditLogService.log({ userId: user._id, action: 'login', module: 'auth', newData: { tokenRotated: true } });
+    const safeUser = await this._attachShop(user, user.toSafeObject());
     return {
       accessToken: newAccessToken,
       refreshToken: newRefreshToken,
-      user: user.toSafeObject(),
+      user: safeUser,
     };
   }
 
@@ -155,6 +167,7 @@ class AuthService {
 
     const hashed = await bcrypt.hash(newPassword, AUTH.BCRYPT_ROUNDS);
     await userRepository.updatePassword(mobileNumber, hashed);
+    await userRepository.setIsFirst(user._id, true);
     auditLogService.log({ userId: user._id, action: 'reset_password', module: 'auth', newData: { mobileNumber } });
     return { message: MESSAGES.PASSWORD_RESET_SUCCESS };
   }

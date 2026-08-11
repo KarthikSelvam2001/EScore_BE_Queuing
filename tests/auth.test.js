@@ -22,6 +22,11 @@ jest.mock('../src/repositories/user.repository', () => ({
   updateOtp: jest.fn(),
   clearOtp: jest.fn(),
   updatePassword: jest.fn(),
+  setIsFirst: jest.fn(),
+}));
+
+jest.mock('../src/repositories/userShop.repository', () => ({
+  findByUserId: jest.fn().mockResolvedValue([]),
 }));
 
 const userRepo = require('../src/repositories/user.repository');

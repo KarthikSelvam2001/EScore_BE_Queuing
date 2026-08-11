@@ -2,15 +2,15 @@ const Shop = require('../models/shop.model');
 
 class ShopRepository {
   findAll() {
-    return Shop.find({ deletedAt: null }).populate('createdBy', 'name mobileNumbers').sort({ name: 1 });
+    return Shop.find({ deletedAt: null }).populate({ path: 'createdBy', select: 'name mobileNumbers roleId', populate: { path: 'roleId', select: 'roleName roleCode' } }).sort({ name: 1 });
   }
 
   findByIds(ids) {
-    return Shop.find({ _id: { $in: ids }, deletedAt: null }).populate('createdBy', 'name mobileNumbers').sort({ name: 1 });
+    return Shop.find({ _id: { $in: ids }, deletedAt: null }).populate({ path: 'createdBy', select: 'name mobileNumbers roleId', populate: { path: 'roleId', select: 'roleName roleCode' } }).sort({ name: 1 });
   }
 
   findById(id) {
-    return Shop.findById(id).populate('createdBy', 'name mobileNumbers');
+    return Shop.findById(id).populate({ path: 'createdBy', select: 'name mobileNumbers roleId', populate: { path: 'roleId', select: 'roleName roleCode' } });
   }
 
   create(data) {

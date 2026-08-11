@@ -211,22 +211,28 @@ class UserService {
     if (roleCode === ROLES.ADMIN || roleCode === ROLES.STAFF) {
       const ownShopIds = (await userShopRepository.findShopIdsByUserId(requestingUser._id)).map(String);
       let allShopIds = [...ownShopIds];
+      let allSubCreatorIds = [];
 
       if (roleCode === ROLES.ADMIN) {
         const createdStaffs = await userRepository.findUserIdsByCreatorAndRole(requestingUser._id, ROLES.STAFF);
         const staffShopIds = (await Promise.all(createdStaffs.map((id) => userShopRepository.findShopIdsByUserId(id)))).flat().map(String);
         allShopIds = [...new Set([...allShopIds, ...staffShopIds])];
+        allSubCreatorIds = createdStaffs.map(String);
       } else {
         const createdOwners = await userRepository.findUserIdsByCreatorAndRole(requestingUser._id, ROLES.SHOP_OWNER);
         const ownerShopIds = (await Promise.all(createdOwners.map((id) => userShopRepository.findShopIdsByUserId(id)))).flat().map(String);
         allShopIds = [...new Set([...allShopIds, ...ownerShopIds])];
+        allSubCreatorIds = createdOwners.map(String);
       }
 
       const targetShopIds = (await userShopRepository.findShopIdsByUserId(targetUser._id)).map(String);
       const hasOverlap = targetShopIds.some((id) => allShopIds.includes(id));
-      const wasCreatedByMe = targetUser.createdBy?._id?.toString() === requestingUser._id.toString()
-        || targetUser.createdBy?.toString() === requestingUser._id.toString();
-      if (!hasOverlap && !wasCreatedByMe) throw Object.assign(new Error(MESSAGES.ACCESS_DENIED), { statusCode: 403 });
+      const targetCreatedBy = targetUser.createdBy?._id?.toString() ?? targetUser.createdBy?.toString();
+      const wasCreatedByMe = targetCreatedBy === requestingUser._id.toString();
+      const wasCreatedBySubCreator = allSubCreatorIds.includes(targetCreatedBy);
+      if (!hasOverlap && !wasCreatedByMe && !wasCreatedBySubCreator) {
+        throw Object.assign(new Error(MESSAGES.ACCESS_DENIED), { statusCode: 403 });
+      }
     }
   }
 }

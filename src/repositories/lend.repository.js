@@ -1,6 +1,10 @@
 const Lend = require('../models/lend.model');
 
 class LendRepository {
+  findOne(filter = {}) {
+    return Lend.findOne(filter);
+  }
+
   create(data) {
     return Lend.create(data);
   }
