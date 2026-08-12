@@ -54,7 +54,7 @@ class UserRepository {
   }
 
   updateById(id, data) {
-    return User.findByIdAndUpdate(id, data, { new: true, runValidators: true })
+    return User.findByIdAndUpdate(id, { $set: data }, { new: true, runValidators: true })
       .populate('roleId');
   }
 

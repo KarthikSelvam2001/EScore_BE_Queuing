@@ -11,6 +11,7 @@ const {
   lendOtpVerifyValidator,
   lendSummaryValidator,
 } = require('../validators/lend.validator');
+const { uploadGstBill } = require('../middleware/upload.middleware');
 
 /**
  * @swagger
@@ -225,7 +226,7 @@ const {
  *       404:
  *         description: Customer not found and name/aadhaarNumber not provided for auto-registration
  */
-router.post('/lends/request-otp', authenticateJwt, authorize('lend.create'), ...lendOtpRequestValidator, controller.requestOtp);
+router.post('/lends/request-otp', authenticateJwt, authorize('lend.create'), uploadGstBill, ...lendOtpRequestValidator, controller.requestOtp);
 
 /**
  * @swagger
@@ -522,7 +523,7 @@ router.post('/lends/summary', authenticateJwt, authorize('lend.read'), ...lendSu
  *       409:
  *         description: Aadhaar linked to a different mobile number
  */
-router.post('/lends', authenticateJwt, authorize('lend.create'), ...createLendValidator, controller.create);
+router.post('/lends', authenticateJwt, authorize('lend.create'), uploadGstBill, ...createLendValidator, controller.create);
 
 /**
  * @swagger

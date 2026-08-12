@@ -10,6 +10,7 @@ const {
   updateSettingsValidator,
   mongoIdParamValidator,
 } = require('../validators/user.validator');
+const { uploadProfilePhoto } = require('../middleware/upload.middleware');
 
 /**
  * @swagger
@@ -99,7 +100,7 @@ const {
  *       409:
  *         description: Mobile number already registered
  */
-router.post('/users', authenticateJwt, authorize('user.create'), ...createUserValidator, (req, res, next) => userController.create(req, res, next));
+router.post('/users', authenticateJwt, authorize('user.create'), uploadProfilePhoto, ...createUserValidator, (req, res, next) => userController.create(req, res, next));
 
 /**
  * @swagger
@@ -250,7 +251,7 @@ router.get('/users/:id', authenticateJwt, authorize('user.read'), ...mongoIdPara
  *       409:
  *         description: Mobile number already registered
  */
-router.put('/users/:id', authenticateJwt, authorize('user.update'), ...updateUserValidator, (req, res, next) => userController.update(req, res, next));
+router.put('/users/:id', authenticateJwt, authorize('user.update'), uploadProfilePhoto, ...updateUserValidator, (req, res, next) => userController.update(req, res, next));
 
 /**
  * @swagger

@@ -18,3 +18,7 @@ build/
 *.swp
 *.swo
 Thumbs.db
+
+# Uploaded files
+uploads/*
+!uploads/.gitkeep

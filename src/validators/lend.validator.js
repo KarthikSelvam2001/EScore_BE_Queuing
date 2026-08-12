@@ -2,12 +2,27 @@ const { body, param } = require('express-validator');
 const { validationResult } = require('express-validator');
 const { HTTP_STATUS } = require('../utils/constants');
 const ApiResponse = require('../models/response.model');
-const { validateFileField } = require('./fileField.validator');
 
 const handle = (req, res, next) => {
   const errors = validationResult(req);
   if (!errors.isEmpty())
     return res.status(HTTP_STATUS.BAD_REQUEST).json(ApiResponse.error(errors.array()[0].msg));
+  next();
+};
+
+const parseArrayFields = (...fields) => (req, res, next) => {
+  fields.forEach((field) => {
+    if (req.body[field] && typeof req.body[field] === 'string') {
+      try { req.body[field] = JSON.parse(req.body[field]); } catch { /* leave as-is */ }
+    }
+  });
+  next();
+};
+
+const parseLendData = (req, res, next) => {
+  if (req.body.lendData && typeof req.body.lendData === 'string') {
+    try { req.body.lendData = JSON.parse(req.body.lendData); } catch { /* leave as-is */ }
+  }
   next();
 };
 
@@ -23,6 +38,7 @@ const addressValidator = (field) => [
 ];
 
 const createLendValidator = [
+  parseArrayFields('mobileNumbers', 'addresses'),
   // Customer personal details
   body('name').trim().notEmpty().withMessage('Name is required'),
   body('aadhaarNumber')
@@ -79,9 +95,9 @@ const createLendValidator = [
     .optional({ nullable: true })
     .trim()
     .custom((val, { req }) => {
-      if (req.body.hasGst === true && !val)
+      if (req.body.hasGst === true && !val && !req.file)
         throw new Error('GST bill file is required when hasGst is true');
-      return validateFileField(val);
+      return true;
     }),
   body('confirmed')
     .notEmpty()
@@ -103,6 +119,8 @@ const mobileParamValidator = [
 ];
 
 const lendOtpRequestValidator = [
+  parseLendData,
+  parseArrayFields('addresses'),
   body('primaryMobile')
     .trim().notEmpty().withMessage('Primary mobile number is required')
     .matches(/^\d{10}$/).withMessage('Mobile number must be exactly 10 digits'),
@@ -136,9 +154,9 @@ const lendOtpRequestValidator = [
   body('lendData.gstBillFile')
     .optional({ nullable: true }).trim()
     .custom((val, { req }) => {
-      if (req.body.lendData?.hasGst === true && !val)
+      if (req.body.lendData?.hasGst === true && !val && !req.file)
         throw new Error('GST bill file is required when hasGst is true');
-      return validateFileField(val);
+      return true;
     }),
   handle,
 ];

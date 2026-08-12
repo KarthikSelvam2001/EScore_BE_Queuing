@@ -48,6 +48,7 @@ class AuthService {
       const byMobile = await userRepository.findByPrimaryMobile(primaryMobile);
       if (byMobile) throw Object.assign(new Error(MESSAGES.DUPLICATE_MOBILE), { statusCode: 409 });
     }
+    data.isFirst = false;
     const user = await userRepository.create(data);
     auditLogService.log({ userId: user._id, action: 'register', module: 'auth', newData: { mobileNumbers: data.mobileNumbers } });
     return user.toSafeObject();
@@ -167,7 +168,7 @@ class AuthService {
 
     const hashed = await bcrypt.hash(newPassword, AUTH.BCRYPT_ROUNDS);
     await userRepository.updatePassword(mobileNumber, hashed);
-    await userRepository.setIsFirst(user._id, true);
+    await userRepository.setIsFirst(user._id, false);
     auditLogService.log({ userId: user._id, action: 'reset_password', module: 'auth', newData: { mobileNumber } });
     return { message: MESSAGES.PASSWORD_RESET_SUCCESS };
   }
@@ -187,7 +188,7 @@ class AuthService {
 
     const hashed = await bcrypt.hash(newPassword, AUTH.BCRYPT_ROUNDS);
     await userRepository.updatePassword(mobileNumber, hashed);
-    await userRepository.setIsFirst(user._id, true);
+    await userRepository.setIsFirst(user._id, false);
     auditLogService.log({ userId: user._id, action: 'change_password', module: 'auth', newData: { mobileNumber } });
     return { message: MESSAGES.CHANGE_PASSWORD_SUCCESS };
   }

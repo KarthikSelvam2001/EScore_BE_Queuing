@@ -68,6 +68,7 @@ class ShopService {
       password: AUTH.DEFAULT_PASSWORD,
       roleId: role._id,
       createdBy: requestingUser._id,
+      isFirst: true,
     });
 
     await userShopRepository.create({ userId: user._id, shopId: shop._id });

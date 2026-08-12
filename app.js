@@ -1,5 +1,6 @@
 require('express-async-errors');
 const express = require('express');
+const path = require('path');
 const morgan = require('morgan');
 const mongoSanitize = require('express-mongo-sanitize');
 const swaggerUi = require('swagger-ui-express');
@@ -32,6 +33,9 @@ if (config.NODE_ENV !== 'production') {
     swaggerUi.setup(swaggerSpec, { customSiteTitle: 'EScore API Docs' })
   );
 }
+
+// Static uploads
+app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
 
 // Routes
 app.use(`/api/${config.API_VERSION}`, routes);

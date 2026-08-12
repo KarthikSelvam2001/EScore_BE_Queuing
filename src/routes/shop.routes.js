@@ -9,6 +9,7 @@ const {
   updateStatusValidator,
   mongoIdParamValidator,
 } = require('../validators/shop.validator');
+const { uploadLogo } = require('../middleware/upload.middleware');
 
 /**
  * @swagger
@@ -184,7 +185,7 @@ const {
  *       409:
  *         description: Mobile number already registered
  */
-router.post('/shops', authenticateJwt, authorize('shop.create'), ...createShopValidator, shopController.create.bind(shopController));
+router.post('/shops', authenticateJwt, authorize('shop.create'), uploadLogo, ...createShopValidator, shopController.create.bind(shopController));
 
 /**
  * @swagger
@@ -332,7 +333,7 @@ router.get('/shops/:id', authenticateJwt, authorize('shop.read'), ...mongoIdPara
  *       404:
  *         description: Shop not found
  */
-router.put('/shops/:id', authenticateJwt, authorize('shop.update'), ...updateShopValidator, shopController.update.bind(shopController));
+router.put('/shops/:id', authenticateJwt, authorize('shop.update'), uploadLogo, ...updateShopValidator, shopController.update.bind(shopController));
 
 /**
  * @swagger

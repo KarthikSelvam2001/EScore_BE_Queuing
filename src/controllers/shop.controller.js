@@ -24,6 +24,7 @@ class ShopController {
 
   async create(req, res, next) {
     try {
+      if (req.file) req.body.shopLogo = `/uploads/shop-logos/${req.file.filename}`;
       const { shop, user } = await shopService.create(req.body, req.user);
       auditLogService.log({ userId: req.user?._id, action: 'create', module: 'shop', newData: shop, ipAddress: req.ip });
       res.status(HTTP_STATUS.CREATED).json(ApiResponse.success({ message: MESSAGES.SHOP_CREATED, shop, user }));
@@ -34,6 +35,7 @@ class ShopController {
 
   async update(req, res, next) {
     try {
+      if (req.file) req.body.shopLogo = `/uploads/shop-logos/${req.file.filename}`;
       const old = await shopService.getById(req.params.id);
       const shop = await shopService.update(req.params.id, req.body);
       auditLogService.log({ userId: req.user?._id, action: 'update', module: 'shop', oldData: old, newData: shop, ipAddress: req.ip });

@@ -52,7 +52,7 @@ const _findOrCreateCustomer = async (name, aadhaarNumber, mobileNumbers, address
 
 // ── Auto-create USER account for customer if not exists ──────────────────────
 
-const _ensureUserAccount = async (customer) => {
+const _ensureUserAccount = async (customer, createdBy) => {
   const primaryMobile = customer.getPrimaryMobile();
   if (!primaryMobile || !customer.name) return;
 
@@ -68,6 +68,8 @@ const _ensureUserAccount = async (customer) => {
       addresses: customer.addresses || [],
       password: AUTH.DEFAULT_PASSWORD,
       roleId: userRole._id,
+      createdBy: createdBy || null,
+      isFirst: true,
     });
   }
 
@@ -133,7 +135,7 @@ const requestOtp = async (primaryMobile, lendData, userId, shopId, customerData 
 
 // ── Step 2: verify OTP + create lend ─────────────────────────────────────────
 
-const verifyOtpAndCreate = async (primaryMobile, otp) => {
+const verifyOtpAndCreate = async (primaryMobile, otp, requestingUserId) => {
   const customer = await customerRepo.findByPrimaryMobile(primaryMobile);
   if (!customer) {
     const err = new Error(MESSAGES.CUSTOMER_NOT_FOUND);
@@ -171,10 +173,11 @@ const verifyOtpAndCreate = async (primaryMobile, otp) => {
   await customerRepo.setVerifiedAndClearPending(customer._id);
 
   const { lendAmount, endDate, remarks, hasGst, gstInvoiceNumber, gstBillFile, createdBy, shopId } = pending;
+  const effectiveCreatedBy = requestingUserId || createdBy;
 
   const lend = await lendRepo.create({
     customerId: customer._id,
-    createdBy,
+    createdBy: effectiveCreatedBy,
     shopId: shopId || null,
     lendAmount,
     endDate,
@@ -185,8 +188,8 @@ const verifyOtpAndCreate = async (primaryMobile, otp) => {
     confirmed: true,
   });
 
-  auditLogService.log({ userId: createdBy, action: 'create', module: 'lend', newData: lend.toObject(), ipAddress: null });
-  await _ensureUserAccount(customer);
+  auditLogService.log({ userId: effectiveCreatedBy, action: 'create', module: 'lend', newData: lend.toObject(), ipAddress: null });
+  await _ensureUserAccount(customer, effectiveCreatedBy);
 
   const primaryAddr = customer.addresses?.[0];
   return {
@@ -251,7 +254,7 @@ const create = async (data, userId, shopId) => {
   });
 
   auditLogService.log({ userId, action: 'create', module: 'lend', newData: lend.toObject(), ipAddress: null });
-  await _ensureUserAccount(customer);
+  await _ensureUserAccount(customer, userId);
   return lend;
 };
 

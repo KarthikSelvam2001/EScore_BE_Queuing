@@ -2,12 +2,20 @@ const { body, param } = require('express-validator');
 const { validationResult } = require('express-validator');
 const { HTTP_STATUS } = require('../utils/constants');
 const ApiResponse = require('../models/response.model');
-const { validateImageField } = require('./fileField.validator');
 
 const handle = (req, res, next) => {
   const errors = validationResult(req);
   if (!errors.isEmpty())
     return res.status(HTTP_STATUS.BAD_REQUEST).json(ApiResponse.error(errors.array()[0].msg));
+  next();
+};
+
+const parseArrayFields = (...fields) => (req, res, next) => {
+  fields.forEach((field) => {
+    if (req.body[field] && typeof req.body[field] === 'string') {
+      try { req.body[field] = JSON.parse(req.body[field]); } catch { /* leave as-is */ }
+    }
+  });
   next();
 };
 
@@ -35,6 +43,7 @@ const addressRules = [
 ];
 
 const createShopValidator = [
+  parseArrayFields('mobileNumbers', 'addresses'),
   body('name').trim().notEmpty().withMessage('Shop name is required'),
   body('personName').trim().notEmpty().withMessage('Person name is required'),
   body('aadhaarNumber')
@@ -44,7 +53,7 @@ const createShopValidator = [
     .withMessage('Aadhaar must be 12 digits')
     .isNumeric()
     .withMessage('Aadhaar must contain only numbers'),
-  body('logo').optional({ nullable: true }).trim().custom(validateImageField),
+  body('shopLogo').optional({ nullable: true }).trim(),
   ...mobileRules,
   ...addressRules,
   body('hasGst').optional().isBoolean().withMessage('hasGst must be a boolean'),
@@ -60,6 +69,7 @@ const createShopValidator = [
 ];
 
 const updateShopValidator = [
+  parseArrayFields('mobileNumbers', 'addresses'),
   param('id').isMongoId().withMessage('Invalid shop ID'),
   body('name').optional().trim().notEmpty().withMessage('Shop name cannot be empty'),
   body('personName').optional().trim().notEmpty().withMessage('Person name cannot be empty'),
@@ -70,7 +80,7 @@ const updateShopValidator = [
     .withMessage('Aadhaar must be 12 digits')
     .isNumeric()
     .withMessage('Aadhaar must contain only numbers'),
-  body('logo').optional({ nullable: true }).trim().custom(validateImageField),
+  body('shopLogo').optional({ nullable: true }).trim(),
   body('mobileNumbers').optional().isArray(),
   body('mobileNumbers.*.number')
     .optional()

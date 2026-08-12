@@ -6,6 +6,7 @@ const { HTTP_STATUS, MESSAGES } = require('../utils/constants');
 class UserController {
   async create(req, res, next) {
     try {
+      if (req.file) req.body.profilePhoto = `/uploads/profiles/${req.file.filename}`;
       const user = await userService.create(req.body, req.user);
       auditLogService.log({ userId: req.user._id, action: 'create', module: 'user', newData: user, ipAddress: req.ip });
       res.status(HTTP_STATUS.CREATED).json(ApiResponse.success({ message: MESSAGES.USER_CREATED, user }));
@@ -34,6 +35,7 @@ class UserController {
 
   async update(req, res, next) {
     try {
+      if (req.file) req.body.profilePhoto = `/uploads/profiles/${req.file.filename}`;
       const old = await userService.getById(req.params.id, req.user);
       const user = await userService.update(req.params.id, req.body, req.user);
       auditLogService.log({ userId: req.user._id, action: 'update', module: 'user', oldData: old, newData: user, ipAddress: req.ip });

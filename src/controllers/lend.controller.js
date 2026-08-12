@@ -4,6 +4,7 @@ const { HTTP_STATUS, MESSAGES } = require('../utils/constants');
 
 const create = async (req, res, next) => {
   try {
+    if (req.file) req.body.gstBillFile = `/uploads/gst-bills/${req.file.filename}`;
     const lend = await lendService.create(req.body, req.user._id, req.user.shopId);
     res.status(HTTP_STATUS.CREATED).json(ApiResponse.success({ message: MESSAGES.LEND_CREATED, lend }));
   } catch (error) {
@@ -31,6 +32,7 @@ const getById = async (req, res, next) => {
 
 const requestOtp = async (req, res, next) => {
   try {
+    if (req.file) req.body.lendData = { ...req.body.lendData, gstBillFile: `/uploads/gst-bills/${req.file.filename}` };
     const { primaryMobile, lendData, name, aadhaarNumber, addresses } = req.body;
     const result = await lendService.requestOtp(primaryMobile, lendData, req.user._id, req.user.shopId, { name, aadhaarNumber, addresses });
     res.status(HTTP_STATUS.OK).json(ApiResponse.success(result));
@@ -42,7 +44,7 @@ const requestOtp = async (req, res, next) => {
 const verifyOtpAndCreate = async (req, res, next) => {
   try {
     const { primaryMobile, otp } = req.body;
-    const result = await lendService.verifyOtpAndCreate(primaryMobile, otp);
+    const result = await lendService.verifyOtpAndCreate(primaryMobile, otp, req.user._id);
     res.status(HTTP_STATUS.CREATED).json(ApiResponse.success(result));
   } catch (error) {
     next(error);

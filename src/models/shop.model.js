@@ -23,7 +23,7 @@ const shopSchema = new mongoose.Schema(
     name: { type: String, required: true, trim: true },          // Shop name
     personName: { type: String, required: true, trim: true },    // Owner's full name
     aadhaarNumber: { type: String, trim: true, default: null },
-    logo: { type: String, trim: true, default: null },
+    shopLogo: { type: String, trim: true, default: null },
     mobileNumbers: { type: [mobileSchema], default: [] },
     addresses: { type: [addressSchema], default: [] },
     hasGst: { type: Boolean, default: false },
