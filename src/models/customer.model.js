@@ -20,8 +20,8 @@ const mobileSchema = new mongoose.Schema(
 
 const customerSchema = new mongoose.Schema(
   {
-    name: { type: String, required: true, trim: true },
-    aadhaarNumber: { type: String, required: true, trim: true },
+    name: { type: String, trim: true, default: null },
+    aadhaarNumber: { type: String, trim: true, default: null },
     mobileNumbers: { type: [mobileSchema], default: [] },
     addresses: { type: [addressSchema], default: [] },
     otp: {

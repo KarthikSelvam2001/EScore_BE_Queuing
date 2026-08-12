@@ -42,8 +42,8 @@ const _findOrCreateCustomer = async (name, aadhaarNumber, mobileNumbers, address
 
   if (!customer) {
     customer = await customerRepo.create({ name, aadhaarNumber, mobileNumbers, addresses });
-  } else if (customer.name === 'Unknown' || customer.aadhaarNumber === '000000000000') {
-    // Update dummy customer created by credit score OTP with real details
+  } else if (!customer.name || !customer.aadhaarNumber) {
+    // Update minimal customer created by credit score OTP with real details
     customer = await customerRepo.updateById(customer._id, { name, aadhaarNumber, addresses });
   }
 
@@ -54,7 +54,7 @@ const _findOrCreateCustomer = async (name, aadhaarNumber, mobileNumbers, address
 
 const _ensureUserAccount = async (customer) => {
   const primaryMobile = customer.getPrimaryMobile();
-  if (!primaryMobile) return;
+  if (!primaryMobile || !customer.name) return;
 
   let userAccount = await userRepository.findByPrimaryMobile(primaryMobile);
 
@@ -71,9 +71,9 @@ const _ensureUserAccount = async (customer) => {
     });
   }
 
-  // Link userId on customer if not already set
+  // Single write: link userId only if not already set
   if (!customer.userId) {
-    await customerRepo.updateById(customer._id, { userId: userAccount._id });
+    await customerRepo.linkUserId(customer._id, userAccount._id);
   }
 };
 
@@ -83,6 +83,10 @@ const requestOtp = async (primaryMobile, lendData, userId, shopId, customerData 
   let customer = await customerRepo.findByPrimaryMobile(primaryMobile);
   let isNewCustomer = false;
 
+  const otp = _generateOtp();
+  const expiresAt = new Date(Date.now() + LEND_OTP_EXPIRY_MINUTES * 60 * 1000);
+  const pendingLendData = { ...lendData, createdBy: userId, shopId: shopId || null };
+
   if (!customer) {
     const { name, aadhaarNumber, addresses } = customerData;
     if (!name || !aadhaarNumber) {
@@ -90,19 +94,34 @@ const requestOtp = async (primaryMobile, lendData, userId, shopId, customerData 
       err.statusCode = 404;
       throw err;
     }
+    // Single write: create customer with otp + pendingLend in one shot
     customer = await customerRepo.create({
       name,
       aadhaarNumber,
       mobileNumbers: [{ number: primaryMobile, isPrimary: true }],
       addresses: addresses || [],
+      otp: { code: otp, expiresAt },
+      pendingLend: pendingLendData,
     });
     isNewCustomer = true;
+  } else {
+    // Build extra fields to update if customer was created by credit score (no name/aadhaar)
+    const extra = {};
+    if (!customer.name || !customer.aadhaarNumber) {
+      const { name, aadhaarNumber, addresses } = customerData;
+      if (!name || !aadhaarNumber) {
+        const err = new Error(MESSAGES.LEND_CUSTOMER_NEW_REQUIRED);
+        err.statusCode = 404;
+        throw err;
+      }
+      extra.name = name;
+      extra.aadhaarNumber = aadhaarNumber;
+      extra.addresses = addresses || [];
+    }
+    // Single write: otp + pendingLend + optional name/aadhaar together
+    customer = await customerRepo.updateOtpAndPendingLend(customer._id, otp, expiresAt, pendingLendData, extra);
   }
 
-  const otp = _generateOtp();
-  const expiresAt = new Date(Date.now() + LEND_OTP_EXPIRY_MINUTES * 60 * 1000);
-  await customerRepo.updateOtp(customer._id, otp, expiresAt);
-  await customerRepo.updatePendingLend(customer._id, { ...lendData, createdBy: userId, shopId: shopId || null });
   await smsService.sendOtp(primaryMobile, otp);
 
   return {
@@ -148,8 +167,8 @@ const verifyOtpAndCreate = async (primaryMobile, otp) => {
     throw err;
   }
 
-  await customerRepo.setVerified(customer._id);
-  await customerRepo.clearPendingLend(customer._id);
+  // Single write: setVerified + clearPendingLend together
+  await customerRepo.setVerifiedAndClearPending(customer._id);
 
   const { lendAmount, endDate, remarks, hasGst, gstInvoiceNumber, gstBillFile, createdBy, shopId } = pending;
 

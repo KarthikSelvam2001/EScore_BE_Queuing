@@ -7,9 +7,9 @@ const STATIC_OTP = AUTH.STATIC_OTP;
 const requestOtp = async (mobileNumber) => {
   let customer = await customerRepo.findByPrimaryMobile(mobileNumber);
   if (!customer) {
-    const err = new Error(MESSAGES.CUSTOMER_NOT_FOUND);
-    err.status = HTTP_STATUS.NOT_FOUND;
-    throw err;
+    customer = await customerRepo.create({
+      mobileNumbers: [{ number: mobileNumber, isPrimary: true }],
+    });
   }
   await customerRepo.updateOtp(customer._id, STATIC_OTP, null);
   return { message: MESSAGES.CREDIT_SCORE_OTP_SENT, mobileNumber };
