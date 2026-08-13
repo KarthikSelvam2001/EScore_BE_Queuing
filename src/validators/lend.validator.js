@@ -19,6 +19,14 @@ const parseArrayFields = (...fields) => (req, res, next) => {
   next();
 };
 
+const parseBooleanFields = (...fields) => (req, res, next) => {
+  fields.forEach((field) => {
+    if (req.body[field] === 'true') req.body[field] = true;
+    else if (req.body[field] === 'false') req.body[field] = false;
+  });
+  next();
+};
+
 const parseLendData = (req, res, next) => {
   if (req.body.lendData && typeof req.body.lendData === 'string') {
     try { req.body.lendData = JSON.parse(req.body.lendData); } catch { /* leave as-is */ }
@@ -39,6 +47,7 @@ const addressValidator = (field) => [
 
 const createLendValidator = [
   parseArrayFields('mobileNumbers', 'addresses'),
+  parseBooleanFields('hasGst', 'confirmed'),
   // Customer personal details
   body('name').trim().notEmpty().withMessage('Name is required'),
   body('aadhaarNumber')
@@ -121,6 +130,7 @@ const mobileParamValidator = [
 const lendOtpRequestValidator = [
   parseLendData,
   parseArrayFields('addresses'),
+  parseBooleanFields('hasGst'),
   body('primaryMobile')
     .trim().notEmpty().withMessage('Primary mobile number is required')
     .matches(/^\d{10}$/).withMessage('Mobile number must be exactly 10 digits'),
