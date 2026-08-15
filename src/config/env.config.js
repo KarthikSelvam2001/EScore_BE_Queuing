@@ -15,6 +15,7 @@ module.exports = {
   NODE_ENV: process.env.NODE_ENV || 'development',
   PORT: process.env.PORT || 3000,
   API_VERSION: process.env.API_VERSION || 'v1',
+  APP_URL: process.env.APP_URL || `http://localhost:${process.env.PORT || 3000}`,
 
   MONGODB_URI: process.env.MONGODB_URI,
 
