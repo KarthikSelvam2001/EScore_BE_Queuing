@@ -128,9 +128,10 @@ const runSeed = async () => {
     logger.info(`[5] Super Admin — created (mobile: 0000000000)`);
     summary.superAdmin = { mobile: '0000000000', password: AUTH.SUPER_ADMIN_PASSWORD, created: true };
   } else {
-    await User.findByIdAndUpdate(superAdmin._id, { roleId: roleByCode[ROLES.SUPER_ADMIN]._id });
-    logger.info(`[5] Super Admin — skipped (already exists)`);
-    summary.superAdmin = { mobile: '0000000000', created: false, note: 'already exists, skipped' };
+    const hashed = await require('bcryptjs').hash(AUTH.SUPER_ADMIN_PASSWORD, AUTH.BCRYPT_ROUNDS);
+    await User.findByIdAndUpdate(superAdmin._id, { roleId: roleByCode[ROLES.SUPER_ADMIN]._id, password: hashed, isDeleted: false, isFirst: false });
+    logger.info(`[5] Super Admin — skipped (already exists, password re-synced)`);
+    summary.superAdmin = { mobile: '0000000000', created: false, note: 'already exists, password re-synced' };
   }
 
   logger.info('Seeding complete ✓');
