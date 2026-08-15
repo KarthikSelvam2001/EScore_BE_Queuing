@@ -73,6 +73,8 @@ module.exports = {
     LEND_CREATED: 'Lend created successfully',
     LEND_FETCHED: 'Lend fetched successfully',
     LENDS_FETCHED: 'Lends fetched successfully',
+    LEND_UPDATED: 'Lend updated successfully',
+    LEND_DELETED: 'Lend deleted successfully',
     LEND_NOT_FOUND: 'Lend not found',
     LEND_OTP_SENT: 'OTP sent to customer mobile',
     LEND_INVOICE_GENERATED: 'Invoice Generated!',

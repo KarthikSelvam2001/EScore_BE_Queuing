@@ -59,6 +59,10 @@ class UserService {
     else if (query.isActive === 'all') { /* no filter */ }
     else filter.isActive = true;
 
+    if (query.isDeleted === 'true') filter.isDeleted = true;
+    else if (query.isDeleted === 'all') { /* no filter */ }
+    else filter.isDeleted = false;
+
     if (query.roleCode) {
       const role = await roleRepository.findByCode(query.roleCode);
       if (role) filter.roleId = role._id;

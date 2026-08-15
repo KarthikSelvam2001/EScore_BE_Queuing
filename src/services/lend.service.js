@@ -308,6 +308,22 @@ const getAll = async (user) => {
   return lendRepo.findAll({ customerId: customer._id });
 };
 
+// ── DELETE /lends/:id ─────────────────────────────────────────────────────────
+
+const remove = async (id, user) => {
+  const lend = await lendRepo.findById(id);
+  if (!lend) {
+    const err = new Error(MESSAGES.LEND_NOT_FOUND);
+    err.statusCode = 404;
+    throw err;
+  }
+  const roleCode = user.roleId?.roleCode;
+  if (roleCode !== ROLES.SUPER_ADMIN && roleCode !== ROLES.ADMIN && roleCode !== ROLES.STAFF) {
+    throw Object.assign(new Error(MESSAGES.ACCESS_DENIED), { statusCode: 403 });
+  }
+  return lendRepo.softDeleteById(id);
+};
+
 // ── GET /lends/:id ────────────────────────────────────────────────────────────
 
 const getById = async (id, user) => {
@@ -454,4 +470,4 @@ const getByCustomerMobile = async (mobile) => {
   };
 };
 
-module.exports = { create, requestOtp, verifyOtpAndCreate, getAll, getById, getSummary, getByCustomerMobile };
+module.exports = { create, requestOtp, verifyOtpAndCreate, getAll, getById, remove, getSummary, getByCustomerMobile };

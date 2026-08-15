@@ -10,6 +10,7 @@ const serverConfig = require('./src/config/server.config');
 const routes = require('./src/routes');
 const { errorHandler, notFoundHandler } = require('./src/middleware/error.middleware');
 const { requestLogger } = require('./src/middleware/logger.middleware');
+const { timeout, uploadTimeout } = require('./src/middleware/timeout.middleware');
 
 const app = express();
 
@@ -24,6 +25,19 @@ if (config.NODE_ENV === 'development') {
   app.use(morgan('dev'));
 }
 app.use(requestLogger);
+
+// Upload route timeouts (60s) — applied before global timeout
+const isUploadRoute = (req) => {
+  const p = req.path;
+  const v = `/api/${config.API_VERSION}`;
+  return (
+    (p.startsWith(`${v}/users`)  && (req.method === 'POST' || req.method === 'PUT')) ||
+    (p.startsWith(`${v}/shops`)  && (req.method === 'POST' || req.method === 'PUT')) ||
+    (p.startsWith(`${v}/lends`)  &&  req.method === 'POST')
+  );
+};
+
+app.use((req, res, next) => isUploadRoute(req) ? uploadTimeout(req, res, next) : timeout(req, res, next));
 
 // Swagger Docs
 if (config.NODE_ENV !== 'production') {
