@@ -2,28 +2,28 @@ const User = require('../models/user.model');
 
 class UserRepository {
   findById(id) {
-    return User.findById(id)
+    return User.findOne({ _id: id, isDeleted: false })
       .populate({ path: 'roleId', populate: { path: 'permissions' } })
       .populate({ path: 'createdBy', select: 'name mobileNumbers roleId', populate: { path: 'roleId', select: 'roleName roleCode' } });
   }
 
   findByPrimaryMobile(number) {
-    return User.findOne({ mobileNumbers: { $elemMatch: { number, isPrimary: true } } });
+    return User.findOne({ mobileNumbers: { $elemMatch: { number, isPrimary: true } }, isDeleted: false });
   }
 
   findByAnyMobile(number) {
-    return User.findOne({ 'mobileNumbers.number': number });
+    return User.findOne({ 'mobileNumbers.number': number, isDeleted: false });
   }
 
   // Login: match primary mobile
   findByMobileForAuth(number) {
-    return User.findOne({ mobileNumbers: { $elemMatch: { number, isPrimary: true } } })
+    return User.findOne({ mobileNumbers: { $elemMatch: { number, isPrimary: true } }, isDeleted: false })
       .populate({ path: 'roleId', populate: { path: 'permissions' } })
       .populate({ path: 'createdBy', select: 'name mobileNumbers roleId', populate: { path: 'roleId', select: 'roleName roleCode' } });
   }
 
   findByRefreshToken(token) {
-    return User.findOne({ refreshTokens: token })
+    return User.findOne({ refreshTokens: token, isDeleted: false })
       .populate({ path: 'roleId', populate: { path: 'permissions' } })
       .populate({ path: 'createdBy', select: 'name mobileNumbers roleId', populate: { path: 'roleId', select: 'roleName roleCode' } });
   }
@@ -36,15 +36,15 @@ class UserRepository {
   }
 
   findUserIdsByCreator(creatorId) {
-    return User.find({ createdBy: creatorId, isActive: true }).distinct('_id');
+    return User.find({ createdBy: creatorId, isActive: true, isDeleted: false }).distinct('_id');
   }
 
   findByMobileNumbers(numbers) {
-    return User.find({ 'mobileNumbers.number': { $in: numbers } }).distinct('_id');
+    return User.find({ 'mobileNumbers.number': { $in: numbers }, isDeleted: false }).distinct('_id');
   }
 
   findUserIdsByCreatorAndRole(creatorId, roleCode) {
-    return User.find({ createdBy: creatorId, isActive: true })
+    return User.find({ createdBy: creatorId, isActive: true, isDeleted: false })
       .populate({ path: 'roleId', match: { roleCode } })
       .then((users) => users.filter((u) => u.roleId).map((u) => u._id));
   }
@@ -64,12 +64,12 @@ class UserRepository {
   }
 
   softDeleteById(id) {
-    return User.findByIdAndUpdate(id, { isActive: false }, { new: true });
+    return User.findByIdAndUpdate(id, { isDeleted: true, isActive: false }, { new: true });
   }
 
   updateOtp(primaryMobile, code, expiresAt) {
     return User.findOneAndUpdate(
-      { mobileNumbers: { $elemMatch: { number: primaryMobile, isPrimary: true } } },
+      { mobileNumbers: { $elemMatch: { number: primaryMobile, isPrimary: true } }, isDeleted: false },
       { otp: { code, expiresAt } },
       { new: true }
     );
@@ -77,7 +77,7 @@ class UserRepository {
 
   clearOtp(primaryMobile) {
     return User.findOneAndUpdate(
-      { mobileNumbers: { $elemMatch: { number: primaryMobile, isPrimary: true } } },
+      { mobileNumbers: { $elemMatch: { number: primaryMobile, isPrimary: true } }, isDeleted: false },
       { otp: { code: null, expiresAt: null } },
       { new: true }
     );
@@ -85,7 +85,7 @@ class UserRepository {
 
   updatePassword(primaryMobile, hashedPassword) {
     return User.findOneAndUpdate(
-      { mobileNumbers: { $elemMatch: { number: primaryMobile, isPrimary: true } } },
+      { mobileNumbers: { $elemMatch: { number: primaryMobile, isPrimary: true } }, isDeleted: false },
       { password: hashedPassword },
       { new: true }
     );

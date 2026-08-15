@@ -2,11 +2,11 @@ const Shop = require('../models/shop.model');
 
 class ShopRepository {
   findAll() {
-    return Shop.find({ deletedAt: null }).populate({ path: 'createdBy', select: 'name mobileNumbers roleId', populate: { path: 'roleId', select: 'roleName roleCode' } }).sort({ name: 1 });
+    return Shop.find().populate({ path: 'createdBy', select: 'name mobileNumbers roleId', populate: { path: 'roleId', select: 'roleName roleCode' } }).sort({ name: 1 });
   }
 
   findByIds(ids) {
-    return Shop.find({ _id: { $in: ids }, deletedAt: null }).populate({ path: 'createdBy', select: 'name mobileNumbers roleId', populate: { path: 'roleId', select: 'roleName roleCode' } }).sort({ name: 1 });
+    return Shop.find({ _id: { $in: ids } }).populate({ path: 'createdBy', select: 'name mobileNumbers roleId', populate: { path: 'roleId', select: 'roleName roleCode' } }).sort({ name: 1 });
   }
 
   findById(id) {
@@ -18,11 +18,11 @@ class ShopRepository {
   }
 
   updateById(id, data) {
-    return Shop.findByIdAndUpdate(id, data, { new: true, runValidators: true });
+    return Shop.findByIdAndUpdate(id, { $set: data }, { new: true, runValidators: true });
   }
 
   softDeleteById(id) {
-    return Shop.findByIdAndUpdate(id, { deletedAt: new Date() }, { new: true });
+    return Shop.findByIdAndUpdate(id, { isDeleted: true, deletedAt: new Date() }, { new: true });
   }
 
   updateStatus(id, status) {
