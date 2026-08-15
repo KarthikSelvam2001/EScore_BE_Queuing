@@ -17,7 +17,7 @@ const { uploadProfilePhoto } = require('../middleware/upload.middleware');
  * tags:
  *   name: Users
  *   description: |
- *     User management — requires `user.*` permissions.
+ *     User management — requires `user.*` permissions. All endpoints accept `multipart/form-data`.
  *
  *     **Role hierarchy — who can create which roles:**
  *     | Creator       | Can create roles               |
@@ -31,7 +31,7 @@ const { uploadProfilePhoto } = require('../middleware/upload.middleware');
  *     - `ADMIN` sees users in own shops + shops of STAFFs they created
  *     - `STAFF` sees users in own shops + shops of SHOP_OWNERs they created
  *     - `SHOP_OWNER` and `USER` have no user management access
- *     - `GET /users` supports `?isActive=true|false|all` (default: `true`), `?roleCode=`, `?createdBy=`
+ *     - Supports `?isActive=true|false|all` (default: `true`), `?isDeleted=false|true|all` (default: `false`), `?roleCode=`, `?createdBy=`
  */
 
 /**
@@ -45,10 +45,10 @@ const { uploadProfilePhoto } = require('../middleware/upload.middleware');
  *     requestBody:
  *       required: true
  *       content:
- *         application/json:
+ *         multipart/form-data:
  *           schema:
  *             type: object
- *             required: [name, mobileNumbers, password]
+ *             required: [name, mobileNumbers]
  *             properties:
  *               name:
  *                 type: string
@@ -58,39 +58,26 @@ const { uploadProfilePhoto } = require('../middleware/upload.middleware');
  *                 example: "123456789012"
  *               profilePhoto:
  *                 type: string
- *                 description: Base64 data URI (PNG/JPG/WEBP/GIF/BMP/SVG, max 50 KB) or URL
- *                 example: null
+ *                 format: binary
+ *                 description: Image file (PNG/JPG/WEBP/GIF/BMP/SVG, max 50 KB)
  *               mobileNumbers:
- *                 type: array
- *                 items:
- *                   $ref: '#/components/schemas/MobileNumber'
+ *                 type: string
+ *                 description: JSON stringified array e.g. [{"number":"9876543210","isPrimary":true}]
+ *                 example: '[{"number":"9876543210","isPrimary":true}]'
  *               addresses:
- *                 type: array
- *                 items:
- *                   $ref: '#/components/schemas/Address'
+ *                 type: string
+ *                 description: JSON stringified array
+ *                 example: '[{"address":"12 Main St","city":"Chennai","pincode":"600001","state":"TN"}]'
  *               password:
  *                 type: string
  *                 example: "Admin@123"
  *               roleCode:
  *                 type: string
  *                 enum: [ADMIN, STAFF, SHOP_OWNER, USER]
- *                 description: Role to assign. SUPER_ADMIN can create all. ADMIN can create STAFF/SHOP_OWNER. STAFF can create SHOP_OWNER only.
  *                 example: "STAFF"
  *     responses:
  *       201:
  *         description: User created successfully
- *         content:
- *           application/json:
- *             schema:
- *               allOf:
- *                 - $ref: '#/components/schemas/ApiSuccess'
- *                 - type: object
- *                   properties:
- *                     data:
- *                       type: object
- *                       properties:
- *                         user:
- *                           $ref: '#/components/schemas/UserSafe'
  *       400:
  *         description: Validation error
  *       401:
@@ -108,7 +95,7 @@ router.post('/users', authenticateJwt, authorize('user.create'), uploadProfilePh
  *   get:
  *     summary: List users (scoped by role)
  *     description: |
- *       Returns users scoped by the caller's role and hierarchy.
+ *       Returns users scoped by the caller's role. Deleted users excluded by default.
  *       - `SUPER_ADMIN` — all users
  *       - `ADMIN` — users in own shops + shops of STAFFs they created
  *       - `STAFF` — users in own shops + shops of SHOP_OWNERs they created
@@ -124,6 +111,13 @@ router.post('/users', authenticateJwt, authorize('user.create'), uploadProfilePh
  *           default: "true"
  *         description: Filter by active status
  *       - in: query
+ *         name: isDeleted
+ *         schema:
+ *           type: string
+ *           enum: [false, true, all]
+ *           default: "false"
+ *         description: Filter by deleted status. Default excludes deleted users.
+ *       - in: query
  *         name: roleCode
  *         schema:
  *           type: string
@@ -133,24 +127,10 @@ router.post('/users', authenticateJwt, authorize('user.create'), uploadProfilePh
  *         name: createdBy
  *         schema:
  *           type: string
- *         description: Filter by creator user ID (MongoDB ObjectId)
+ *         description: Filter by creator user ID
  *     responses:
  *       200:
  *         description: List of users
- *         content:
- *           application/json:
- *             schema:
- *               allOf:
- *                 - $ref: '#/components/schemas/ApiSuccess'
- *                 - type: object
- *                   properties:
- *                     data:
- *                       type: object
- *                       properties:
- *                         users:
- *                           type: array
- *                           items:
- *                             $ref: '#/components/schemas/UserSafe'
  *       401:
  *         description: Unauthorized
  *       403:
@@ -204,8 +184,8 @@ router.get('/users/:id', authenticateJwt, authorize('user.read'), ...mongoIdPara
  *   put:
  *     summary: Update a user
  *     description: |
- *       ADMIN/STAFF can only update users within their own shop.
- *       `roleId` cannot be changed via this endpoint.
+ *       ADMIN/STAFF can only update users within their own shop. `roleId` cannot be changed.
+ *       Send as `multipart/form-data`. Array fields (mobileNumbers, addresses) must be JSON stringified.
  *     tags: [Users]
  *     security:
  *       - BearerAuth: []
@@ -218,7 +198,7 @@ router.get('/users/:id', authenticateJwt, authorize('user.read'), ...mongoIdPara
  *     requestBody:
  *       required: true
  *       content:
- *         application/json:
+ *         multipart/form-data:
  *           schema:
  *             type: object
  *             properties:
@@ -228,15 +208,14 @@ router.get('/users/:id', authenticateJwt, authorize('user.read'), ...mongoIdPara
  *                 type: string
  *               profilePhoto:
  *                 type: string
- *                 description: Base64 data URI (max 50 KB) or URL
+ *                 format: binary
+ *                 description: Image file (PNG/JPG/WEBP/GIF/BMP/SVG, max 50 KB)
  *               mobileNumbers:
- *                 type: array
- *                 items:
- *                   $ref: '#/components/schemas/MobileNumber'
+ *                 type: string
+ *                 description: JSON stringified array
  *               addresses:
- *                 type: array
- *                 items:
- *                   $ref: '#/components/schemas/Address'
+ *                 type: string
+ *                 description: JSON stringified array
  *     responses:
  *       200:
  *         description: User updated successfully
@@ -257,8 +236,8 @@ router.put('/users/:id', authenticateJwt, authorize('user.update'), uploadProfil
  * @swagger
  * /users/{id}:
  *   delete:
- *     summary: Soft delete a user (sets isActive = false)
- *     description: ADMIN/STAFF can only delete users within their own shop.
+ *     summary: Soft delete a user (sets isDeleted=true, isActive=false)
+ *     description: Deleted users are excluded from all GET responses by default. ADMIN/STAFF can only delete users within their own shop.
  *     tags: [Users]
  *     security:
  *       - BearerAuth: []

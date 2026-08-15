@@ -38,11 +38,11 @@ const { uploadLogo } = require('../middleware/upload.middleware');
  *           type: string
  *           nullable: true
  *           example: "123456789012"
- *         logo:
+ *         shopLogo:
  *           type: string
  *           nullable: true
- *           description: Base64 data URI (PNG/JPG/WEBP, max 50 KB) or URL
- *           example: null
+ *           description: Full URL to shop logo image
+ *           example: "http://localhost:3000/uploads/shop-logos/uuid.png"
  *         mobileNumbers:
  *           type: array
  *           items:
@@ -63,6 +63,9 @@ const { uploadLogo } = require('../middleware/upload.middleware');
  *           type: string
  *           enum: [active, inactive]
  *           example: "active"
+ *         isDeleted:
+ *           type: boolean
+ *           example: false
  *         createdAt:
  *           type: string
  *           example: "2025-01-01T00:00:00.000Z"
@@ -76,14 +79,16 @@ const { uploadLogo } = require('../middleware/upload.middleware');
  * /shops:
  *   post:
  *     summary: Create a new shop and auto-create a SHOP_OWNER user
- *     description: Creates a shop and automatically creates a linked user with the provided SHOP_OWNER roleId. Default password is `Password@123`.
+ *     description: |
+ *       Creates a shop and automatically creates a linked SHOP_OWNER user. Default password is `Password@123`.
+ *       Send as `multipart/form-data`. Array fields must be JSON stringified.
  *     tags: [Shops]
  *     security:
  *       - BearerAuth: []
  *     requestBody:
  *       required: true
  *       content:
- *         application/json:
+ *         multipart/form-data:
  *           schema:
  *             type: object
  *             required: [name, personName, mobileNumbers]
@@ -95,24 +100,23 @@ const { uploadLogo } = require('../middleware/upload.middleware');
  *                 type: string
  *                 example: "Selvam Kumar"
  *               mobileNumbers:
- *                 type: array
- *                 items:
- *                   $ref: '#/components/schemas/MobileNumber'
- *                 example: [{"number": "9876543210", "isPrimary": true}]
+ *                 type: string
+ *                 description: JSON stringified array e.g. [{"number":"9876543210","isPrimary":true}]
+ *                 example: '[{"number":"9876543210","isPrimary":true}]'
  *               aadhaarNumber:
  *                 type: string
  *                 example: "123456789012"
- *               logo:
+ *               shopLogo:
  *                 type: string
- *                 description: Base64 data URI (PNG/JPG/WEBP/GIF/BMP/SVG, max 50 KB) or URL
- *                 example: null
+ *                 format: binary
+ *                 description: Image file (PNG/JPG/WEBP/GIF/BMP/SVG, max 50 KB)
  *               addresses:
- *                 type: array
- *                 items:
- *                   $ref: '#/components/schemas/Address'
+ *                 type: string
+ *                 description: JSON stringified array
  *               hasGst:
- *                 type: boolean
- *                 example: false
+ *                 type: string
+ *                 enum: [true, false]
+ *                 example: "false"
  *               gstNumber:
  *                 type: string
  *                 example: "GST123456789"
@@ -123,59 +127,8 @@ const { uploadLogo } = require('../middleware/upload.middleware');
  *     responses:
  *       201:
  *         description: Shop and SHOP_OWNER user created successfully
- *         content:
- *           application/json:
- *             schema:
- *               allOf:
- *                 - $ref: '#/components/schemas/ApiSuccess'
- *                 - type: object
- *                   properties:
- *                     data:
- *                       type: object
- *                       properties:
- *                         message:
- *                           type: string
- *                           example: "Shop created successfully"
- *                         shop:
- *                           $ref: '#/components/schemas/Shop'
- *                         user:
- *                           type: object
- *                           description: Auto-created SHOP_OWNER user (password is Password@123)
- *                           properties:
- *                             _id:
- *                               type: string
- *                               example: "64f1a2b3c4d5e6f7a8b9c0d2"
- *                             name:
- *                               type: string
- *                               example: "Selvam Kumar"
- *                             mobileNumbers:
- *                               type: array
- *                               items:
- *                                 $ref: '#/components/schemas/MobileNumber'
- *                             role:
- *                               type: object
- *                               properties:
- *                                 _id:
- *                                   type: string
- *                                 roleName:
- *                                   type: string
- *                                   example: "Shop Owner"
- *                                 roleCode:
- *                                   type: string
- *                                   example: "SHOP_OWNER"
- *                             shop:
- *                               type: object
- *                               properties:
- *                                 _id:
- *                                   type: string
- *                                 name:
- *                                   type: string
- *                                   example: "ColorCraft Paints"
- *                             isActive:
- *                               type: boolean
- *                               example: true
  *       400:
- *         description: Validation error or roleId is not SHOP_OWNER
+ *         description: Validation error
  *       401:
  *         description: Unauthorized
  *       403:
@@ -269,6 +222,7 @@ router.get('/shops/:id', authenticateJwt, authorize('shop.read'), ...mongoIdPara
  * /shops/{id}:
  *   put:
  *     summary: Update a shop
+ *     description: Send as `multipart/form-data`. Array fields must be JSON stringified.
  *     tags: [Shops]
  *     security:
  *       - BearerAuth: []
@@ -281,7 +235,7 @@ router.get('/shops/:id', authenticateJwt, authorize('shop.read'), ...mongoIdPara
  *     requestBody:
  *       required: true
  *       content:
- *         application/json:
+ *         multipart/form-data:
  *           schema:
  *             type: object
  *             properties:
@@ -291,39 +245,24 @@ router.get('/shops/:id', authenticateJwt, authorize('shop.read'), ...mongoIdPara
  *                 type: string
  *               aadhaarNumber:
  *                 type: string
- *               logo:
+ *               shopLogo:
  *                 type: string
- *                 description: Base64 data URI (max 50 KB) or URL
+ *                 format: binary
+ *                 description: Image file (PNG/JPG/WEBP/GIF/BMP/SVG, max 50 KB)
  *               mobileNumbers:
- *                 type: array
- *                 items:
- *                   $ref: '#/components/schemas/MobileNumber'
+ *                 type: string
+ *                 description: JSON stringified array
  *               addresses:
- *                 type: array
- *                 items:
- *                   $ref: '#/components/schemas/Address'
+ *                 type: string
+ *                 description: JSON stringified array
  *               hasGst:
- *                 type: boolean
+ *                 type: string
+ *                 enum: [true, false]
  *               gstNumber:
  *                 type: string
  *     responses:
  *       200:
  *         description: Shop updated successfully
- *         content:
- *           application/json:
- *             schema:
- *               allOf:
- *                 - $ref: '#/components/schemas/ApiSuccess'
- *                 - type: object
- *                   properties:
- *                     data:
- *                       type: object
- *                       properties:
- *                         message:
- *                           type: string
- *                           example: "Shop updated successfully"
- *                         shop:
- *                           $ref: '#/components/schemas/Shop'
  *       400:
  *         description: Validation error
  *       401:
@@ -339,7 +278,8 @@ router.put('/shops/:id', authenticateJwt, authorize('shop.update'), uploadLogo, 
  * @swagger
  * /shops/{id}:
  *   delete:
- *     summary: Soft delete a shop
+ *     summary: Soft delete a shop (sets isDeleted=true)
+ *     description: Deleted shops are excluded from all GET responses by default.
  *     tags: [Shops]
  *     security:
  *       - BearerAuth: []
@@ -352,19 +292,6 @@ router.put('/shops/:id', authenticateJwt, authorize('shop.update'), uploadLogo, 
  *     responses:
  *       200:
  *         description: Shop deleted successfully
- *         content:
- *           application/json:
- *             schema:
- *               allOf:
- *                 - $ref: '#/components/schemas/ApiSuccess'
- *                 - type: object
- *                   properties:
- *                     data:
- *                       type: object
- *                       properties:
- *                         message:
- *                           type: string
- *                           example: "Shop deleted successfully"
  *       401:
  *         description: Unauthorized
  *       403:

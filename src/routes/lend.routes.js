@@ -83,13 +83,9 @@ const { uploadGstBill } = require('../middleware/upload.middleware');
  *           properties:
  *             _id:
  *               type: string
- *               example: "64f1a2b3c4d5e6f7a8b9c0d3"
- *             shopName:
+ *             name:
  *               type: string
  *               example: "Selvam Traders"
- *             shopCode:
- *               type: string
- *               example: "SELVAM001"
  *         lendAmount:
  *           type: number
  *           example: 15000
@@ -107,12 +103,12 @@ const { uploadGstBill } = require('../middleware/upload.middleware');
  *         gstInvoiceNumber:
  *           type: string
  *           nullable: true
- *           description: Present only when hasGst is true
  *           example: "GST20250001"
  *         gstBillFile:
  *           type: string
  *           nullable: true
- *           description: Present only when hasGst is true. Base64 data URI or URL
+ *           description: Full URL to GST bill file
+ *           example: "http://localhost:3000/uploads/gst-bills/uuid.pdf"
  *         confirmed:
  *           type: boolean
  *           example: true
@@ -120,6 +116,9 @@ const { uploadGstBill } = require('../middleware/upload.middleware');
  *           type: string
  *           enum: [pending, completed, overdue]
  *           example: "pending"
+ *         isDeleted:
+ *           type: boolean
+ *           example: false
  *         createdAt:
  *           type: string
  *           example: "2025-01-01T00:00:00.000Z"
@@ -152,7 +151,7 @@ const { uploadGstBill } = require('../middleware/upload.middleware');
  *         gstBillFile:
  *           type: string
  *           nullable: true
- *           description: Required when hasGst is true. Base64 data URI (PDF/PNG/JPG/WEBP, max 5 MB) or URL
+ *           description: Required when hasGst is true. File path returned after upload.
  *           example: null
  *     LendBreakdownItem:
  *       type: object
@@ -171,19 +170,17 @@ const { uploadGstBill } = require('../middleware/upload.middleware');
  *   post:
  *     summary: "Step 1 — Send OTP to customer with lend details"
  *     description: |
- *       Shop owner enters lend details + customer mobile. OTP is sent to the customer.
- *       Lend data is stored temporarily. OTP expires in **5 minutes**.
- *       In development, OTP `1234` is accepted as static bypass.
+ *       Send as `multipart/form-data`. `lendData` must be JSON stringified.
+ *       OTP expires in **5 minutes**. Static bypass OTP `1234` works in development.
  *
- *       **If customer does not exist yet**, also pass `name`, `aadhaarNumber`, and optionally `addresses`
- *       to auto-register the customer. If customer already exists, these fields are ignored.
+ *       If customer does not exist, also pass `name`, `aadhaarNumber`, and optionally `addresses`.
  *     tags: [Lends]
  *     security:
  *       - BearerAuth: []
  *     requestBody:
  *       required: true
  *       content:
- *         application/json:
+ *         multipart/form-data:
  *           schema:
  *             type: object
  *             required: [primaryMobile, lendData]
@@ -193,30 +190,24 @@ const { uploadGstBill } = require('../middleware/upload.middleware');
  *                 example: "9999999999"
  *               name:
  *                 type: string
- *                 description: Required if customer does not exist
  *                 example: "Ravi Kumar"
  *               aadhaarNumber:
  *                 type: string
- *                 description: Required if customer does not exist (12 digits)
  *                 example: "123456789012"
  *               addresses:
- *                 type: array
- *                 description: Optional. Used only when creating a new customer
- *                 items:
- *                   $ref: '#/components/schemas/Address'
+ *                 type: string
+ *                 description: JSON stringified array
  *               lendData:
- *                 $ref: '#/components/schemas/LendData'
+ *                 type: string
+ *                 description: JSON stringified LendData object
+ *                 example: '{"lendAmount":15000,"endDate":"2026-01-01","hasGst":true,"gstInvoiceNumber":"GST001"}'
+ *               gstBillFile:
+ *                 type: string
+ *                 format: binary
+ *                 description: PDF or image file (max 500 KB), required when hasGst is true
  *     responses:
  *       200:
  *         description: OTP sent to customer mobile
- *         content:
- *           application/json:
- *             example:
- *               success: true
- *               timestamp: "2025-01-01T00:00:00.000Z"
- *               data:
- *                 message: "OTP sent to customer mobile"
- *                 mobileNumber: "+919876543210"
  *       400:
  *         description: Validation error
  *       401:
@@ -224,7 +215,7 @@ const { uploadGstBill } = require('../middleware/upload.middleware');
  *       403:
  *         description: Missing permission lend.create
  *       404:
- *         description: Customer not found and name/aadhaarNumber not provided for auto-registration
+ *         description: Customer not found and name/aadhaarNumber not provided
  */
 router.post('/lends/request-otp', authenticateJwt, authorize('lend.create'), uploadGstBill, ...lendOtpRequestValidator, controller.requestOtp);
 
@@ -428,30 +419,17 @@ router.post('/lends/summary', authenticateJwt, authorize('lend.read'), ...lendSu
  * @swagger
  * /lends:
  *   post:
- *     summary: Create a lend with customer details (confirm checkbox required)
+ *     summary: Create a lend directly (no OTP, confirm required)
  *     description: |
- *       Creates a lend record along with customer details. `confirmed` must be `true`.
- *       If the customer does not exist (matched by primary mobile), they are auto-created.
- *       If Aadhaar is already linked to a different mobile (or vice versa), returns `409 Conflict`.
- *
- *       **For the OTP-confirmed flow:** use `POST /lends/request-otp` → `POST /lends/verify-otp`.
- *
- *       **Validation rules:**
- *       | Field | Rule |
- *       |-------|------|
- *       | `aadhaarNumber` | Exactly 12 numeric digits |
- *       | `lendAmount` | Must be > 0 |
- *       | `endDate` | Must be a future date (ISO 8601) |
- *       | `confirmed` | Must be `true` |
- *       | `gstInvoiceNumber` | Required when `hasGst: true` |
- *       | `gstBillFile` | Required when `hasGst: true` (Base64 data URI or URL, max 5 MB) |
+ *       Send as `multipart/form-data`. Array fields must be JSON stringified.
+ *       `confirmed` must be `true`. Auto-creates customer if not found by primary mobile.
  *     tags: [Lends]
  *     security:
  *       - BearerAuth: []
  *     requestBody:
  *       required: true
  *       content:
- *         application/json:
+ *         multipart/form-data:
  *           schema:
  *             type: object
  *             required: [name, aadhaarNumber, mobileNumbers, addresses, lendAmount, endDate, confirmed]
@@ -463,13 +441,12 @@ router.post('/lends/summary', authenticateJwt, authorize('lend.read'), ...lendSu
  *                 type: string
  *                 example: "123456789012"
  *               mobileNumbers:
- *                 type: array
- *                 items:
- *                   $ref: '#/components/schemas/MobileNumber'
+ *                 type: string
+ *                 description: JSON stringified array
+ *                 example: '[{"number":"9876543210","isPrimary":true}]'
  *               addresses:
- *                 type: array
- *                 items:
- *                   $ref: '#/components/schemas/Address'
+ *                 type: string
+ *                 description: JSON stringified array
  *               lendAmount:
  *                 type: number
  *                 example: 15000
@@ -480,40 +457,25 @@ router.post('/lends/summary', authenticateJwt, authorize('lend.read'), ...lendSu
  *               remarks:
  *                 type: string
  *                 nullable: true
- *                 example: "Paint materials"
  *               hasGst:
- *                 type: boolean
- *                 description: If true, gstInvoiceNumber and gstBillFile become required
- *                 example: false
+ *                 type: string
+ *                 enum: [true, false]
+ *                 example: "false"
  *               gstInvoiceNumber:
  *                 type: string
  *                 nullable: true
  *                 description: Required when hasGst is true
  *               gstBillFile:
  *                 type: string
- *                 nullable: true
- *                 description: Required when hasGst is true. Base64 data URI (PDF/PNG/JPG/WEBP, max 5 MB) or URL
+ *                 format: binary
+ *                 description: PDF or image file (max 500 KB), required when hasGst is true
  *               confirmed:
- *                 type: boolean
- *                 example: true
+ *                 type: string
+ *                 enum: [true]
+ *                 example: "true"
  *     responses:
  *       201:
  *         description: Lend created successfully
- *         content:
- *           application/json:
- *             schema:
- *               allOf:
- *                 - $ref: '#/components/schemas/ApiSuccess'
- *                 - type: object
- *                   properties:
- *                     data:
- *                       type: object
- *                       properties:
- *                         message:
- *                           type: string
- *                           example: "Lend created successfully"
- *                         lend:
- *                           $ref: '#/components/schemas/Lend'
  *       400:
  *         description: Validation error or confirmed not true
  *       401:
@@ -687,5 +649,35 @@ router.get('/lends/customer/:mobile', authenticateJwt, authorize('lend.read'), .
  *         description: Lend not found
  */
 router.get('/lends/:id', authenticateJwt, authorize('lend.read'), ...mongoIdParamValidator, controller.getById);
+
+/**
+ * @swagger
+ * /lends/{id}:
+ *   delete:
+ *     summary: Soft delete a lend (sets isDeleted=true)
+ *     description: |
+ *       Deleted lends are excluded from all GET responses by default.
+ *       Only SUPER_ADMIN, ADMIN, and STAFF can delete lends.
+ *     tags: [Lends]
+ *     security:
+ *       - BearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: string
+ *         example: "64f1a2b3c4d5e6f7a8b9c0d1"
+ *     responses:
+ *       200:
+ *         description: Lend deleted successfully
+ *       401:
+ *         description: Unauthorized
+ *       403:
+ *         description: Missing permission lend.delete or insufficient role
+ *       404:
+ *         description: Lend not found
+ */
+router.delete('/lends/:id', authenticateJwt, authorize('lend.delete'), ...mongoIdParamValidator, controller.remove);
 
 module.exports = router;
