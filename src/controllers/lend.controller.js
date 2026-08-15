@@ -1,6 +1,7 @@
 const lendService = require('../services/lend.service');
 const ApiResponse = require('../models/response.model');
 const { HTTP_STATUS, MESSAGES } = require('../utils/constants');
+const { deleteUploadedFile } = require('../middleware/upload.middleware');
 
 const create = async (req, res, next) => {
   try {
@@ -8,6 +9,7 @@ const create = async (req, res, next) => {
     const lend = await lendService.create(req.body, req.user._id, req.user.shopId);
     res.status(HTTP_STATUS.CREATED).json(ApiResponse.success({ message: MESSAGES.LEND_CREATED, lend }));
   } catch (error) {
+    deleteUploadedFile(req);
     next(error);
   }
 };
@@ -32,11 +34,15 @@ const getById = async (req, res, next) => {
 
 const requestOtp = async (req, res, next) => {
   try {
-    if (req.file) req.body.lendData = { ...req.body.lendData, gstBillFile: `/uploads/gst-bills/${req.file.filename}` };
+    if (req.file) {
+      const lendData = typeof req.body.lendData === 'object' ? req.body.lendData : {};
+      req.body.lendData = { ...lendData, gstBillFile: `/uploads/gst-bills/${req.file.filename}` };
+    }
     const { primaryMobile, lendData, name, aadhaarNumber, addresses } = req.body;
     const result = await lendService.requestOtp(primaryMobile, lendData, req.user._id, req.user.shopId, { name, aadhaarNumber, addresses });
     res.status(HTTP_STATUS.OK).json(ApiResponse.success(result));
   } catch (error) {
+    deleteUploadedFile(req);
     next(error);
   }
 };
@@ -70,4 +76,13 @@ const getByCustomerMobile = async (req, res, next) => {
   }
 };
 
-module.exports = { create, getAll, getById, requestOtp, verifyOtpAndCreate, getSummary, getByCustomerMobile };
+const remove = async (req, res, next) => {
+  try {
+    await lendService.remove(req.params.id, req.user);
+    res.status(HTTP_STATUS.OK).json(ApiResponse.success({ message: MESSAGES.LEND_DELETED }));
+  } catch (error) {
+    next(error);
+  }
+};
+
+module.exports = { create, getAll, getById, remove, requestOtp, verifyOtpAndCreate, getSummary, getByCustomerMobile };

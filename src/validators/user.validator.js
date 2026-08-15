@@ -29,7 +29,7 @@ const mobileNumbersValidator = (required = true) => {
       .matches(/^\d{10}$/)
       .withMessage('Mobile number must be exactly 10 digits'),
     body('mobileNumbers.*.isPrimary')
-      .isBoolean()
+      .isBoolean({ strict: false })
       .withMessage('isPrimary must be a boolean'),
   ];
   if (required) {

@@ -2,6 +2,7 @@ const shopService = require('../services/shop.service');
 const auditLogService = require('../services/auditLog.service');
 const ApiResponse = require('../models/response.model');
 const { HTTP_STATUS, MESSAGES } = require('../utils/constants');
+const { deleteUploadedFile } = require('../middleware/upload.middleware');
 
 class ShopController {
   async getAll(req, res, next) {
@@ -29,6 +30,7 @@ class ShopController {
       auditLogService.log({ userId: req.user?._id, action: 'create', module: 'shop', newData: shop, ipAddress: req.ip });
       res.status(HTTP_STATUS.CREATED).json(ApiResponse.success({ message: MESSAGES.SHOP_CREATED, shop, user }));
     } catch (error) {
+      deleteUploadedFile(req);
       next(error);
     }
   }
@@ -41,6 +43,7 @@ class ShopController {
       auditLogService.log({ userId: req.user?._id, action: 'update', module: 'shop', oldData: old, newData: shop, ipAddress: req.ip });
       res.status(HTTP_STATUS.OK).json(ApiResponse.success({ message: MESSAGES.SHOP_UPDATED, shop }));
     } catch (error) {
+      deleteUploadedFile(req);
       next(error);
     }
   }

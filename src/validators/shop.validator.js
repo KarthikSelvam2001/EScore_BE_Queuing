@@ -19,6 +19,14 @@ const parseArrayFields = (...fields) => (req, res, next) => {
   next();
 };
 
+const parseBooleanFields = (...fields) => (req, res, next) => {
+  fields.forEach((field) => {
+    if (req.body[field] === 'true') req.body[field] = true;
+    else if (req.body[field] === 'false') req.body[field] = false;
+  });
+  next();
+};
+
 const mobileRules = [
   body('mobileNumbers').isArray({ min: 1 }).withMessage('At least one mobile number is required'),
   body('mobileNumbers.*.number')
@@ -27,7 +35,7 @@ const mobileRules = [
     .withMessage('Mobile number is required')
     .matches(/^\d{10}$/)
     .withMessage('Mobile number must be exactly 10 digits'),
-  body('mobileNumbers.*.isPrimary').isBoolean().withMessage('isPrimary must be a boolean'),
+  body('mobileNumbers.*.isPrimary').isBoolean({ strict: false }).withMessage('isPrimary must be a boolean'),
 ];
 
 const addressRules = [
@@ -44,6 +52,7 @@ const addressRules = [
 
 const createShopValidator = [
   parseArrayFields('mobileNumbers', 'addresses'),
+  parseBooleanFields('hasGst'),
   body('name').trim().notEmpty().withMessage('Shop name is required'),
   body('personName').trim().notEmpty().withMessage('Person name is required'),
   body('aadhaarNumber')
@@ -70,6 +79,7 @@ const createShopValidator = [
 
 const updateShopValidator = [
   parseArrayFields('mobileNumbers', 'addresses'),
+  parseBooleanFields('hasGst'),
   param('id').isMongoId().withMessage('Invalid shop ID'),
   body('name').optional().trim().notEmpty().withMessage('Shop name cannot be empty'),
   body('personName').optional().trim().notEmpty().withMessage('Person name cannot be empty'),
@@ -87,7 +97,7 @@ const updateShopValidator = [
     .trim()
     .matches(/^\d{10}$/)
     .withMessage('Mobile number must be exactly 10 digits'),
-  body('mobileNumbers.*.isPrimary').optional().isBoolean(),
+  body('mobileNumbers.*.isPrimary').optional().isBoolean({ strict: false }),
   ...addressRules,
   body('hasGst').optional().isBoolean(),
   body('gstNumber').optional({ nullable: true }).trim(),

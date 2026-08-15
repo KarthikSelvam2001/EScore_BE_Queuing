@@ -2,6 +2,7 @@ const userService = require('../services/user.service');
 const auditLogService = require('../services/auditLog.service');
 const ApiResponse = require('../models/response.model');
 const { HTTP_STATUS, MESSAGES } = require('../utils/constants');
+const { deleteUploadedFile } = require('../middleware/upload.middleware');
 
 class UserController {
   async create(req, res, next) {
@@ -11,6 +12,7 @@ class UserController {
       auditLogService.log({ userId: req.user._id, action: 'create', module: 'user', newData: user, ipAddress: req.ip });
       res.status(HTTP_STATUS.CREATED).json(ApiResponse.success({ message: MESSAGES.USER_CREATED, user }));
     } catch (error) {
+      deleteUploadedFile(req);
       next(error);
     }
   }
@@ -41,6 +43,7 @@ class UserController {
       auditLogService.log({ userId: req.user._id, action: 'update', module: 'user', oldData: old, newData: user, ipAddress: req.ip });
       res.status(HTTP_STATUS.OK).json(ApiResponse.success({ message: MESSAGES.USER_UPDATED, user }));
     } catch (error) {
+      deleteUploadedFile(req);
       next(error);
     }
   }
