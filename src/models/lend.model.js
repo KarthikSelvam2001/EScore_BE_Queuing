@@ -1,4 +1,5 @@
 const mongoose = require('mongoose');
+const { fileUrl } = require('../utils/fileUrl');
 
 const lendSchema = new mongoose.Schema(
   {
@@ -29,8 +30,17 @@ const lendSchema = new mongoose.Schema(
       enum: ['pending', 'completed', 'overdue'],
       default: 'pending',
     },
+    isDeleted: { type: Boolean, default: false },
   },
   { timestamps: true }
 );
+
+// Return full URL for gstBillFile on every response
+lendSchema.set('toJSON', {
+  transform: (doc, ret) => {
+    if (ret.gstBillFile) ret.gstBillFile = fileUrl(ret.gstBillFile);
+    return ret;
+  },
+});
 
 module.exports = mongoose.model('Lend', lendSchema);

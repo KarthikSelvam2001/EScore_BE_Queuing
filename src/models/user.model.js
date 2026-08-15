@@ -1,6 +1,7 @@
 const mongoose = require('mongoose');
 const bcrypt = require('bcryptjs');
 const { AUTH } = require('../utils/constants');
+const { fileUrl } = require('../utils/fileUrl');
 
 const addressSchema = new mongoose.Schema(
   {
@@ -44,6 +45,7 @@ const userSchema = new mongoose.Schema(
       default: null,
     },
     isActive: { type: Boolean, default: true },
+    isDeleted: { type: Boolean, default: false },
     isFirst: { type: Boolean, default: true },
     settings: {
       isDark: { type: Boolean, default: false },
@@ -76,6 +78,7 @@ userSchema.methods.toSafeObject = function () {
   delete obj.password;
   delete obj.refreshTokens;
   delete obj.otp;
+  if (obj.profilePhoto) obj.profilePhoto = fileUrl(obj.profilePhoto);
 
   obj.role =
     obj.roleId && typeof obj.roleId === 'object'

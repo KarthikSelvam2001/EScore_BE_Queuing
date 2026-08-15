@@ -1,4 +1,5 @@
 const mongoose = require('mongoose');
+const { fileUrl } = require('../utils/fileUrl');
 
 const addressSchema = new mongoose.Schema(
   {
@@ -33,6 +34,7 @@ const shopSchema = new mongoose.Schema(
       enum: ['active', 'inactive'],
       default: 'active',
     },
+    isDeleted: { type: Boolean, default: false },
     deletedAt: { type: Date, default: null },
     createdBy: {
       type: mongoose.Schema.Types.ObjectId,
@@ -46,8 +48,16 @@ const shopSchema = new mongoose.Schema(
 // Exclude soft-deleted documents by default
 shopSchema.pre(/^find/, function () {
   if (!this.getOptions().withDeleted) {
-    this.where({ deletedAt: null });
+    this.where({ isDeleted: false });
   }
+});
+
+// Return full URL for shopLogo on every response
+shopSchema.set('toJSON', {
+  transform: (doc, ret) => {
+    if (ret.shopLogo) ret.shopLogo = fileUrl(ret.shopLogo);
+    return ret;
+  },
 });
 
 module.exports = mongoose.model('Shop', shopSchema);
