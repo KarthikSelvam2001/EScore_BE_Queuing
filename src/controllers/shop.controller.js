@@ -1,3 +1,4 @@
+const path = require('path');
 const shopService = require('../services/shop.service');
 const auditLogService = require('../services/auditLog.service');
 const ApiResponse = require('../models/response.model');
@@ -25,7 +26,7 @@ class ShopController {
 
   async create(req, res, next) {
     try {
-      if (req.file) req.body.shopLogo = `/uploads/shop-logos/${req.file.filename}`;
+      if (req.file) req.body.shopLogo = `/uploads/shop-logos/${path.basename(req.file.filename)}`;
       const { shop, user } = await shopService.create(req.body, req.user);
       auditLogService.log({ userId: req.user?._id, action: 'create', module: 'shop', newData: shop, ipAddress: req.ip });
       res.status(HTTP_STATUS.CREATED).json(ApiResponse.success({ message: MESSAGES.SHOP_CREATED, shop, user }));
@@ -37,9 +38,9 @@ class ShopController {
 
   async update(req, res, next) {
     try {
-      if (req.file) req.body.shopLogo = `/uploads/shop-logos/${req.file.filename}`;
+      if (req.file) req.body.shopLogo = `/uploads/shop-logos/${path.basename(req.file.filename)}`;
       const old = await shopService.getById(req.params.id);
-      const shop = await shopService.update(req.params.id, req.body);
+      const shop = await shopService.update(req.params.id, req.body, req.user);
       auditLogService.log({ userId: req.user?._id, action: 'update', module: 'shop', oldData: old, newData: shop, ipAddress: req.ip });
       res.status(HTTP_STATUS.OK).json(ApiResponse.success({ message: MESSAGES.SHOP_UPDATED, shop }));
     } catch (error) {
@@ -51,7 +52,7 @@ class ShopController {
   async remove(req, res, next) {
     try {
       const old = await shopService.getById(req.params.id);
-      await shopService.remove(req.params.id);
+      await shopService.remove(req.params.id, req.user);
       auditLogService.log({ userId: req.user?._id, action: 'delete', module: 'shop', oldData: old, ipAddress: req.ip });
       res.status(HTTP_STATUS.OK).json(ApiResponse.success({ message: MESSAGES.ORG_DELETED }));
     } catch (error) {
@@ -62,7 +63,7 @@ class ShopController {
   async updateStatus(req, res, next) {
     try {
       const old = await shopService.getById(req.params.id);
-      const shop = await shopService.updateStatus(req.params.id, req.body.status);
+      const shop = await shopService.updateStatus(req.params.id, req.body.status, req.user);
       auditLogService.log({ userId: req.user?._id, action: 'status_change', module: 'shop', oldData: { status: old.status }, newData: { status: shop.status }, ipAddress: req.ip });
       res.status(HTTP_STATUS.OK).json(ApiResponse.success({ message: MESSAGES.ORG_STATUS_UPDATED, shop }));
     } catch (error) {

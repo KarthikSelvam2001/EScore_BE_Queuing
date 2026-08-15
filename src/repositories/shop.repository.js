@@ -2,15 +2,15 @@ const Shop = require('../models/shop.model');
 
 class ShopRepository {
   findAll() {
-    return Shop.find().populate({ path: 'createdBy', select: 'name mobileNumbers roleId', populate: { path: 'roleId', select: 'roleName roleCode' } }).sort({ name: 1 });
+    return Shop.find().populate({ path: 'createdBy', select: 'name mobileNumbers roleId', populate: { path: 'roleId', select: 'roleName roleCode' } }).populate({ path: 'updatedBy', select: 'name mobileNumbers roleId', populate: { path: 'roleId', select: 'roleName roleCode' } }).sort({ name: 1 });
   }
 
   findByIds(ids) {
-    return Shop.find({ _id: { $in: ids } }).populate({ path: 'createdBy', select: 'name mobileNumbers roleId', populate: { path: 'roleId', select: 'roleName roleCode' } }).sort({ name: 1 });
+    return Shop.find({ _id: { $in: ids } }).populate({ path: 'createdBy', select: 'name mobileNumbers roleId', populate: { path: 'roleId', select: 'roleName roleCode' } }).populate({ path: 'updatedBy', select: 'name mobileNumbers roleId', populate: { path: 'roleId', select: 'roleName roleCode' } }).sort({ name: 1 });
   }
 
   findById(id) {
-    return Shop.findById(id).populate({ path: 'createdBy', select: 'name mobileNumbers roleId', populate: { path: 'roleId', select: 'roleName roleCode' } });
+    return Shop.findById(id).populate({ path: 'createdBy', select: 'name mobileNumbers roleId', populate: { path: 'roleId', select: 'roleName roleCode' } }).populate({ path: 'updatedBy', select: 'name mobileNumbers roleId', populate: { path: 'roleId', select: 'roleName roleCode' } });
   }
 
   create(data) {
@@ -21,8 +21,8 @@ class ShopRepository {
     return Shop.findByIdAndUpdate(id, { $set: data }, { new: true, runValidators: true });
   }
 
-  softDeleteById(id) {
-    return Shop.findByIdAndUpdate(id, { isDeleted: true, deletedAt: new Date() }, { new: true });
+  softDeleteById(id, updatedBy) {
+    return Shop.findByIdAndUpdate(id, { isDeleted: true, deletedAt: new Date(), updatedBy }, { new: true });
   }
 
   updateStatus(id, status) {

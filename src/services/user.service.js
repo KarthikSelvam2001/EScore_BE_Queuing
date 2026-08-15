@@ -161,7 +161,7 @@ class UserService {
       }
     }
 
-    const updated = await userRepository.updateById(id, data);
+    const updated = await userRepository.updateById(id, { ...data, updatedBy: requestingUser._id });
     const refreshed = await userRepository.findById(updated._id);
     return refreshed.toSafeObject();
   }
@@ -171,14 +171,14 @@ class UserService {
     if (!user) throw Object.assign(new Error(MESSAGES.USER_NOT_FOUND), { statusCode: 404 });
 
     await this._assertScope(user, requestingUser);
-    await userRepository.softDeleteById(id);
+    await userRepository.softDeleteById(id, requestingUser._id);
   }
 
   async updateStatus(id, isActive, requestingUser) {
     const user = await userRepository.findById(id);
     if (!user) throw Object.assign(new Error(MESSAGES.USER_NOT_FOUND), { statusCode: 404 });
     await this._assertScope(user, requestingUser);
-    await userRepository.updateStatus(id, isActive);
+    await userRepository.updateById(id, { isActive, updatedBy: requestingUser._id });
     const updated = await userRepository.findById(id);
     return updated.toSafeObject();
   }
@@ -194,7 +194,9 @@ class UserService {
     if (settings.isDefault === undefined) {
       update['settings.isDefault'] = false;
     }
-    const user = await userRepository.updateSettings(userId, update);
+    update.updatedBy = userId;
+    await userRepository.updateSettings(userId, update);
+    const user = await userRepository.findById(userId);
     if (!user) throw Object.assign(new Error(MESSAGES.USER_NOT_FOUND), { statusCode: 404 });
     return user.toSafeObject();
   }

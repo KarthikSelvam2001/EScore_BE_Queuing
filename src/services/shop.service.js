@@ -64,7 +64,9 @@ class ShopService {
 
     const user = await userRepository.create({
       name: shopData.personName,
+      aadhaarNumber: shopData.aadhaarNumber || null,
       mobileNumbers: shopData.mobileNumbers,
+      addresses: shopData.addresses || [],
       password: AUTH.DEFAULT_PASSWORD,
       roleId: role._id,
       createdBy: requestingUser._id,
@@ -83,14 +85,16 @@ class ShopService {
     return { shop: populatedShop, user: populatedUser.toSafeObject() };
   }
 
-  async update(id, data) {
+  async update(id, data, requestingUser) {
     await this.getById(id);
-    const updatedShop = await shopRepository.updateById(id, data);
+    await shopRepository.updateById(id, { ...data, updatedBy: requestingUser._id });
 
-    // Sync SHOP_OWNER user — name (personName) and mobileNumbers
+    // Sync SHOP_OWNER user — name, aadhaarNumber, mobileNumbers, addresses
     const userUpdate = {};
-    if (data.personName) userUpdate.name = data.personName;
+    if (data.personName)    userUpdate.name          = data.personName;
+    if (data.aadhaarNumber !== undefined) userUpdate.aadhaarNumber = data.aadhaarNumber;
     if (data.mobileNumbers) userUpdate.mobileNumbers = data.mobileNumbers;
+    if (data.addresses)     userUpdate.addresses     = data.addresses;
 
     if (Object.keys(userUpdate).length) {
       const mappings = await userShopRepository.findByShopId(id);
@@ -99,21 +103,22 @@ class ShopService {
         (m) => m.userId?.roleId?.toString() === shopOwnerRole?._id?.toString()
       );
       if (shopOwnerMapping?.userId?._id) {
-        await userRepository.updateById(shopOwnerMapping.userId._id, userUpdate);
+        await userRepository.updateById(shopOwnerMapping.userId._id, { ...userUpdate, updatedBy: requestingUser._id });
       }
     }
 
-    return updatedShop;
+    return shopRepository.findById(id);
   }
 
-  async remove(id) {
+  async remove(id, requestingUser) {
     await this.getById(id);
-    return shopRepository.softDeleteById(id);
+    return shopRepository.softDeleteById(id, requestingUser._id);
   }
 
-  async updateStatus(id, status) {
+  async updateStatus(id, status, requestingUser) {
     await this.getById(id);
-    return shopRepository.updateStatus(id, status);
+    await shopRepository.updateById(id, { status, updatedBy: requestingUser._id });
+    return shopRepository.findById(id);
   }
 }
 

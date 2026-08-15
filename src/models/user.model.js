@@ -44,6 +44,11 @@ const userSchema = new mongoose.Schema(
       ref: 'User',
       default: null,
     },
+    updatedBy: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'User',
+      default: null,
+    },
     isActive: { type: Boolean, default: true },
     isDeleted: { type: Boolean, default: false },
     isFirst: { type: Boolean, default: true },
@@ -103,6 +108,18 @@ userSchema.methods.toSafeObject = function () {
       mobileNumbers: cb.mobileNumbers,
       role: cb.roleId && typeof cb.roleId === 'object'
         ? { _id: cb.roleId._id, roleName: cb.roleId.roleName, roleCode: cb.roleId.roleCode }
+        : null,
+    };
+  }
+
+  if (obj.updatedBy && typeof obj.updatedBy === 'object') {
+    const ub = obj.updatedBy;
+    obj.updatedBy = {
+      _id: ub._id,
+      name: ub.name,
+      mobileNumbers: ub.mobileNumbers,
+      role: ub.roleId && typeof ub.roleId === 'object'
+        ? { _id: ub.roleId._id, roleName: ub.roleId.roleName, roleCode: ub.roleId.roleCode }
         : null,
     };
   }

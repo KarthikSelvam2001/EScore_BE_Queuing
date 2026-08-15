@@ -4,7 +4,8 @@ class UserRepository {
   findById(id) {
     return User.findOne({ _id: id, isDeleted: false })
       .populate({ path: 'roleId', populate: { path: 'permissions' } })
-      .populate({ path: 'createdBy', select: 'name mobileNumbers roleId', populate: { path: 'roleId', select: 'roleName roleCode' } });
+      .populate({ path: 'createdBy', select: 'name mobileNumbers roleId', populate: { path: 'roleId', select: 'roleName roleCode' } })
+      .populate({ path: 'updatedBy', select: 'name mobileNumbers roleId', populate: { path: 'roleId', select: 'roleName roleCode' } });
   }
 
   findByPrimaryMobile(number) {
@@ -32,6 +33,7 @@ class UserRepository {
     return User.find(filter)
       .populate('roleId')
       .populate({ path: 'createdBy', select: 'name mobileNumbers roleId', populate: { path: 'roleId', select: 'roleName roleCode' } })
+      .populate({ path: 'updatedBy', select: 'name mobileNumbers roleId', populate: { path: 'roleId', select: 'roleName roleCode' } })
       .sort({ createdAt: -1 });
   }
 
@@ -63,8 +65,8 @@ class UserRepository {
       .populate({ path: 'roleId', populate: { path: 'permissions' } });
   }
 
-  softDeleteById(id) {
-    return User.findByIdAndUpdate(id, { isDeleted: true, isActive: false }, { new: true });
+  softDeleteById(id, updatedBy) {
+    return User.findByIdAndUpdate(id, { isDeleted: true, isActive: false, updatedBy }, { new: true });
   }
 
   updateOtp(primaryMobile, code, expiresAt) {
