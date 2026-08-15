@@ -3,7 +3,23 @@ const { HTTP_STATUS, MESSAGES } = require('../utils/constants');
 const ApiResponse = require('../models/response.model');
 const config = require('../config/env.config');
 
+const allowedOrigins = process.env.ALLOWED_ORIGINS
+  ? process.env.ALLOWED_ORIGINS.split(',').map((o) => o.trim()).filter(Boolean)
+  : [];
+
+const _setCorsHeaders = (req, res) => {
+  const origin = req.headers.origin;
+  if (!origin) return;
+  if (allowedOrigins.length === 0 || allowedOrigins.includes('*') || allowedOrigins.includes(origin)) {
+    res.setHeader('Access-Control-Allow-Origin', origin);
+    res.setHeader('Access-Control-Allow-Credentials', 'true');
+    res.setHeader('Vary', 'Origin');
+  }
+};
+
 const errorHandler = (err, req, res, _next) => {
+  _setCorsHeaders(req, res);
+
   logger.error('Error occurred', {
     message: err.message,
     stack: err.stack,
@@ -18,6 +34,7 @@ const errorHandler = (err, req, res, _next) => {
 };
 
 const notFoundHandler = (req, res) => {
+  _setCorsHeaders(req, res);
   res.status(HTTP_STATUS.NOT_FOUND).json(ApiResponse.error(MESSAGES.ROUTE_NOT_FOUND));
 };
 

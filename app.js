@@ -14,9 +14,12 @@ const { timeout, uploadTimeout } = require('./src/middleware/timeout.middleware'
 
 const app = express();
 
+// CORS must be first — before helmet, limiter, everything
+app.use(serverConfig.cors);
+app.options('*', serverConfig.cors);
+
 // Security & Middleware
 app.use(serverConfig.helmet);
-app.use(serverConfig.cors);
 app.use(serverConfig.limiter);
 app.use(express.json({ limit: '6mb' }));
 app.use(express.urlencoded({ extended: true, limit: '6mb' }));

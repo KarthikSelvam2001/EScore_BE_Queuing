@@ -14,25 +14,31 @@ const limiter = rateLimit({
   statusCode: HTTP_STATUS.TOO_MANY_REQUESTS,
 });
 
-const allowedOrigins = process.env.ALLOWED_ORIGINS ? process.env.ALLOWED_ORIGINS.split(',') : ['*'];
+const allowedOrigins = process.env.ALLOWED_ORIGINS
+  ? process.env.ALLOWED_ORIGINS.split(',').map((o) => o.trim()).filter(Boolean)
+  : [];
 
 const corsOptions = {
   origin: (origin, callback) => {
-    if (!origin || allowedOrigins.includes('*') || allowedOrigins.includes(origin)) {
-      callback(null, true);
-    } else {
-      const err = new Error('Not allowed by CORS');
-      err.status = 403;
-      callback(err);
+    // Allow requests with no origin (mobile apps, curl, server-to-server)
+    if (!origin) return callback(null, true);
+    if (allowedOrigins.length === 0 || allowedOrigins.includes('*') || allowedOrigins.includes(origin)) {
+      return callback(null, true);
     }
+    const err = new Error(`CORS: origin '${origin}' not allowed`);
+    err.statusCode = 403;
+    callback(err);
   },
   methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
   allowedHeaders: ['Content-Type', 'X-API-Key', 'Authorization'],
   credentials: true,
+  optionsSuccessStatus: 200, // Some browsers (IE11) choke on 204
+  preflightContinue: false,
 };
 
 module.exports = {
   helmet: helmet({ contentSecurityPolicy: false }),
   cors: cors(corsOptions),
+  corsOptions,
   limiter,
 };
