@@ -286,26 +286,26 @@ const _collectShopIds = async (userId, roleCode) => {
   return ownShopIds.map(String);
 };
 
-const getAll = async (user) => {
+const getAll = async (user, query = {}) => {
   const { SHOP_OWNER, ADMIN, STAFF } = ROLES;
   const roleCode = user.roleId?.roleCode;
 
-  if (roleCode === ROLES.SUPER_ADMIN) return lendRepo.findAll({});
+  if (roleCode === ROLES.SUPER_ADMIN) return lendRepo.findAll({}, query);
 
-  if (roleCode === SHOP_OWNER) return lendRepo.findAll({ createdBy: user._id });
+  if (roleCode === SHOP_OWNER) return lendRepo.findAll({ createdBy: user._id }, query);
 
   if (roleCode === ADMIN || roleCode === STAFF) {
     const shopIds = await _collectShopIds(user._id, roleCode);
-    return lendRepo.findAll({ shopId: { $in: shopIds } });
+    return lendRepo.findAll({ shopId: { $in: shopIds } }, query);
   }
 
   // USER role — see only their own lends via customerId matched by primary mobile
   const primaryMobile = user.mobileNumbers?.find((m) => m.isPrimary)?.number
     ?? user.mobileNumbers?.[0]?.number;
-  if (!primaryMobile) return [];
+  if (!primaryMobile) return lendRepo.findAll({ customerId: null }, query);
   const customer = await customerRepo.findByPrimaryMobile(primaryMobile);
-  if (!customer) return [];
-  return lendRepo.findAll({ customerId: customer._id });
+  if (!customer) return lendRepo.findAll({ customerId: null }, query);
+  return lendRepo.findAll({ customerId: customer._id }, query);
 };
 
 // ── DELETE /lends/:id ─────────────────────────────────────────────────────────
@@ -415,9 +415,11 @@ const getSummary = async (primaryMobile, filters = {}) => {
 
     // totalLend = all lends regardless of status
     if (filters.totalLend) {
-      filteredLends = await lendRepo.findAll({ customerId: customer._id });
+      const { docs } = await lendRepo.findAll({ customerId: customer._id });
+      filteredLends = docs;
     } else {
-      filteredLends = await lendRepo.findAll({ customerId: customer._id, status: { $in: statusFilter } });
+      const { docs } = await lendRepo.findAll({ customerId: customer._id, status: { $in: statusFilter } });
+      filteredLends = docs;
     }
   }
 

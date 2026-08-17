@@ -11,10 +11,20 @@ const { AUTH, MESSAGES, ROLES } = require('../utils/constants');
 class AuthService {
   // ─── Shop Helper ─────────────────────────────────────────────────────────────
 
-  async _attachShop(user, safeUser) {
-    const mappings = await userShopRepository.findByUserId(user._id);
-    const shops = mappings.map((m) => m.shopId).filter(Boolean);
-    safeUser.shops = shops;
+  async _attachExtras(user, safeUser) {
+    if (user.roleId?.roleCode === ROLES.SHOP_OWNER) {
+      const mappings = await userShopRepository.findByUserId(user._id);
+      safeUser.shops = mappings.map((m) => m.shopId).filter(Boolean);
+    }
+    const chain = await userRepository.findAncestorChain(user._id);
+    safeUser.hierarchyCreatedBy = chain.map((u) => ({
+      _id: u._id,
+      name: u.name,
+      mobileNumbers: u.mobileNumbers,
+      role: u.roleId && typeof u.roleId === 'object'
+        ? { _id: u.roleId._id, roleName: u.roleId.roleName, roleCode: u.roleId.roleCode }
+        : null,
+    }));
     return safeUser;
   }
 
@@ -76,7 +86,7 @@ class AuthService {
 
     await userRepository.addRefreshToken(user._id, refreshToken);
     auditLogService.log({ userId: user._id, action: 'login', module: 'auth', newData: { mobileNumber } });
-    const safeUser = await this._attachShop(user, user.toSafeObject());
+    const safeUser = await this._attachExtras(user, user.toSafeObject());
     return { accessToken, refreshToken, user: safeUser };
   }
 
@@ -107,7 +117,7 @@ class AuthService {
     await userRepository.removeRefreshToken(user._id, token);
     await userRepository.addRefreshToken(user._id, newRefreshToken);
     auditLogService.log({ userId: user._id, action: 'login', module: 'auth', newData: { tokenRotated: true } });
-    const safeUser = await this._attachShop(user, user.toSafeObject());
+    const safeUser = await this._attachExtras(user, user.toSafeObject());
     return {
       accessToken: newAccessToken,
       refreshToken: newRefreshToken,
@@ -218,7 +228,8 @@ class AuthService {
     const user = await userRepository.findById(decoded.sub);
     if (!user) throw Object.assign(new Error(MESSAGES.USER_NOT_FOUND), { statusCode: 404 });
 
-    return { valid: true, user: user.toSafeObject() };
+    const safeUser = await this._attachExtras(user, user.toSafeObject());
+    return { valid: true, user: safeUser };
   }
 }
 

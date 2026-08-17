@@ -2,7 +2,7 @@ const UserShop = require('../models/userShop.model');
 
 class UserShopRepository {
   findByUserId(userId) {
-    return UserShop.find({ userId }).populate('shopId');
+    return UserShop.find({ userId, isActive: true }).populate('shopId');
   }
 
   findByShopId(shopId) {

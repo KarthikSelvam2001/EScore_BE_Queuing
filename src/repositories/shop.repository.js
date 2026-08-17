@@ -1,16 +1,57 @@
 const Shop = require('../models/shop.model');
+const { parsePagination, buildPaginationMeta } = require('../utils/paginate');
+
+const _shopPopulate = (q) => q
+  .populate({ path: 'createdBy', select: 'name mobileNumbers roleId', populate: { path: 'roleId', select: 'roleName roleCode' } })
+  .populate({ path: 'updatedBy', select: 'name mobileNumbers roleId', populate: { path: 'roleId', select: 'roleName roleCode' } });
 
 class ShopRepository {
-  findAll() {
-    return Shop.find().populate({ path: 'createdBy', select: 'name mobileNumbers roleId', populate: { path: 'roleId', select: 'roleName roleCode' } }).populate({ path: 'updatedBy', select: 'name mobileNumbers roleId', populate: { path: 'roleId', select: 'roleName roleCode' } }).sort({ name: 1 });
+  async findAll(query = {}) {
+    const { page, limit, skip } = parsePagination(query);
+    let filter = {};
+
+    if (query.status) filter.status = query.status;
+
+    if (query.search) {
+      const regex = new RegExp(query.search, 'i');
+      filter = { $and: [filter, { $or: [
+        { name: regex },
+        { personName: regex },
+        { 'mobileNumbers.number': regex },
+      ]}] };
+    }
+
+    const [docs, total] = await Promise.all([
+      _shopPopulate(Shop.find(filter)).sort({ name: 1 }).skip(skip).limit(limit),
+      Shop.countDocuments(filter),
+    ]);
+    return { docs, pagination: buildPaginationMeta(total, page, limit, docs.length) };
   }
 
-  findByIds(ids) {
-    return Shop.find({ _id: { $in: ids } }).populate({ path: 'createdBy', select: 'name mobileNumbers roleId', populate: { path: 'roleId', select: 'roleName roleCode' } }).populate({ path: 'updatedBy', select: 'name mobileNumbers roleId', populate: { path: 'roleId', select: 'roleName roleCode' } }).sort({ name: 1 });
+  async findByIds(ids, query = {}) {
+    const { page, limit, skip } = parsePagination(query);
+    let filter = { _id: { $in: ids } };
+
+    if (query.status) filter.status = query.status;
+
+    if (query.search) {
+      const regex = new RegExp(query.search, 'i');
+      filter = { $and: [filter, { $or: [
+        { name: regex },
+        { personName: regex },
+        { 'mobileNumbers.number': regex },
+      ]}] };
+    }
+
+    const [docs, total] = await Promise.all([
+      _shopPopulate(Shop.find(filter)).sort({ name: 1 }).skip(skip).limit(limit),
+      Shop.countDocuments(filter),
+    ]);
+    return { docs, pagination: buildPaginationMeta(total, page, limit, docs.length) };
   }
 
   findById(id) {
-    return Shop.findById(id).populate({ path: 'createdBy', select: 'name mobileNumbers roleId', populate: { path: 'roleId', select: 'roleName roleCode' } }).populate({ path: 'updatedBy', select: 'name mobileNumbers roleId', populate: { path: 'roleId', select: 'roleName roleCode' } });
+    return _shopPopulate(Shop.findById(id));
   }
 
   create(data) {

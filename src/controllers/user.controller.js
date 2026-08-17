@@ -20,8 +20,8 @@ class UserController {
 
   async getAll(req, res, next) {
     try {
-      const users = await userService.getAll(req.user, req.query);
-      res.status(HTTP_STATUS.OK).json(ApiResponse.success({ message: MESSAGES.USERS_FETCHED, users }));
+      const { users, pagination } = await userService.getAll(req.user, req.query);
+      res.status(HTTP_STATUS.OK).json(ApiResponse.success({ message: MESSAGES.USERS_FETCHED, users, pagination }));
     } catch (error) {
       next(error);
     }

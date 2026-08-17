@@ -1,4 +1,5 @@
 const Lend = require('../models/lend.model');
+const { parsePagination, buildPaginationMeta } = require('../utils/paginate');
 
 class LendRepository {
   findOne(filter = {}) {
@@ -9,12 +10,34 @@ class LendRepository {
     return Lend.create(data);
   }
 
-  findAll(filter = {}) {
-    return Lend.find({ isDeleted: false, ...filter })
-      .populate('customerId', 'name aadhaarNumber mobileNumbers addresses')
-      .populate('createdBy', 'name mobileNumbers')
-      .populate('shopId', 'shopName shopCode name')
-      .sort({ createdAt: -1 });
+  async findAll(filter = {}, query = {}) {
+    const { page, limit, skip } = parsePagination(query);
+    let baseFilter = { isDeleted: false, ...filter };
+
+    if (query.status) baseFilter.status = query.status;
+    if (query.hasGst !== undefined) baseFilter.hasGst = query.hasGst === 'true';
+
+    if (query.search) {
+      const regex = new RegExp(query.search, 'i');
+      baseFilter = { $and: [baseFilter, { $or: [
+        { remarks: regex },
+        { gstInvoiceNumber: regex },
+        ...(!query.status ? [{ status: regex }] : []),
+      ]}] };
+    }
+
+    const [docs, total] = await Promise.all([
+      Lend.find(baseFilter)
+        .populate('customerId', 'name aadhaarNumber mobileNumbers addresses')
+        .populate('createdBy', 'name mobileNumbers')
+        .populate('shopId', 'shopName shopCode name')
+        .sort({ createdAt: -1 })
+        .skip(skip)
+        .limit(limit),
+      Lend.countDocuments(baseFilter),
+    ]);
+
+    return { docs, pagination: buildPaginationMeta(total, page, limit, docs.length) };
   }
 
   findById(id) {

@@ -1,4 +1,5 @@
 const User = require('../models/user.model');
+const { parsePagination, buildPaginationMeta } = require('../utils/paginate');
 
 class UserRepository {
   findById(id) {
@@ -16,25 +17,67 @@ class UserRepository {
     return User.findOne({ 'mobileNumbers.number': number, isDeleted: false });
   }
 
-  // Login: match primary mobile
   findByMobileForAuth(number) {
     return User.findOne({ mobileNumbers: { $elemMatch: { number, isPrimary: true } }, isDeleted: false })
       .populate({ path: 'roleId', populate: { path: 'permissions' } })
-      .populate({ path: 'createdBy', select: 'name mobileNumbers roleId', populate: { path: 'roleId', select: 'roleName roleCode' } });
+      .populate({ path: 'createdBy', select: 'name mobileNumbers roleId', populate: { path: 'roleId', select: 'roleName roleCode' } })
+      .populate({ path: 'updatedBy', select: 'name mobileNumbers roleId', populate: { path: 'roleId', select: 'roleName roleCode' } });
+  }
+
+  async findAncestorChain(userId) {
+    const chain = [];
+    const seen = new Set();
+    // Start from the logged-in user to get their createdBy
+    let current = await User.findOne({ _id: userId, isDeleted: false })
+      .select('createdBy');
+    let currentId = current?.createdBy ?? null;
+    while (currentId) {
+      if (seen.has(String(currentId))) break;
+      seen.add(String(currentId));
+      const ancestor = await User.findOne({ _id: currentId, isDeleted: false })
+        .select('name mobileNumbers roleId createdBy')
+        .populate({ path: 'roleId', select: 'roleName roleCode' });
+      if (!ancestor) break;
+      chain.push(ancestor);
+      currentId = ancestor.createdBy ?? null;
+      if (chain.length >= 10) break;
+    }
+    return chain;
   }
 
   findByRefreshToken(token) {
     return User.findOne({ refreshTokens: token, isDeleted: false })
       .populate({ path: 'roleId', populate: { path: 'permissions' } })
-      .populate({ path: 'createdBy', select: 'name mobileNumbers roleId', populate: { path: 'roleId', select: 'roleName roleCode' } });
+      .populate({ path: 'createdBy', select: 'name mobileNumbers roleId', populate: { path: 'roleId', select: 'roleName roleCode' } })
+      .populate({ path: 'updatedBy', select: 'name mobileNumbers roleId', populate: { path: 'roleId', select: 'roleName roleCode' } });
   }
 
-  findAll(filter = {}) {
-    return User.find(filter)
-      .populate('roleId')
-      .populate({ path: 'createdBy', select: 'name mobileNumbers roleId', populate: { path: 'roleId', select: 'roleName roleCode' } })
-      .populate({ path: 'updatedBy', select: 'name mobileNumbers roleId', populate: { path: 'roleId', select: 'roleName roleCode' } })
-      .sort({ createdAt: -1 });
+  async findAll(filter = {}, query = {}) {
+    const { page, limit, skip } = parsePagination(query);
+
+    if (query.search) {
+      const regex = new RegExp(query.search, 'i');
+      const searchOr = [
+        { name: regex },
+        { 'mobileNumbers.number': regex },
+        { aadhaarNumber: regex },
+      ];
+      // Combine with existing filter using $and to avoid overwriting _id/$ne filters
+      filter = { $and: [filter, { $or: searchOr }] };
+    }
+
+    const [docs, total] = await Promise.all([
+      User.find(filter)
+        .populate('roleId')
+        .populate({ path: 'createdBy', select: 'name mobileNumbers roleId', populate: { path: 'roleId', select: 'roleName roleCode' } })
+        .populate({ path: 'updatedBy', select: 'name mobileNumbers roleId', populate: { path: 'roleId', select: 'roleName roleCode' } })
+        .sort({ createdAt: -1 })
+        .skip(skip)
+        .limit(limit),
+      User.countDocuments(filter),
+    ]);
+
+    return { docs, pagination: buildPaginationMeta(total, page, limit, docs.length) };
   }
 
   findUserIdsByCreator(creatorId) {

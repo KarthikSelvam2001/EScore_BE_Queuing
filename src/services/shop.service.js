@@ -20,19 +20,19 @@ const _collectShopIds = async (userId, roleCode) => {
 };
 
 class ShopService {
-  async getAll(requestingUser) {
+  async getAll(requestingUser, query = {}) {
     const roleCode = requestingUser.roleId?.roleCode;
 
-    if (roleCode === ROLES.SUPER_ADMIN) return shopRepository.findAll();
+    if (roleCode === ROLES.SUPER_ADMIN) return shopRepository.findAll(query);
 
     if (roleCode === ROLES.ADMIN || roleCode === ROLES.STAFF) {
       const shopIds = await _collectShopIds(requestingUser._id, roleCode);
-      return shopRepository.findByIds(shopIds);
+      return shopRepository.findByIds(shopIds, query);
     }
 
     if (roleCode === ROLES.SHOP_OWNER) {
       const shopIds = await userShopRepository.findShopIdsByUserId(requestingUser._id);
-      return shopRepository.findByIds(shopIds);
+      return shopRepository.findByIds(shopIds, query);
     }
 
     throw Object.assign(new Error(MESSAGES.ACCESS_DENIED), { statusCode: 403 });

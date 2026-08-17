@@ -3,7 +3,13 @@ const userShopRepository = require('../repositories/userShop.repository');
 const roleRepository = require('../repositories/role.repository');
 const lendRepository = require('../repositories/lend.repository');
 const customerRepository = require('../repositories/customer.repository');
+const { buildPaginationMeta, parsePagination } = require('../utils/paginate');
 const { MESSAGES, ROLES, AUTH } = require('../utils/constants');
+
+const buildEmpty = (query) => {
+  const { page, limit } = parsePagination(query);
+  return buildPaginationMeta(0, page, limit, 0);
+};
 
 class UserService {
   async create(data, requestingUser) {
@@ -66,7 +72,7 @@ class UserService {
     if (query.roleCode) {
       const role = await roleRepository.findByCode(query.roleCode);
       if (role) filter.roleId = role._id;
-      else return [];
+      else return { users: [], pagination: buildEmpty(query) };
     }
 
     if (query.createdBy) filter.createdBy = query.createdBy;
@@ -75,7 +81,7 @@ class UserService {
     const superAdminRole = await roleRepository.findByCode(ROLES.SUPER_ADMIN);
     if (superAdminRole) {
       if (filter.roleId) {
-        if (filter.roleId.toString() === superAdminRole._id.toString()) return [];
+        if (filter.roleId.toString() === superAdminRole._id.toString()) return { users: [], pagination: buildEmpty(query) };
       } else {
         filter.roleId = { $ne: superAdminRole._id };
       }
@@ -89,13 +95,13 @@ class UserService {
     // SHOP_OWNER — only USER accounts linked via customer.userId for lends they created
     if (roleCode === ROLES.SHOP_OWNER) {
       const customerIds = await lendRepository.findDistinctCustomerIdsByCreator(requestingUser._id);
-      if (!customerIds.length) return [];
+      if (!customerIds.length) return { users: [], pagination: buildEmpty(query) };
       const customers = await customerRepository.findAll({ _id: { $in: customerIds }, userId: { $ne: null } });
       const userIds = customers.map((c) => c.userId).filter(Boolean);
-      if (!userIds.length) return [];
+      if (!userIds.length) return { users: [], pagination: buildEmpty(query) };
       filter._id = { $in: userIds };
-      const users = await userRepository.findAll(filter);
-      return users.map((u) => u.toSafeObject());
+      const { docs, pagination } = await userRepository.findAll(filter, query);
+      return { users: docs.map((u) => u.toSafeObject()), pagination };
     }
 
     // ADMIN — own shop-mapped + directly created + under-staff created users
@@ -129,8 +135,8 @@ class UserService {
       filter._id = { $in: userIds };
     }
 
-    const users = await userRepository.findAll(filter);
-    return users.map((u) => u.toSafeObject());
+    const { docs, pagination } = await userRepository.findAll(filter, query);
+    return { users: docs.map((u) => u.toSafeObject()), pagination };
   }
 
   async getById(id, requestingUser) {

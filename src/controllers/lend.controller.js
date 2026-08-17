@@ -16,8 +16,8 @@ const create = async (req, res, next) => {
 
 const getAll = async (req, res, next) => {
   try {
-    const lends = await lendService.getAll(req.user);
-    res.status(HTTP_STATUS.OK).json(ApiResponse.success({ message: MESSAGES.LENDS_FETCHED, lends }));
+    const { docs, pagination } = await lendService.getAll(req.user, req.query);
+    res.status(HTTP_STATUS.OK).json(ApiResponse.success({ message: MESSAGES.LENDS_FETCHED, lends: docs, pagination }));
   } catch (error) {
     next(error);
   }
