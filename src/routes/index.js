@@ -11,6 +11,7 @@ const creditScoreRoutes = require('./creditScore.routes');
 const lendRoutes = require('./lend.routes');
 const userShopRoutes = require('./userShop.routes');
 const seedRoutes = require('./seed.routes');
+const dashboardRoutes = require('./dashboard.routes');
 
 router.use(healthRoutes);
 router.use(authRoutes);
@@ -23,5 +24,6 @@ router.use(creditScoreRoutes);
 router.use(lendRoutes);
 router.use(userShopRoutes);
 router.use(seedRoutes);
+router.use(dashboardRoutes);
 
 module.exports = router;

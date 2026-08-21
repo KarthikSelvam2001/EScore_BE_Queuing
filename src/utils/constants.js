@@ -111,6 +111,9 @@ module.exports = {
 
     // Audit Log
     AUDIT_LOGS_FETCHED: 'Audit logs fetched successfully',
+    
+    // Dashboard
+    DASHBOARD_FETCHED: 'Dashboard fetched successfully',
 
     // Rate limit
     RATE_LIMIT: 'Too many requests, please try again later.',
