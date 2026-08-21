@@ -56,13 +56,14 @@ lendSchema.virtual('total').get(function () {
 });
 
 lendSchema.virtual('totalPaid').get(function () {
+  if (!Array.isArray(this.payments)) return 0;
   return this.payments
     .filter((p) => !p.isDeleted)
     .reduce((sum, p) => sum + p.amount, 0);
 });
 
 lendSchema.virtual('balance').get(function () {
-  return Math.max(0, this.lendAmount - this.totalPaid);
+  return Math.max(0, (this.lendAmount ?? 0) - this.totalPaid);
 });
 
 // Return full URL for gstBillFile on every response; strip deleted payments
