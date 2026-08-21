@@ -146,6 +146,7 @@ const { uploadGstBill } = require('../middleware/upload.middleware');
  *           example: 500
  *         payments:
  *           type: array
+ *           description: Active payments only — deleted payments are excluded from response
  *           items:
  *             type: object
  *             properties:
@@ -173,21 +174,6 @@ const { uploadGstBill } = require('../middleware/upload.middleware');
  *                     type: array
  *                     items:
  *                       $ref: '#/components/schemas/MobileNumber'
- *               isDeleted:
- *                 type: boolean
- *                 example: false
- *               deletedBy:
- *                 nullable: true
- *                 type: object
- *                 properties:
- *                   _id:
- *                     type: string
- *                   name:
- *                     type: string
- *               deletedAt:
- *                 type: string
- *                 nullable: true
- *                 format: date-time
  *         isDeleted:
  *           type: boolean
  *           example: false
@@ -747,7 +733,8 @@ router.get('/lends/customer/:mobile', authenticateJwt, authorize('lend.read'), .
  *   get:
  *     summary: Get lend by ID
  *     description: |
- *       Returns a single lend by ID. Access is scoped by role:
+ *       Returns a single lend by ID. Deleted payments are excluded from `payments[]`.
+ *       Access is scoped by role:
  *
  *       | Role        | Access                                                        |
  *       |-------------|---------------------------------------------------------------|
@@ -954,9 +941,6 @@ router.post('/lends/:id/payments/request-otp', authenticateJwt, authorize('lend.
  *                       paidBy:
  *                         _id: "64f1a2b3c4d5e6f7a8b9c0d2"
  *                         name: "Admin User"
- *                       isDeleted: false
- *                       deletedBy: null
- *                       deletedAt: null
  *       400:
  *         description: |
  *           - Invalid or expired OTP
@@ -1119,9 +1103,9 @@ router.put('/lends/:id/payments/:paymentId', authenticateJwt, authorize('lend.up
  *   delete:
  *     summary: Soft delete a payment entry
  *     description: |
- *       Marks a payment as deleted (`isDeleted: true`). Records `deletedBy` (logged-in user) and `deletedAt`.
- *       Deleted payments are excluded from `totalPaid` and `balance` calculations.
- *       The payment record is retained in the array for audit purposes.
+ *       Marks a payment as deleted. Records `deletedBy` and `deletedAt` internally for audit.
+ *       Deleted payments are **excluded from all API responses** and from `totalPaid`/`balance` calculations.
+ *       The response returns the updated lend with only active payments.
  *     tags: [Lends]
  *     security:
  *       - BearerAuth: []
@@ -1152,16 +1136,11 @@ router.put('/lends/:id/payments/:paymentId', authenticateJwt, authorize('lend.up
  *                   _id: "64f1a2b3c4d5e6f7a8b9c0d1"
  *                   lendId: "LND000001"
  *                   lendAmount: 5000
+ *                   total: 5000
  *                   totalPaid: 0
  *                   balance: 5000
- *                   payments:
- *                     - _id: "64f1a2b3c4d5e6f7a8b9c0e1"
- *                       amount: 2000
- *                       isDeleted: true
- *                       deletedBy:
- *                         _id: "64f1a2b3c4d5e6f7a8b9c0d2"
- *                         name: "Admin User"
- *                       deletedAt: "2026-05-01T10:00:00.000Z"
+ *                   status: "pending"
+ *                   payments: []
  *       401:
  *         description: Unauthorized
  *       403:

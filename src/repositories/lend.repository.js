@@ -22,7 +22,14 @@ class LendRepository {
 
   async findAll(filter = {}, query = {}) {
     const { page, limit, skip } = parsePagination(query);
-    let baseFilter = { isDeleted: false, ...filter };
+
+    // isDeleted filter — default excludes deleted
+    let isDeletedFilter;
+    if (query.isDeleted === 'true')     isDeletedFilter = { isDeleted: true };
+    else if (query.isDeleted === 'all') isDeletedFilter = {};
+    else                                isDeletedFilter = { isDeleted: false };
+
+    let baseFilter = { ...isDeletedFilter, ...filter };
 
     if (query.status) baseFilter.status = query.status;
     if (query.hasGst !== undefined) baseFilter.hasGst = query.hasGst === 'true';

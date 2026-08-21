@@ -65,11 +65,13 @@ lendSchema.virtual('balance').get(function () {
   return Math.max(0, this.lendAmount - this.totalPaid);
 });
 
-// Return full URL for gstBillFile on every response
+// Return full URL for gstBillFile on every response; strip deleted payments
 lendSchema.set('toJSON', {
   virtuals: true,
   transform: (doc, ret) => {
     if (ret.gstBillFile) ret.gstBillFile = fileUrl(ret.gstBillFile);
+    if (Array.isArray(ret.payments))
+      ret.payments = ret.payments.filter((p) => !p.isDeleted);
     delete ret.id;
     return ret;
   },
