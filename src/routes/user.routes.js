@@ -104,6 +104,25 @@ router.post('/users', authenticateJwt, authorize('user.create'), uploadProfilePh
  *       - BearerAuth: []
  *     parameters:
  *       - in: query
+ *         name: page
+ *         schema:
+ *           type: integer
+ *           default: 1
+ *         description: Page number
+ *       - in: query
+ *         name: limit
+ *         schema:
+ *           type: integer
+ *           default: 10
+ *           maximum: 100
+ *         description: Records per page (max 100)
+ *       - in: query
+ *         name: search
+ *         schema:
+ *           type: string
+ *         description: Search by name, mobile number, or aadhaar number
+ *         example: "Ravi"
+ *       - in: query
  *         name: isActive
  *         schema:
  *           type: string
@@ -116,7 +135,7 @@ router.post('/users', authenticateJwt, authorize('user.create'), uploadProfilePh
  *           type: string
  *           enum: [false, true, all]
  *           default: "false"
- *         description: Filter by deleted status. Default excludes deleted users.
+ *         description: Filter by deleted status
  *       - in: query
  *         name: roleCode
  *         schema:
@@ -130,7 +149,26 @@ router.post('/users', authenticateJwt, authorize('user.create'), uploadProfilePh
  *         description: Filter by creator user ID
  *     responses:
  *       200:
- *         description: List of users
+ *         description: Paginated list of users
+ *         content:
+ *           application/json:
+ *             schema:
+ *               allOf:
+ *                 - $ref: '#/components/schemas/ApiSuccess'
+ *                 - type: object
+ *                   properties:
+ *                     data:
+ *                       type: object
+ *                       properties:
+ *                         message:
+ *                           type: string
+ *                           example: "Users fetched successfully"
+ *                         users:
+ *                           type: array
+ *                           items:
+ *                             $ref: '#/components/schemas/UserSafe'
+ *                         pagination:
+ *                           $ref: '#/components/schemas/Pagination'
  *       401:
  *         description: Unauthorized
  *       403:

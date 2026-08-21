@@ -26,6 +26,14 @@ const { uploadGstBill } = require('../middleware/upload.middleware');
  *     2. POST /lends/verify-otp    → verifies OTP + creates lend + returns invoice
  *     ```
  *
+ *     **Customer mobile role restriction (all create endpoints):**
+ *     The `primaryMobile` / `mobileNumbers[isPrimary]` in the request is checked against existing user accounts.
+ *     | Customer mobile belongs to | Allowed? |
+ *     |----------------------------|----------|
+ *     | No account (new customer)  | ✅ Yes   |
+ *     | USER role                  | ✅ Yes   |
+ *     | SHOP_OWNER / ADMIN / STAFF / SUPER_ADMIN | ❌ 403 |
+ *
  *     **Access control for GET /lends:**
  *     | Role        | Returns                                                        |
  *     |-------------|----------------------------------------------------------------|
@@ -46,6 +54,10 @@ const { uploadGstBill } = require('../middleware/upload.middleware');
  *         _id:
  *           type: string
  *           example: "64f1a2b3c4d5e6f7a8b9c0d1"
+ *         lendId:
+ *           type: string
+ *           description: Human-readable lend ID — auto-generated (LND + 6 digits)
+ *           example: "LND000001"
  *         customerId:
  *           type: object
  *           properties:
@@ -208,12 +220,23 @@ const { uploadGstBill } = require('../middleware/upload.middleware');
  *     responses:
  *       200:
  *         description: OTP sent to customer mobile
+ *         content:
+ *           application/json:
+ *             example:
+ *               success: true
+ *               timestamp: "2025-01-01T00:00:00.000Z"
+ *               data:
+ *                 message: "OTP sent to customer mobile"
+ *                 mobileNumber: "9999999999"
+ *                 isNewCustomer: false
  *       400:
  *         description: Validation error
  *       401:
  *         description: Unauthorized
  *       403:
- *         description: Missing permission lend.create
+ *         description: |
+ *           - Missing permission `lend.create`
+ *           - Customer mobile belongs to SHOP_OWNER / ADMIN / STAFF / SUPER_ADMIN
  *       404:
  *         description: Customer not found and name/aadhaarNumber not provided
  */
@@ -260,6 +283,7 @@ router.post('/lends/request-otp', authenticateJwt, authorize('lend.create'), upl
  *                 message: "Invoice Generated!"
  *                 lend:
  *                   _id: "64f1a2b3c4d5e6f7a8b9c0d1"
+ *                   lendId: "LND000001"
  *                   customer:
  *                     name: "Quin Chandler"
  *                     aadhaarNumber: "XXXX XXXX 7670"
@@ -276,7 +300,9 @@ router.post('/lends/request-otp', authenticateJwt, authorize('lend.create'), upl
  *       401:
  *         description: Unauthorized
  *       403:
- *         description: Missing permission lend.create
+ *         description: |
+ *           - Missing permission `lend.create`
+ *           - Customer mobile belongs to SHOP_OWNER / ADMIN / STAFF / SUPER_ADMIN
  *       404:
  *         description: Customer not found
  */
@@ -476,12 +502,29 @@ router.post('/lends/summary', authenticateJwt, authorize('lend.read'), ...lendSu
  *     responses:
  *       201:
  *         description: Lend created successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               allOf:
+ *                 - $ref: '#/components/schemas/ApiSuccess'
+ *                 - type: object
+ *                   properties:
+ *                     data:
+ *                       type: object
+ *                       properties:
+ *                         message:
+ *                           type: string
+ *                           example: "Lend created successfully"
+ *                         lend:
+ *                           $ref: '#/components/schemas/Lend'
  *       400:
  *         description: Validation error or confirmed not true
  *       401:
  *         description: Unauthorized
  *       403:
- *         description: Missing permission lend.create
+ *         description: |
+ *           - Missing permission `lend.create`
+ *           - Customer mobile belongs to SHOP_OWNER / ADMIN / STAFF / SUPER_ADMIN
  *       409:
  *         description: Aadhaar linked to a different mobile number
  */
@@ -505,9 +548,47 @@ router.post('/lends', authenticateJwt, authorize('lend.create'), uploadGstBill, 
  *     tags: [Lends]
  *     security:
  *       - BearerAuth: []
+ *     parameters:
+ *       - in: query
+ *         name: page
+ *         schema:
+ *           type: integer
+ *           default: 1
+ *       - in: query
+ *         name: limit
+ *         schema:
+ *           type: integer
+ *           default: 10
+ *           maximum: 100
+ *         description: Records per page (max 100)
+ *       - in: query
+ *         name: search
+ *         schema:
+ *           type: string
+ *         description: Search by customer name, mobile number, or aadhaar number
+ *         example: "Ravi"
+ *       - in: query
+ *         name: status
+ *         schema:
+ *           type: string
+ *           enum: [pending, completed, overdue]
+ *         description: Filter by lend status
+ *       - in: query
+ *         name: hasGst
+ *         schema:
+ *           type: string
+ *           enum: [true, false]
+ *         description: Filter by GST flag
+ *       - in: query
+ *         name: isDeleted
+ *         schema:
+ *           type: string
+ *           enum: [false, true, all]
+ *           default: "false"
+ *         description: Filter by deleted status
  *     responses:
  *       200:
- *         description: List of lends
+ *         description: Paginated list of lends
  *         content:
  *           application/json:
  *             schema:
@@ -525,6 +606,8 @@ router.post('/lends', authenticateJwt, authorize('lend.create'), uploadGstBill, 
  *                           type: array
  *                           items:
  *                             $ref: '#/components/schemas/Lend'
+ *                         pagination:
+ *                           $ref: '#/components/schemas/Pagination'
  *       401:
  *         description: Unauthorized
  *       403:

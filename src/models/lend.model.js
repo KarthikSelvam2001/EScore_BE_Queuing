@@ -3,6 +3,7 @@ const { fileUrl } = require('../utils/fileUrl');
 
 const lendSchema = new mongoose.Schema(
   {
+    lendId: { type: String, unique: true, trim: true },
     customerId: {
       type: mongoose.Schema.Types.ObjectId,
       ref: 'Customer',

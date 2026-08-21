@@ -103,6 +103,32 @@ const {
  *           type: boolean
  *           description: Set to false once user customizes settings
  *           example: true
+ *     UserRef:
+ *       type: object
+ *       description: Slim user reference (used in createdBy / updatedBy / hierarchyCreatedBy)
+ *       properties:
+ *         _id:
+ *           type: string
+ *           example: "64f1a2b3c4d5e6f7a8b9c0d1"
+ *         name:
+ *           type: string
+ *           example: "Ragul Admin"
+ *         mobileNumbers:
+ *           type: array
+ *           items:
+ *             $ref: '#/components/schemas/MobileNumber'
+ *         role:
+ *           type: object
+ *           nullable: true
+ *           properties:
+ *             _id:
+ *               type: string
+ *             roleName:
+ *               type: string
+ *               example: "Admin"
+ *             roleCode:
+ *               type: string
+ *               example: "ADMIN"
  *     UserSafe:
  *       type: object
  *       properties:
@@ -153,19 +179,53 @@ const {
  *               items:
  *                 type: string
  *               example: ["lend.create", "lend.read", "lend.update", "customer.create", "customer.read", "customer.update", "credit_score.read", "dashboard.read", "shop.read"]
- *         shop:
- *           type: object
+ *         createdBy:
+ *           $ref: '#/components/schemas/UserRef'
+ *         updatedBy:
  *           nullable: true
- *           properties:
- *             _id:
- *               type: string
- *             name:
- *               type: string
- *               example: "ColorCraft Paints"
+ *           allOf:
+ *             - $ref: '#/components/schemas/UserRef'
+ *         hierarchyCreatedBy:
+ *           type: array
+ *           description: |
+ *             Full ancestor chain from direct parent up to the top-most creator.
+ *             e.g. for a USER: [SHOP_OWNER, STAFF, ADMIN]
+ *             Empty array if user has no creator (e.g. SUPER_ADMIN).
+ *           items:
+ *             $ref: '#/components/schemas/UserRef'
+ *           example:
+ *             - _id: "64f1a2b3c4d5e6f7a8b9c0d2"
+ *               name: "Neshath"
+ *               mobileNumbers: [{"number": "9111111111", "isPrimary": true}]
+ *               role: {"_id": "...", "roleName": "Shop Owner", "roleCode": "SHOP_OWNER"}
+ *             - _id: "64f1a2b3c4d5e6f7a8b9c0d3"
+ *               name: "Mahan"
+ *               mobileNumbers: [{"number": "9222222222", "isPrimary": true}]
+ *               role: {"_id": "...", "roleName": "Staff", "roleCode": "STAFF"}
+ *             - _id: "64f1a2b3c4d5e6f7a8b9c0d4"
+ *               name: "Ragul"
+ *               mobileNumbers: [{"number": "9333333333", "isPrimary": true}]
+ *               role: {"_id": "...", "roleName": "Admin", "roleCode": "ADMIN"}
+ *         shops:
+ *           type: array
+ *           description: Only present for SHOP_OWNER role — list of mapped shops
+ *           nullable: true
+ *           items:
+ *             type: object
+ *             properties:
+ *               _id:
+ *                 type: string
+ *               name:
+ *                 type: string
+ *                 example: "ColorCraft Paints"
  *         settings:
  *           $ref: '#/components/schemas/UserSettings'
  *         isActive:
  *           type: boolean
+ *           example: true
+ *         isFirst:
+ *           type: boolean
+ *           description: true until user changes their password for the first time
  *           example: true
  *         createdAt:
  *           type: string
@@ -173,6 +233,32 @@ const {
  *         updatedAt:
  *           type: string
  *           example: "2025-01-01T00:00:00.000Z"
+ *     Pagination:
+ *       type: object
+ *       properties:
+ *         count:
+ *           type: integer
+ *           description: Number of records in this page
+ *           example: 10
+ *         total:
+ *           type: integer
+ *           description: Total matching records
+ *           example: 42
+ *         page:
+ *           type: integer
+ *           example: 1
+ *         limit:
+ *           type: integer
+ *           example: 10
+ *         totalPages:
+ *           type: integer
+ *           example: 5
+ *         hasNextPage:
+ *           type: boolean
+ *           example: true
+ *         hasPreviousPage:
+ *           type: boolean
+ *           example: false
  *     AuthResponse:
  *       type: object
  *       properties:

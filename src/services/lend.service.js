@@ -10,6 +10,16 @@ const crypto = require('crypto');
 
 const LEND_OTP_EXPIRY_MINUTES = 5;
 
+// ── Guard: customer mobile must belong to USER role or have no account ────────
+const _assertCustomerMobileRole = async (primaryMobile) => {
+  const userAccount = await userRepository.findByPrimaryMobileWithRole(primaryMobile);
+  if (!userAccount) return; // new user — allow
+  const roleCode = userAccount.roleId?.roleCode ?? null;
+  const blocked = [ROLES.SUPER_ADMIN, ROLES.ADMIN, ROLES.STAFF, ROLES.SHOP_OWNER];
+  if (blocked.includes(roleCode))
+    throw Object.assign(new Error(MESSAGES.LEND_ROLE_FORBIDDEN), { statusCode: 403 });
+};
+
 // ── helpers ───────────────────────────────────────────────────────────────────
 
 const _generateOtp = () => crypto.randomInt(1000, 9999).toString();
@@ -82,6 +92,7 @@ const _ensureUserAccount = async (customer, createdBy) => {
 // ── Step 1: send OTP to customer primary mobile ───────────────────────────────
 
 const requestOtp = async (primaryMobile, lendData, userId, shopId, customerData = {}) => {
+  await _assertCustomerMobileRole(primaryMobile);
   let customer = await customerRepo.findByPrimaryMobile(primaryMobile);
   let isNewCustomer = false;
 
@@ -136,6 +147,7 @@ const requestOtp = async (primaryMobile, lendData, userId, shopId, customerData 
 // ── Step 2: verify OTP + create lend ─────────────────────────────────────────
 
 const verifyOtpAndCreate = async (primaryMobile, otp, requestingUserId) => {
+  await _assertCustomerMobileRole(primaryMobile);
   const customer = await customerRepo.findByPrimaryMobile(primaryMobile);
   if (!customer) {
     const err = new Error(MESSAGES.CUSTOMER_NOT_FOUND);
@@ -196,6 +208,7 @@ const verifyOtpAndCreate = async (primaryMobile, otp, requestingUserId) => {
     message: MESSAGES.LEND_INVOICE_GENERATED,
     lend: {
       _id: lend._id,
+      lendId: lend.lendId,
       customer: {
         name: customer.name,
         aadhaarNumber: customer.aadhaarNumber
@@ -219,6 +232,8 @@ const verifyOtpAndCreate = async (primaryMobile, otp, requestingUserId) => {
 // ── Create (direct — no OTP, used internally / admin) ────────────────────────
 
 const create = async (data, userId, shopId) => {
+  const primaryMobile = data.mobileNumbers?.find((m) => m.isPrimary)?.number;
+  if (primaryMobile) await _assertCustomerMobileRole(primaryMobile);
   const { name, aadhaarNumber, mobileNumbers, addresses, lendAmount, endDate, remarks, hasGst, gstInvoiceNumber, gstBillFile, confirmed } = data;
 
   if (confirmed !== true) {

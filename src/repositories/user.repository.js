@@ -13,6 +13,11 @@ class UserRepository {
     return User.findOne({ mobileNumbers: { $elemMatch: { number, isPrimary: true } }, isDeleted: false });
   }
 
+  findByPrimaryMobileWithRole(number) {
+    return User.findOne({ mobileNumbers: { $elemMatch: { number, isPrimary: true } }, isDeleted: false })
+      .populate('roleId', 'roleCode');
+  }
+
   findByAnyMobile(number) {
     return User.findOne({ 'mobileNumbers.number': number, isDeleted: false });
   }

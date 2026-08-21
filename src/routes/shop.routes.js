@@ -66,6 +66,12 @@ const { uploadLogo } = require('../middleware/upload.middleware');
  *         isDeleted:
  *           type: boolean
  *           example: false
+ *         createdBy:
+ *           $ref: '#/components/schemas/UserRef'
+ *         updatedBy:
+ *           nullable: true
+ *           allOf:
+ *             - $ref: '#/components/schemas/UserRef'
  *         createdAt:
  *           type: string
  *           example: "2025-01-01T00:00:00.000Z"
@@ -144,13 +150,48 @@ router.post('/shops', authenticateJwt, authorize('shop.create'), uploadLogo, ...
  * @swagger
  * /shops:
  *   get:
- *     summary: List all shops
+ *     summary: List all shops (scoped by role)
+ *     description: |
+ *       - `SUPER_ADMIN` / `ADMIN` / `STAFF` — shops within their scope
+ *       - `SHOP_OWNER` — only their own shop
  *     tags: [Shops]
  *     security:
  *       - BearerAuth: []
+ *     parameters:
+ *       - in: query
+ *         name: page
+ *         schema:
+ *           type: integer
+ *           default: 1
+ *       - in: query
+ *         name: limit
+ *         schema:
+ *           type: integer
+ *           default: 10
+ *           maximum: 100
+ *         description: Records per page (max 100)
+ *       - in: query
+ *         name: search
+ *         schema:
+ *           type: string
+ *         description: Search by shop name, person name, or mobile number
+ *         example: "ColorCraft"
+ *       - in: query
+ *         name: status
+ *         schema:
+ *           type: string
+ *           enum: [active, inactive]
+ *         description: Filter by shop status
+ *       - in: query
+ *         name: isDeleted
+ *         schema:
+ *           type: string
+ *           enum: [false, true, all]
+ *           default: "false"
+ *         description: Filter by deleted status
  *     responses:
  *       200:
- *         description: List of shops
+ *         description: Paginated list of shops
  *         content:
  *           application/json:
  *             schema:
@@ -168,6 +209,8 @@ router.post('/shops', authenticateJwt, authorize('shop.create'), uploadLogo, ...
  *                           type: array
  *                           items:
  *                             $ref: '#/components/schemas/Shop'
+ *                         pagination:
+ *                           $ref: '#/components/schemas/Pagination'
  *       401:
  *         description: Unauthorized
  *       403:

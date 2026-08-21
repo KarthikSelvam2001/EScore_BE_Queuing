@@ -6,8 +6,18 @@ class LendRepository {
     return Lend.findOne({ isDeleted: false, ...filter });
   }
 
-  create(data) {
-    return Lend.create(data);
+  async _generateLendId() {
+    const last = await Lend.findOne({ lendId: { $exists: true, $ne: null } })
+      .sort({ lendId: -1 })
+      .select('lendId');
+    if (!last?.lendId) return 'LND000001';
+    const num = parseInt(last.lendId.replace('LND', ''), 10);
+    return `LND${String(num + 1).padStart(6, '0')}`;
+  }
+
+  async create(data) {
+    const lendId = await this._generateLendId();
+    return Lend.create({ ...data, lendId });
   }
 
   async findAll(filter = {}, query = {}) {

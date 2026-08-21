@@ -108,6 +108,7 @@ module.exports = {
     // Misc
     NO_SETTINGS_PROVIDED: 'No settings provided',
     LEND_CONFIRM_REQUIRED: 'You must confirm the lend terms to proceed',
+    LEND_ROLE_FORBIDDEN: 'Lend cannot be created for this mobile number — associated user is not a customer',
     ROUTE_NOT_FOUND: 'Route not found',
     HEALTH_CHECK_FAILED: 'Health check failed',
     ACCOUNT_DEACTIVATED: 'Account is deactivated',
