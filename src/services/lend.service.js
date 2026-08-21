@@ -490,7 +490,87 @@ const getByCustomerMobile = async (mobile) => {
 const _activePaid = (payments) =>
   payments.filter((p) => !p.isDeleted).reduce((s, p) => s + p.amount, 0);
 
-// ── POST /lends/:id/payments ──────────────────────────────────────────────────
+// ── POST /lends/:id/payments/request-otp ────────────────────────────────────────
+
+const requestPaymentOtp = async (lendId, data, userId) => {
+  const lend = await lendRepo.findById(lendId);
+  if (!lend) throw Object.assign(new Error(MESSAGES.LEND_NOT_FOUND), { statusCode: 404 });
+  if (lend.status === 'closed')
+    throw Object.assign(new Error(MESSAGES.LEND_ALREADY_CLOSED), { statusCode: 400 });
+  if (!data.amount || data.amount <= 0)
+    throw Object.assign(new Error(MESSAGES.PAYMENT_INVALID_AMOUNT), { statusCode: 400 });
+
+  const balance = lend.lendAmount - _activePaid(lend.payments);
+  if (data.amount > balance)
+    throw Object.assign(new Error(MESSAGES.PAYMENT_EXCEEDS_BALANCE), { statusCode: 400 });
+
+  const customer = await customerRepo.findById(lend.customerId?._id ?? lend.customerId);
+  if (!customer) throw Object.assign(new Error(MESSAGES.CUSTOMER_NOT_FOUND), { statusCode: 404 });
+
+  const primaryMobile = customer.getPrimaryMobile();
+  if (!primaryMobile) throw Object.assign(new Error('Customer has no mobile number'), { statusCode: 400 });
+
+  const otp = _generateOtp();
+  const expiresAt = new Date(Date.now() + LEND_OTP_EXPIRY_MINUTES * 60 * 1000);
+
+  await customerRepo.updateOtpAndPendingPayment(customer._id, otp, expiresAt, {
+    lendId,
+    amount:  data.amount,
+    remarks: data.remarks || null,
+    paidAt:  data.paidAt  || null,
+  });
+
+  await smsService.sendOtp(primaryMobile, otp);
+  auditLogService.log({ userId, action: 'create', module: 'lend', newData: { lendId, event: 'payment_otp_request', amount: data.amount } });
+  return { message: MESSAGES.LEND_OTP_SENT, mobileNumber: primaryMobile, amount: data.amount };
+};
+
+// ── POST /lends/:id/payments/verify-otp ─────────────────────────────────────────
+
+const verifyPaymentOtp = async (lendId, otp, userId) => {
+  const lend = await lendRepo.findById(lendId);
+  if (!lend) throw Object.assign(new Error(MESSAGES.LEND_NOT_FOUND), { statusCode: 404 });
+  if (lend.status === 'closed')
+    throw Object.assign(new Error(MESSAGES.LEND_ALREADY_CLOSED), { statusCode: 400 });
+
+  const customer = await customerRepo.findById(lend.customerId?._id ?? lend.customerId);
+  if (!customer) throw Object.assign(new Error(MESSAGES.CUSTOMER_NOT_FOUND), { statusCode: 404 });
+
+  const isStaticBypass = ['development', 'test'].includes(process.env.NODE_ENV) && otp === AUTH.STATIC_OTP;
+  if (!isStaticBypass) {
+    if (!customer.otp?.code)
+      throw Object.assign(new Error(MESSAGES.INVALID_OTP), { statusCode: 400 });
+    if (new Date() > new Date(customer.otp.expiresAt))
+      throw Object.assign(new Error(MESSAGES.OTP_EXPIRED), { statusCode: 400 });
+    if (customer.otp.code !== otp)
+      throw Object.assign(new Error(MESSAGES.INVALID_OTP), { statusCode: 400 });
+  }
+
+  const pending = customer.pendingPayment;
+  if (!pending?.amount || pending.amount <= 0)
+    throw Object.assign(new Error(MESSAGES.PAYMENT_NO_PENDING), { statusCode: 400 });
+
+  if (pending.lendId?.toString() !== lendId.toString())
+    throw Object.assign(new Error(MESSAGES.PAYMENT_NO_PENDING), { statusCode: 400 });
+
+  const balance = lend.lendAmount - _activePaid(lend.payments);
+  if (pending.amount > balance)
+    throw Object.assign(new Error(MESSAGES.PAYMENT_EXCEEDS_BALANCE), { statusCode: 400 });
+
+  await customerRepo.clearPendingPayment(customer._id);
+
+  await lendRepo.addPayment(lendId, {
+    amount:  pending.amount,
+    remarks: pending.remarks || null,
+    paidAt:  pending.paidAt  || new Date(),
+    paidBy:  userId,
+  });
+  await lendRepo.syncStatus(lendId);
+  auditLogService.log({ userId, action: 'create', module: 'lend', newData: { lendId, payment: pending } });
+  return lendRepo.findById(lendId);
+};
+
+// ── POST /lends/:id/payments (direct — no OTP) ───────────────────────────────────────
 
 const addPayment = async (lendId, data, userId) => {
   const lend = await lendRepo.findById(lendId);
@@ -520,6 +600,8 @@ const addPayment = async (lendId, data, userId) => {
 const updatePayment = async (lendId, paymentId, data, userId) => {
   const lend = await lendRepo.findById(lendId);
   if (!lend) throw Object.assign(new Error(MESSAGES.LEND_NOT_FOUND), { statusCode: 404 });
+  if (lend.status === 'closed')
+    throw Object.assign(new Error(MESSAGES.LEND_ALREADY_CLOSED), { statusCode: 400 });
 
   const payment = lend.payments.find((p) => p._id.toString() === paymentId && !p.isDeleted);
   if (!payment) throw Object.assign(new Error(MESSAGES.PAYMENT_NOT_FOUND), { statusCode: 404 });
@@ -559,4 +641,4 @@ const deletePayment = async (lendId, paymentId, userId) => {
   return lendRepo.findById(lendId);
 };
 
-module.exports = { create, requestOtp, verifyOtpAndCreate, getAll, getById, remove, getSummary, getByCustomerMobile, addPayment, updatePayment, deletePayment };
+module.exports = { create, requestOtp, verifyOtpAndCreate, getAll, getById, remove, getSummary, getByCustomerMobile, requestPaymentOtp, verifyPaymentOtp, addPayment, updatePayment, deletePayment };

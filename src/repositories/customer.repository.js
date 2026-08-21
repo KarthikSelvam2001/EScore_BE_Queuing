@@ -57,6 +57,22 @@ class CustomerRepository {
     return Customer.findByIdAndUpdate(id, { isVerified: true, 'otp.code': null }, { new: true });
   }
 
+  updateOtpAndPendingPayment(id, code, expiresAt, pendingPayment) {
+    return Customer.findByIdAndUpdate(
+      id,
+      { otp: { code, expiresAt }, pendingPayment },
+      { new: true }
+    );
+  }
+
+  clearPendingPayment(id) {
+    return Customer.findByIdAndUpdate(
+      id,
+      { 'otp.code': null, 'otp.expiresAt': null, pendingPayment: { lendId: null, amount: null, remarks: null, paidAt: null } },
+      { new: true }
+    );
+  }
+
   linkUserId(id, userId) {
     return Customer.findByIdAndUpdate(id, { userId }, { new: true });
   }

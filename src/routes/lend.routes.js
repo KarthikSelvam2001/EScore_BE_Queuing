@@ -191,6 +191,7 @@ const { uploadGstBill } = require('../middleware/upload.middleware');
  *         isDeleted:
  *           type: boolean
  *           example: false
+ *         createdAt:
  *           type: string
  *           example: "2025-01-01T00:00:00.000Z"
  *         updatedAt:
@@ -438,7 +439,7 @@ router.post('/lends/verify-otp', authenticateJwt, authorize('lend.create'), ...l
  *                     creditScore: 72
  *                     scoreLabel: "Good"
  *                     totalLend: 15
- *                     completed: 11
+ *                     closed: 11
  *                     overdue: 2
  *                     lendBreakdown:
  *                       totalLend:
@@ -448,7 +449,7 @@ router.post('/lends/verify-otp', authenticateJwt, authorize('lend.create'), ...l
  *                           count: 3
  *                         - label: "Lesser than ₹50,000"
  *                           count: 2
- *                       completed:
+ *                       closed:
  *                         - label: "Greater than ₹20,000"
  *                           count: 6
  *                         - label: "Greater than ₹10,000"
@@ -465,7 +466,7 @@ router.post('/lends/verify-otp', authenticateJwt, authorize('lend.create'), ...l
  *                     lends:
  *                       - _id: "64f1a2b3c4d5e6f7a8b9c0d1"
  *                         lendAmount: 25000
- *                         status: "completed"
+ *                         status: "closed"
  *                         endDate: "2026-01-01T00:00:00.000Z"
  *                         createdAt: "2025-01-01T00:00:00.000Z"
  *               no_flags:
@@ -481,7 +482,7 @@ router.post('/lends/verify-otp', authenticateJwt, authorize('lend.create'), ...l
  *                     creditScore: 72
  *                     scoreLabel: "Good"
  *                     totalLend: 15
- *                     completed: 11
+ *                     closed: 11
  *                     overdue: 2
  *                     lendBreakdown:
  *                       totalLend:
@@ -725,7 +726,7 @@ router.get('/lends', authenticateJwt, authorize('lend.read'), controller.getAll)
  *                   - _id: "64f1a2b3c4d5e6f7a8b9c0d2"
  *                     lendAmount: 8000
  *                     endDate: "2025-09-01T00:00:00.000Z"
- *                     status: "completed"
+ *                     status: "closed"
  *                     remarks: null
  *                     hasGst: false
  *                     gstInvoiceNumber: null
@@ -824,9 +825,158 @@ router.delete('/lends/:id', authenticateJwt, authorize('lend.delete'), ...mongoI
 
 /**
  * @swagger
+ * /lends/{id}/payments/request-otp:
+ *   post:
+ *     summary: "Step 1 — Send OTP to customer with payment amount"
+ *     description: |
+ *       Validates `amount` and stores `amount`, `remarks`, `paidAt` as `pendingPayment` on the customer.
+ *       Sends a 4-digit OTP to the customer's primary mobile number.
+ *       OTP expires in **5 minutes**. Static bypass OTP `1234` works in development.
+ *
+ *       **Validations at this step:**
+ *       - Lend must exist and not be `closed`
+ *       - `amount` must be > 0 and <= remaining balance
+ *     tags: [Lends]
+ *     security:
+ *       - BearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: string
+ *         description: Lend ID
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required: [amount]
+ *             properties:
+ *               amount:
+ *                 type: number
+ *                 description: Payment amount — must be > 0 and <= remaining balance
+ *                 example: 2000
+ *               remarks:
+ *                 type: string
+ *                 nullable: true
+ *                 example: "First instalment"
+ *               paidAt:
+ *                 type: string
+ *                 format: date-time
+ *                 description: Payment datetime (defaults to now if not provided)
+ *                 example: "2026-02-10T10:30:00.000Z"
+ *     responses:
+ *       200:
+ *         description: OTP sent to customer mobile
+ *         content:
+ *           application/json:
+ *             example:
+ *               success: true
+ *               timestamp: "2025-01-01T00:00:00.000Z"
+ *               data:
+ *                 message: "OTP sent to customer mobile"
+ *                 mobileNumber: "9876540000"
+ *                 amount: 2000
+ *       400:
+ *         description: |
+ *           - Lend is already closed
+ *           - Amount must be greater than 0
+ *           - Amount exceeds remaining balance
+ *       401:
+ *         description: Unauthorized
+ *       403:
+ *         description: Missing permission lend.update
+ *       404:
+ *         description: Lend or customer not found
+ */
+router.post('/lends/:id/payments/request-otp', authenticateJwt, authorize('lend.update'), ...mongoIdParamValidator, controller.requestPaymentOtp);
+
+/**
+ * @swagger
+ * /lends/{id}/payments/verify-otp:
+ *   post:
+ *     summary: "Step 2 — Verify OTP and create payment"
+ *     description: |
+ *       Verifies the OTP sent in Step 1. On success:
+ *       - Clears OTP and `pendingPayment` from customer
+ *       - Creates payment using the `amount`/`remarks`/`paidAt` stored in Step 1
+ *       - Auto-closes lend if `totalPaid >= lendAmount`
+ *
+ *       Only `otp` is required — amount/remarks/paidAt come from `pendingPayment` stored in Step 1.
+ *       In development, OTP `1234` is accepted as static bypass.
+ *     tags: [Lends]
+ *     security:
+ *       - BearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: string
+ *         description: Lend ID
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required: [otp]
+ *             properties:
+ *               otp:
+ *                 type: string
+ *                 description: "4-digit OTP received by customer (dev bypass: 1234)"
+ *                 example: "1234"
+ *     responses:
+ *       201:
+ *         description: OTP verified — payment created
+ *         content:
+ *           application/json:
+ *             example:
+ *               success: true
+ *               timestamp: "2025-01-01T00:00:00.000Z"
+ *               data:
+ *                 message: "Payment added successfully"
+ *                 lend:
+ *                   _id: "64f1a2b3c4d5e6f7a8b9c0d1"
+ *                   lendId: "LND000001"
+ *                   lendAmount: 5000
+ *                   total: 5000
+ *                   totalPaid: 2000
+ *                   balance: 3000
+ *                   status: "pending"
+ *                   payments:
+ *                     - _id: "64f1a2b3c4d5e6f7a8b9c0e1"
+ *                       amount: 2000
+ *                       remarks: "First instalment"
+ *                       paidAt: "2026-02-10T10:30:00.000Z"
+ *                       paidBy:
+ *                         _id: "64f1a2b3c4d5e6f7a8b9c0d2"
+ *                         name: "Admin User"
+ *                       isDeleted: false
+ *                       deletedBy: null
+ *                       deletedAt: null
+ *       400:
+ *         description: |
+ *           - Invalid or expired OTP
+ *           - No pending payment found (call request-otp first)
+ *           - Amount exceeds remaining balance
+ *           - Lend is already closed
+ *       401:
+ *         description: Unauthorized
+ *       403:
+ *         description: Missing permission lend.update
+ *       404:
+ *         description: Lend or customer not found
+ */
+router.post('/lends/:id/payments/verify-otp', authenticateJwt, authorize('lend.update'), ...mongoIdParamValidator, controller.verifyPaymentOtp);
+
+/**
+ * @swagger
  * /lends/{id}/payments:
  *   post:
- *     summary: Add a repayment/instalment to a lend
+ *     summary: Add a payment directly (no OTP — admin/staff use)
  *     description: |
  *       Adds a payment entry under the lend. `amount` must not exceed the remaining balance.
  *       `paidBy` is automatically set to the logged-in user.
@@ -950,7 +1100,10 @@ router.post('/lends/:id/payments', authenticateJwt, authorize('lend.update'), ..
  *       200:
  *         description: Payment updated successfully
  *       400:
- *         description: Amount exceeds remaining balance
+ *         description: |
+ *           - Amount exceeds remaining balance
+ *           - Amount must be greater than 0
+ *           - Lend is already closed
  *       401:
  *         description: Unauthorized
  *       403:

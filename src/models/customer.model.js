@@ -38,6 +38,12 @@ const customerSchema = new mongoose.Schema(
       createdBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User', default: null },
       shopId: { type: mongoose.Schema.Types.ObjectId, ref: 'Shop', default: null },
     },
+    pendingPayment: {
+      lendId:  { type: mongoose.Schema.Types.ObjectId, ref: 'Lend', default: null },
+      amount:  { type: Number, default: null },
+      remarks: { type: String, default: null },
+      paidAt:  { type: Date, default: null },
+    },
     userId: {
       type: mongoose.Schema.Types.ObjectId,
       ref: 'User',

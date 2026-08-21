@@ -94,6 +94,25 @@ const addPayment = async (req, res, next) => {
   }
 };
 
+const requestPaymentOtp = async (req, res, next) => {
+  try {
+    const result = await lendService.requestPaymentOtp(req.params.id, req.body, req.user._id);
+    res.status(HTTP_STATUS.OK).json(ApiResponse.success(result));
+  } catch (error) {
+    next(error);
+  }
+};
+
+const verifyPaymentOtp = async (req, res, next) => {
+  try {
+    const { otp } = req.body;
+    const lend = await lendService.verifyPaymentOtp(req.params.id, otp, req.user._id);
+    res.status(HTTP_STATUS.CREATED).json(ApiResponse.success({ message: MESSAGES.PAYMENT_ADDED, lend }));
+  } catch (error) {
+    next(error);
+  }
+};
+
 const updatePayment = async (req, res, next) => {
   try {
     const lend = await lendService.updatePayment(req.params.id, req.params.paymentId, req.body, req.user._id);
@@ -112,4 +131,4 @@ const deletePayment = async (req, res, next) => {
   }
 };
 
-module.exports = { create, getAll, getById, remove, requestOtp, verifyOtpAndCreate, getSummary, getByCustomerMobile, addPayment, updatePayment, deletePayment };
+module.exports = { create, getAll, getById, remove, requestOtp, verifyOtpAndCreate, getSummary, getByCustomerMobile, requestPaymentOtp, verifyPaymentOtp, addPayment, updatePayment, deletePayment };

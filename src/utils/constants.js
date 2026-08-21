@@ -76,6 +76,7 @@ module.exports = {
     PAYMENT_NOT_FOUND: 'Payment not found',
     PAYMENT_EXCEEDS_BALANCE: 'Payment amount exceeds remaining balance',
     PAYMENT_INVALID_AMOUNT: 'Payment amount must be greater than 0',
+    PAYMENT_NO_PENDING: 'No pending payment found. Please call request-otp first.',
     LEND_ALREADY_CLOSED: 'Lend is already closed — no further payments allowed',
 
     // Lend
