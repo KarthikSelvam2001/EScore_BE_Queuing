@@ -394,19 +394,19 @@ const getSummary = async (primaryMobile, filters = {}) => {
   const allLends = await lendRepo.findSummaryByCustomerId(customer._id);
 
   const totalLend = allLends.length;
-  const completed = allLends.filter((l) => l.status === 'completed').length;
+  const closed  = allLends.filter((l) => l.status === 'closed').length;
   const overdue = allLends.filter((l) => l.status === 'overdue').length;
 
   const { BASE_SCORE, COMPLETED_BONUS, OVERDUE_PENALTY } = CREDIT_SCORE;
   const creditScore = totalLend === 0
     ? BASE_SCORE
-    : Math.min(100, Math.max(0, BASE_SCORE + completed * COMPLETED_BONUS - overdue * OVERDUE_PENALTY));
+    : Math.min(100, Math.max(0, BASE_SCORE + closed * COMPLETED_BONUS - overdue * OVERDUE_PENALTY));
   const { label: scoreLabel } = CREDIT_SCORE.SCORE_LABELS.find(
     (r) => creditScore >= r.min && creditScore <= r.max
   ) || { label: 'Very Poor' };
 
-  const completedLends = allLends.filter((l) => l.status === 'completed');
-  const overdueLends   = allLends.filter((l) => l.status === 'overdue');
+  const closedLends  = allLends.filter((l) => l.status === 'closed');
+  const overdueLends = allLends.filter((l) => l.status === 'overdue');
 
   const buildBreakdown = (lendSet) =>
     CREDIT_SCORE.LEND_BREAKDOWN_RANGES.map(({ label, min, max }) => ({
@@ -415,20 +415,18 @@ const getSummary = async (primaryMobile, filters = {}) => {
     }));
 
   const lendBreakdown = {};
-  if (filters.totalLend) lendBreakdown.totalLend  = buildBreakdown(allLends);
-  if (filters.completed) lendBreakdown.completed  = buildBreakdown(completedLends);
-  if (filters.overdue)   lendBreakdown.overdue    = buildBreakdown(overdueLends);
-  if (!filters.totalLend && !filters.completed && !filters.overdue)
+  if (filters.totalLend) lendBreakdown.totalLend = buildBreakdown(allLends);
+  if (filters.closed)    lendBreakdown.closed    = buildBreakdown(closedLends);
+  if (filters.overdue)   lendBreakdown.overdue   = buildBreakdown(overdueLends);
+  if (!filters.totalLend && !filters.closed && !filters.overdue)
     lendBreakdown.totalLend = buildBreakdown(allLends);
 
-  // Build filtered lends based on requested flags
   let filteredLends = null;
-  if (filters.totalLend || filters.completed || filters.overdue) {
+  if (filters.totalLend || filters.closed || filters.overdue) {
     const statusFilter = [];
-    if (filters.completed) statusFilter.push('completed');
-    if (filters.overdue)   statusFilter.push('overdue');
+    if (filters.closed)  statusFilter.push('closed');
+    if (filters.overdue) statusFilter.push('overdue');
 
-    // totalLend = all lends regardless of status
     if (filters.totalLend) {
       const { docs } = await lendRepo.findAll({ customerId: customer._id });
       filteredLends = docs;
@@ -444,7 +442,7 @@ const getSummary = async (primaryMobile, filters = {}) => {
     creditScore,
     scoreLabel,
     totalLend,
-    completed,
+    closed,
     overdue,
     lendBreakdown,
   };
@@ -487,4 +485,78 @@ const getByCustomerMobile = async (mobile) => {
   };
 };
 
-module.exports = { create, requestOtp, verifyOtpAndCreate, getAll, getById, remove, getSummary, getByCustomerMobile };
+// ── Payment helpers ───────────────────────────────────────────────────────────
+
+const _activePaid = (payments) =>
+  payments.filter((p) => !p.isDeleted).reduce((s, p) => s + p.amount, 0);
+
+// ── POST /lends/:id/payments ──────────────────────────────────────────────────
+
+const addPayment = async (lendId, data, userId) => {
+  const lend = await lendRepo.findById(lendId);
+  if (!lend) throw Object.assign(new Error(MESSAGES.LEND_NOT_FOUND), { statusCode: 404 });
+  if (lend.status === 'closed')
+    throw Object.assign(new Error(MESSAGES.LEND_ALREADY_CLOSED), { statusCode: 400 });
+  if (!data.amount || data.amount <= 0)
+    throw Object.assign(new Error(MESSAGES.PAYMENT_INVALID_AMOUNT), { statusCode: 400 });
+
+  const balance = lend.lendAmount - _activePaid(lend.payments);
+  if (data.amount > balance)
+    throw Object.assign(new Error(MESSAGES.PAYMENT_EXCEEDS_BALANCE), { statusCode: 400 });
+
+  await lendRepo.addPayment(lendId, {
+    amount:  data.amount,
+    remarks: data.remarks || null,
+    paidAt:  data.paidAt  || new Date(),
+    paidBy:  userId,
+  });
+  await lendRepo.syncStatus(lendId);
+  auditLogService.log({ userId, action: 'create', module: 'lend', newData: { lendId, payment: data } });
+  return lendRepo.findById(lendId);
+};
+
+// ── PUT /lends/:id/payments/:paymentId ────────────────────────────────────────
+
+const updatePayment = async (lendId, paymentId, data, userId) => {
+  const lend = await lendRepo.findById(lendId);
+  if (!lend) throw Object.assign(new Error(MESSAGES.LEND_NOT_FOUND), { statusCode: 404 });
+
+  const payment = lend.payments.find((p) => p._id.toString() === paymentId && !p.isDeleted);
+  if (!payment) throw Object.assign(new Error(MESSAGES.PAYMENT_NOT_FOUND), { statusCode: 404 });
+
+  if (!data.amount || data.amount <= 0)
+    throw Object.assign(new Error(MESSAGES.PAYMENT_INVALID_AMOUNT), { statusCode: 400 });
+
+  const totalPaidExcluding = lend.payments
+    .filter((p) => !p.isDeleted && p._id.toString() !== paymentId)
+    .reduce((s, p) => s + p.amount, 0);
+  if (data.amount > lend.lendAmount - totalPaidExcluding)
+    throw Object.assign(new Error(MESSAGES.PAYMENT_EXCEEDS_BALANCE), { statusCode: 400 });
+
+  await lendRepo.updatePayment(lendId, paymentId, {
+    amount:  data.amount,
+    remarks: data.remarks ?? payment.remarks,
+    paidAt:  data.paidAt  ?? payment.paidAt,
+    paidBy:  userId,
+  });
+  await lendRepo.syncStatus(lendId);
+  auditLogService.log({ userId, action: 'update', module: 'lend', newData: { lendId, paymentId, update: data } });
+  return lendRepo.findById(lendId);
+};
+
+// ── DELETE /lends/:id/payments/:paymentId ─────────────────────────────────────
+
+const deletePayment = async (lendId, paymentId, userId) => {
+  const lend = await lendRepo.findById(lendId);
+  if (!lend) throw Object.assign(new Error(MESSAGES.LEND_NOT_FOUND), { statusCode: 404 });
+
+  const payment = lend.payments.find((p) => p._id.toString() === paymentId && !p.isDeleted);
+  if (!payment) throw Object.assign(new Error(MESSAGES.PAYMENT_NOT_FOUND), { statusCode: 404 });
+
+  await lendRepo.softDeletePayment(lendId, paymentId, userId);
+  await lendRepo.syncStatus(lendId);
+  auditLogService.log({ userId, action: 'delete', module: 'lend', newData: { lendId, paymentId } });
+  return lendRepo.findById(lendId);
+};
+
+module.exports = { create, requestOtp, verifyOtpAndCreate, getAll, getById, remove, getSummary, getByCustomerMobile, addPayment, updatePayment, deletePayment };

@@ -69,6 +69,15 @@ module.exports = {
     CREDIT_SCORE_OTP_VERIFIED: 'OTP verified successfully',
     CUSTOMER_NOT_FOUND: 'Customer not found',
 
+    // Lend Payments
+    PAYMENT_ADDED: 'Payment added successfully',
+    PAYMENT_UPDATED: 'Payment updated successfully',
+    PAYMENT_DELETED: 'Payment deleted successfully',
+    PAYMENT_NOT_FOUND: 'Payment not found',
+    PAYMENT_EXCEEDS_BALANCE: 'Payment amount exceeds remaining balance',
+    PAYMENT_INVALID_AMOUNT: 'Payment amount must be greater than 0',
+    LEND_ALREADY_CLOSED: 'Lend is already closed — no further payments allowed',
+
     // Lend
     LEND_CREATED: 'Lend created successfully',
     LEND_FETCHED: 'Lend fetched successfully',

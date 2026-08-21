@@ -59,8 +59,8 @@ const verifyOtpAndCreate = async (req, res, next) => {
 
 const getSummary = async (req, res, next) => {
   try {
-    const { primaryMobile, totalLend, completed, overdue } = req.body;
-    const result = await lendService.getSummary(primaryMobile, { totalLend, completed, overdue });
+    const { primaryMobile, totalLend, closed, overdue } = req.body;
+    const result = await lendService.getSummary(primaryMobile, { totalLend, closed, overdue });
     res.status(HTTP_STATUS.OK).json(ApiResponse.success(result));
   } catch (error) {
     next(error);
@@ -85,4 +85,31 @@ const remove = async (req, res, next) => {
   }
 };
 
-module.exports = { create, getAll, getById, remove, requestOtp, verifyOtpAndCreate, getSummary, getByCustomerMobile };
+const addPayment = async (req, res, next) => {
+  try {
+    const lend = await lendService.addPayment(req.params.id, req.body, req.user._id);
+    res.status(HTTP_STATUS.CREATED).json(ApiResponse.success({ message: MESSAGES.PAYMENT_ADDED, lend }));
+  } catch (error) {
+    next(error);
+  }
+};
+
+const updatePayment = async (req, res, next) => {
+  try {
+    const lend = await lendService.updatePayment(req.params.id, req.params.paymentId, req.body, req.user._id);
+    res.status(HTTP_STATUS.OK).json(ApiResponse.success({ message: MESSAGES.PAYMENT_UPDATED, lend }));
+  } catch (error) {
+    next(error);
+  }
+};
+
+const deletePayment = async (req, res, next) => {
+  try {
+    const lend = await lendService.deletePayment(req.params.id, req.params.paymentId, req.user._id);
+    res.status(HTTP_STATUS.OK).json(ApiResponse.success({ message: MESSAGES.PAYMENT_DELETED, lend }));
+  } catch (error) {
+    next(error);
+  }
+};
+
+module.exports = { create, getAll, getById, remove, requestOtp, verifyOtpAndCreate, getSummary, getByCustomerMobile, addPayment, updatePayment, deletePayment };

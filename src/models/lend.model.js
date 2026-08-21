@@ -1,6 +1,19 @@
 const mongoose = require('mongoose');
 const { fileUrl } = require('../utils/fileUrl');
 
+const paymentSchema = new mongoose.Schema(
+  {
+    amount:    { type: Number, required: true },
+    remarks:   { type: String, trim: true, default: null },
+    paidAt:    { type: Date, default: Date.now },
+    paidBy:    { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
+    isDeleted: { type: Boolean, default: false },
+    deletedBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User', default: null },
+    deletedAt: { type: Date, default: null },
+  },
+  { _id: true }
+);
+
 const lendSchema = new mongoose.Schema(
   {
     lendId: { type: String, unique: true, trim: true },
@@ -28,18 +41,36 @@ const lendSchema = new mongoose.Schema(
     confirmed: { type: Boolean, required: true },
     status: {
       type: String,
-      enum: ['pending', 'completed', 'overdue'],
+      enum: ['pending', 'closed', 'overdue'],
       default: 'pending',
     },
     isDeleted: { type: Boolean, default: false },
+    payments:  { type: [paymentSchema], default: [] },
   },
   { timestamps: true }
 );
 
+// Virtuals: total (alias), totalPaid and balance (active payments only)
+lendSchema.virtual('total').get(function () {
+  return this.lendAmount;
+});
+
+lendSchema.virtual('totalPaid').get(function () {
+  return this.payments
+    .filter((p) => !p.isDeleted)
+    .reduce((sum, p) => sum + p.amount, 0);
+});
+
+lendSchema.virtual('balance').get(function () {
+  return Math.max(0, this.lendAmount - this.totalPaid);
+});
+
 // Return full URL for gstBillFile on every response
 lendSchema.set('toJSON', {
+  virtuals: true,
   transform: (doc, ret) => {
     if (ret.gstBillFile) ret.gstBillFile = fileUrl(ret.gstBillFile);
+    delete ret.id;
     return ret;
   },
 });

@@ -54,7 +54,9 @@ class LendRepository {
     return Lend.findOne({ _id: id, isDeleted: false })
       .populate('customerId', 'name aadhaarNumber mobileNumbers addresses')
       .populate('createdBy', 'name mobileNumbers')
-      .populate('shopId', 'shopName shopCode name');
+      .populate('shopId', 'name')
+      .populate('payments.paidBy', 'name mobileNumbers')
+      .populate('payments.deletedBy', 'name mobileNumbers');
   }
 
   findByCustomerIdWithFilter(customerId, filter = {}) {
@@ -73,6 +75,53 @@ class LendRepository {
 
   findDistinctCustomerIdsByCreator(createdBy) {
     return Lend.find({ createdBy, isDeleted: false }).distinct('customerId');
+  }
+
+  // ── Payments ────────────────────────────────────────────────────────────────
+
+  addPayment(lendId, payment) {
+    return Lend.findByIdAndUpdate(
+      lendId,
+      { $push: { payments: payment } },
+      { new: true }
+    );
+  }
+
+  updatePayment(lendId, paymentId, update) {
+    return Lend.findOneAndUpdate(
+      { _id: lendId, 'payments._id': paymentId },
+      { $set: {
+        'payments.$.amount':  update.amount,
+        'payments.$.remarks': update.remarks ?? null,
+        'payments.$.paidAt':  update.paidAt,
+        'payments.$.paidBy':  update.paidBy,
+      }},
+      { new: true, runValidators: true }
+    );
+  }
+
+  softDeletePayment(lendId, paymentId, deletedBy) {
+    return Lend.findOneAndUpdate(
+      { _id: lendId, 'payments._id': paymentId },
+      { $set: {
+        'payments.$.isDeleted': true,
+        'payments.$.deletedBy': deletedBy,
+        'payments.$.deletedAt': new Date(),
+      }},
+      { new: true }
+    );
+  }
+
+  // Lean status sync — only fetches lendAmount + payments for auto-close logic
+  async syncStatus(lendId) {
+    const lend = await Lend.findById(lendId).select('lendAmount status payments').lean();
+    if (!lend) return;
+    const totalPaid = lend.payments.filter((p) => !p.isDeleted).reduce((s, p) => s + p.amount, 0);
+    const shouldClose = totalPaid >= lend.lendAmount;
+    if (shouldClose && lend.status !== 'closed')
+      await Lend.findByIdAndUpdate(lendId, { status: 'closed' });
+    else if (!shouldClose && lend.status === 'closed')
+      await Lend.findByIdAndUpdate(lendId, { status: 'pending' });
   }
 
   softDeleteById(id) {

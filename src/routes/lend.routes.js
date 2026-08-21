@@ -126,12 +126,71 @@ const { uploadGstBill } = require('../middleware/upload.middleware');
  *           example: true
  *         status:
  *           type: string
- *           enum: [pending, completed, overdue]
+ *           enum: [pending, closed, overdue]
  *           example: "pending"
+ *           description: |
+ *             - `pending` — balance remaining
+ *             - `closed` — auto-set when totalPaid >= lendAmount
+ *             - `overdue` — manually set when past endDate
+ *         total:
+ *           type: number
+ *           description: Alias for lendAmount (for UI display)
+ *           example: 5000
+ *         totalPaid:
+ *           type: number
+ *           description: Sum of all active (non-deleted) payments
+ *           example: 4500
+ *         balance:
+ *           type: number
+ *           description: lendAmount - totalPaid
+ *           example: 500
+ *         payments:
+ *           type: array
+ *           items:
+ *             type: object
+ *             properties:
+ *               _id:
+ *                 type: string
+ *               amount:
+ *                 type: number
+ *                 example: 2000
+ *               remarks:
+ *                 type: string
+ *                 nullable: true
+ *                 example: "First instalment"
+ *               paidAt:
+ *                 type: string
+ *                 format: date-time
+ *                 example: "2026-02-10T10:30:00.000Z"
+ *               paidBy:
+ *                 type: object
+ *                 properties:
+ *                   _id:
+ *                     type: string
+ *                   name:
+ *                     type: string
+ *                   mobileNumbers:
+ *                     type: array
+ *                     items:
+ *                       $ref: '#/components/schemas/MobileNumber'
+ *               isDeleted:
+ *                 type: boolean
+ *                 example: false
+ *               deletedBy:
+ *                 nullable: true
+ *                 type: object
+ *                 properties:
+ *                   _id:
+ *                     type: string
+ *                   name:
+ *                     type: string
+ *               deletedAt:
+ *                 type: string
+ *                 nullable: true
+ *                 format: date-time
  *         isDeleted:
  *           type: boolean
  *           example: false
- *         createdAt:
  *           type: string
  *           example: "2025-01-01T00:00:00.000Z"
  *         updatedAt:
@@ -320,7 +379,7 @@ router.post('/lends/verify-otp', authenticateJwt, authorize('lend.create'), ...l
  *       | Flag        | Effect                                              |
  *       |-------------|-----------------------------------------------------|
  *       | `totalLend` | Adds `lendBreakdown.totalLend[]` + returns all lends in `lends[]` |
- *       | `completed` | Adds `lendBreakdown.completed[]` + returns completed lends in `lends[]` |
+ *       | `closed`    | Adds `lendBreakdown.closed[]` + returns closed lends in `lends[]` |
  *       | `overdue`   | Adds `lendBreakdown.overdue[]` + returns overdue lends in `lends[]` |
  *
  *       If no flags sent → `lendBreakdown.totalLend[]` returned by default. No `lends[]` in response.
@@ -352,9 +411,9 @@ router.post('/lends/verify-otp', authenticateJwt, authorize('lend.create'), ...l
  *                 type: boolean
  *                 description: Include totalLend breakdown array + all lends
  *                 example: true
- *               completed:
+ *               closed:
  *                 type: boolean
- *                 description: Include completed breakdown array + completed lends
+ *                 description: Include closed breakdown array + closed lends
  *                 example: true
  *               overdue:
  *                 type: boolean
@@ -571,7 +630,7 @@ router.post('/lends', authenticateJwt, authorize('lend.create'), uploadGstBill, 
  *         name: status
  *         schema:
  *           type: string
- *           enum: [pending, completed, overdue]
+ *           enum: [pending, closed, overdue]
  *         description: Filter by lend status
  *       - in: query
  *         name: hasGst
@@ -762,5 +821,201 @@ router.get('/lends/:id', authenticateJwt, authorize('lend.read'), ...mongoIdPara
  *         description: Lend not found
  */
 router.delete('/lends/:id', authenticateJwt, authorize('lend.delete'), ...mongoIdParamValidator, controller.remove);
+
+/**
+ * @swagger
+ * /lends/{id}/payments:
+ *   post:
+ *     summary: Add a repayment/instalment to a lend
+ *     description: |
+ *       Adds a payment entry under the lend. `amount` must not exceed the remaining balance.
+ *       `paidBy` is automatically set to the logged-in user.
+ *
+ *       Response includes updated `payments[]`, `totalPaid`, and `balance` virtuals.
+ *     tags: [Lends]
+ *     security:
+ *       - BearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: string
+ *         description: Lend ID
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required: [amount]
+ *             properties:
+ *               amount:
+ *                 type: number
+ *                 description: Payment amount — must not exceed remaining balance
+ *                 example: 2000
+ *               remarks:
+ *                 type: string
+ *                 nullable: true
+ *                 example: "First instalment"
+ *               paidAt:
+ *                 type: string
+ *                 format: date-time
+ *                 description: Payment datetime (defaults to now if not provided)
+ *                 example: "2026-02-10T10:30:00.000Z"
+ *     responses:
+ *       201:
+ *         description: Payment added successfully
+ *         content:
+ *           application/json:
+ *             example:
+ *               success: true
+ *               timestamp: "2025-01-01T00:00:00.000Z"
+ *               data:
+ *                 message: "Payment added successfully"
+ *                 lend:
+ *                   _id: "64f1a2b3c4d5e6f7a8b9c0d1"
+ *                   lendId: "LND000001"
+ *                   lendAmount: 5000
+ *                   totalPaid: 2000
+ *                   balance: 3000
+ *                   payments:
+ *                     - _id: "64f1a2b3c4d5e6f7a8b9c0e1"
+ *                       amount: 2000
+ *                       remarks: "First instalment"
+ *                       paidAt: "2026-02-10T10:30:00.000Z"
+ *                       paidBy:
+ *                         _id: "64f1a2b3c4d5e6f7a8b9c0d2"
+ *                         name: "Admin User"
+ *                       isDeleted: false
+ *       400:
+ *         description: |
+ *           - Amount exceeds remaining balance
+ *           - Amount must be greater than 0
+ *           - Lend is already closed
+ *       401:
+ *         description: Unauthorized
+ *       403:
+ *         description: Missing permission lend.update
+ *       404:
+ *         description: Lend not found
+ */
+router.post('/lends/:id/payments', authenticateJwt, authorize('lend.update'), ...mongoIdParamValidator, controller.addPayment);
+
+/**
+ * @swagger
+ * /lends/{id}/payments/{paymentId}:
+ *   put:
+ *     summary: Update a payment entry
+ *     description: |
+ *       Updates `amount`, `remarks`, or `paidAt` of an existing active payment.
+ *       `paidBy` is updated to the logged-in user (who made the edit).
+ *       Amount is re-validated against balance excluding this payment.
+ *     tags: [Lends]
+ *     security:
+ *       - BearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: string
+ *         description: Lend ID
+ *       - in: path
+ *         name: paymentId
+ *         required: true
+ *         schema:
+ *           type: string
+ *         description: Payment subdocument ID
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required: [amount]
+ *             properties:
+ *               amount:
+ *                 type: number
+ *                 example: 1500
+ *               remarks:
+ *                 type: string
+ *                 nullable: true
+ *                 example: "Corrected amount"
+ *               paidAt:
+ *                 type: string
+ *                 format: date-time
+ *                 example: "2026-03-15T14:00:00.000Z"
+ *     responses:
+ *       200:
+ *         description: Payment updated successfully
+ *       400:
+ *         description: Amount exceeds remaining balance
+ *       401:
+ *         description: Unauthorized
+ *       403:
+ *         description: Missing permission lend.update
+ *       404:
+ *         description: Lend or payment not found
+ */
+router.put('/lends/:id/payments/:paymentId', authenticateJwt, authorize('lend.update'), controller.updatePayment);
+
+/**
+ * @swagger
+ * /lends/{id}/payments/{paymentId}:
+ *   delete:
+ *     summary: Soft delete a payment entry
+ *     description: |
+ *       Marks a payment as deleted (`isDeleted: true`). Records `deletedBy` (logged-in user) and `deletedAt`.
+ *       Deleted payments are excluded from `totalPaid` and `balance` calculations.
+ *       The payment record is retained in the array for audit purposes.
+ *     tags: [Lends]
+ *     security:
+ *       - BearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: string
+ *         description: Lend ID
+ *       - in: path
+ *         name: paymentId
+ *         required: true
+ *         schema:
+ *           type: string
+ *         description: Payment subdocument ID
+ *     responses:
+ *       200:
+ *         description: Payment deleted successfully
+ *         content:
+ *           application/json:
+ *             example:
+ *               success: true
+ *               timestamp: "2025-01-01T00:00:00.000Z"
+ *               data:
+ *                 message: "Payment deleted successfully"
+ *                 lend:
+ *                   _id: "64f1a2b3c4d5e6f7a8b9c0d1"
+ *                   lendId: "LND000001"
+ *                   lendAmount: 5000
+ *                   totalPaid: 0
+ *                   balance: 5000
+ *                   payments:
+ *                     - _id: "64f1a2b3c4d5e6f7a8b9c0e1"
+ *                       amount: 2000
+ *                       isDeleted: true
+ *                       deletedBy:
+ *                         _id: "64f1a2b3c4d5e6f7a8b9c0d2"
+ *                         name: "Admin User"
+ *                       deletedAt: "2026-05-01T10:00:00.000Z"
+ *       401:
+ *         description: Unauthorized
+ *       403:
+ *         description: Missing permission lend.update
+ *       404:
+ *         description: Lend or payment not found
+ */
+router.delete('/lends/:id/payments/:paymentId', authenticateJwt, authorize('lend.update'), controller.deletePayment);
 
 module.exports = router;
