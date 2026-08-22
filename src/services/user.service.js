@@ -6,6 +6,16 @@ const customerRepository = require('../repositories/customer.repository');
 const { buildPaginationMeta, parsePagination } = require('../utils/paginate');
 const { MESSAGES, ROLES, AUTH } = require('../utils/constants');
 
+const _mask = (value) => value ? `xxxxxx${String(value).slice(-4)}` : value;
+
+const _maskUserFields = (userObj) => {
+  if (userObj.mobileNumbers) {
+    userObj.mobileNumbers = userObj.mobileNumbers.map((m) => ({ ...m, number: _mask(m.number) }));
+  }
+  if (userObj.aadhaarNumber) userObj.aadhaarNumber = _mask(userObj.aadhaarNumber);
+  return userObj;
+};
+
 const buildEmpty = (query) => {
   const { page, limit } = parsePagination(query);
   return buildPaginationMeta(0, page, limit, 0);
@@ -136,7 +146,12 @@ class UserService {
     }
 
     const { docs, pagination } = await userRepository.findAll(filter, query);
-    return { users: docs.map((u) => u.toSafeObject()), pagination };
+    const users = docs.map((u) => {
+      const obj = u.toSafeObject();
+      if (roleCode === ROLES.STAFF && obj.role?.roleCode === ROLES.USER) _maskUserFields(obj);
+      return obj;
+    });
+    return { users, pagination };
   }
 
   async getById(id, requestingUser) {
@@ -144,12 +159,21 @@ class UserService {
     if (!user) throw Object.assign(new Error(MESSAGES.USER_NOT_FOUND), { statusCode: 404 });
 
     await this._assertScope(user, requestingUser);
-    return user.toSafeObject();
+    const obj = user.toSafeObject();
+    const requesterRole = requestingUser.roleId?.roleCode;
+    if (requesterRole === ROLES.STAFF && obj.role?.roleCode === ROLES.USER) _maskUserFields(obj);
+    return obj;
   }
 
   async update(id, data, requestingUser) {
+    const roleCode = requestingUser.roleId?.roleCode;
     const user = await userRepository.findById(id);
     if (!user) throw Object.assign(new Error(MESSAGES.USER_NOT_FOUND), { statusCode: 404 });
+
+    const targetRoleCode = user.roleId?.roleCode;
+    if (targetRoleCode === ROLES.USER && roleCode !== ROLES.SUPER_ADMIN && roleCode !== ROLES.ADMIN) {
+      throw Object.assign(new Error(MESSAGES.ACCESS_DENIED), { statusCode: 403 });
+    }
 
     await this._assertScope(user, requestingUser);
 
@@ -181,8 +205,13 @@ class UserService {
   }
 
   async updateStatus(id, isActive, requestingUser) {
+    const roleCode = requestingUser.roleId?.roleCode;
     const user = await userRepository.findById(id);
     if (!user) throw Object.assign(new Error(MESSAGES.USER_NOT_FOUND), { statusCode: 404 });
+    const targetRoleCode = user.roleId?.roleCode;
+    if (targetRoleCode === ROLES.USER && roleCode !== ROLES.SUPER_ADMIN && roleCode !== ROLES.ADMIN) {
+      throw Object.assign(new Error(MESSAGES.ACCESS_DENIED), { statusCode: 403 });
+    }
     await this._assertScope(user, requestingUser);
     await userRepository.updateById(id, { isActive, updatedBy: requestingUser._id });
     const updated = await userRepository.findById(id);
