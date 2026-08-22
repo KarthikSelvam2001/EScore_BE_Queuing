@@ -1,0 +1,14 @@
+name: Fix SSH Access
+
+on:
+  workflow_dispatch:
+
+jobs:
+  fix-ssh:
+    runs-on: self-hosted
+    steps:
+      - name: Allow SSH port 22
+        run: sudo ufw allow 22
+
+      - name: Check UFW status
+        run: sudo ufw status
