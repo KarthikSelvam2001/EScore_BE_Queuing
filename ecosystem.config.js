@@ -18,10 +18,8 @@ module.exports = {
         PORT: 3000,
       },
 
-      // Logging
+      // Logging — uses PM2 default: ~/.pm2/logs/
       log_date_format: 'YYYY-MM-DD HH:mm:ss Z',
-      out_file: './logs/pm2-out.log',
-      error_file: './logs/pm2-error.log',
       merge_logs: true,
 
       // Graceful shutdown (aligns with server.js SIGTERM handler)
