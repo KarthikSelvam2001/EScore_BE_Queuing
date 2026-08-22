@@ -1,0 +1,96 @@
+name: Deploy EScore BE
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+env:
+  PM2_APP_NAME: escore-be    # Must match 'name' in ecosystem.config.js
+  APP_DIR: /home/github-runner/escore
+
+
+jobs:
+  ci:
+    name: Install & Test
+    runs-on: self-hosted
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+      - name: Cache node_modules (CI)
+        id: cache-ci
+        uses: actions/cache@v4
+        with:
+          path: node_modules
+          key: node-modules-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+          restore-keys: |
+            node-modules-${{ runner.os }}-
+
+      - name: Install dependencies (skipped if cache hit)
+        if: steps.cache-ci.outputs.cache-hit != 'true'
+        run: npm ci
+
+      - name: Run tests
+        run: npm test
+        env:
+          NODE_ENV: test
+  deploy:
+    name: Deploy to Self-Hosted
+    runs-on: self-hosted
+    needs: ci
+
+    steps:
+      - name: Checkout latest code
+        uses: actions/checkout@v4
+      - name: Cache node_modules (prod only)
+        id: cache-prod
+        uses: actions/cache@v4
+        with:
+          path: node_modules
+          key: node-modules-prod-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+          restore-keys: |
+            node-modules-prod-${{ runner.os }}-
+
+      - name: Install production dependencies (skipped if cache hit)
+        if: steps.cache-prod.outputs.cache-hit != 'true'
+        run: npm ci --omit=dev
+
+      - name: Sync code to ${{ env.APP_DIR }}
+        run: |
+          mkdir -p ${{ env.APP_DIR }}
+          rsync -a --delete \
+            --exclude='.git' \
+            --exclude='.env' \
+            $GITHUB_WORKSPACE/ ${{ env.APP_DIR }}/
+      - name: Write .env file
+        run: echo "${{ secrets.APP_ENV }}" > ${{ env.APP_DIR }}/.env
+
+      - name: Start / Reload app with PM2
+        run: |
+          cd ${{ env.APP_DIR }}
+
+          # If the app is not yet registered with PM2, start it.
+          # Otherwise do a graceful reload (zero-downtime).
+          if pm2 describe ${{ env.PM2_APP_NAME }} > /dev/null 2>&1; then
+            echo "App already running reloading..."
+            pm2 reload ecosystem.config.js --env production --update-env
+          else
+            echo "Starting app for the first time..."
+            pm2 start ecosystem.config.js --env production
+          fi
+
+          # Save PM2 process list so it survives server reboots
+          pm2 save
+
+      - name: Health check
+        run: |
+          sleep 5
+          curl --fail --silent --max-time 10 \
+            http://localhost:3000/api/v1/health || \
+            (echo "Health check failed!" && exit 1)
+
+      - name: Show PM2 status
+        if: always()
+        run: pm2 list
