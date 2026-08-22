@@ -1,0 +1,252 @@
+const userRepository = require('../repositories/user.repository');
+const userShopRepository = require('../repositories/userShop.repository');
+const roleRepository = require('../repositories/role.repository');
+const lendRepository = require('../repositories/lend.repository');
+const customerRepository = require('../repositories/customer.repository');
+const { buildPaginationMeta, parsePagination } = require('../utils/paginate');
+const { MESSAGES, ROLES, AUTH } = require('../utils/constants');
+
+const buildEmpty = (query) => {
+  const { page, limit } = parsePagination(query);
+  return buildPaginationMeta(0, page, limit, 0);
+};
+
+class UserService {
+  async create(data, requestingUser) {
+    const creatorRole = requestingUser.roleId?.roleCode;
+
+    const allowedRoleCreation = {
+      [ROLES.SUPER_ADMIN]: [ROLES.ADMIN, ROLES.STAFF, ROLES.SHOP_OWNER, ROLES.USER],
+      [ROLES.ADMIN]: [ROLES.STAFF, ROLES.SHOP_OWNER, ROLES.USER],
+      [ROLES.STAFF]: [ROLES.SHOP_OWNER, ROLES.USER],
+    };
+
+    if (data.roleCode) {
+      const allowed = allowedRoleCreation[creatorRole];
+      if (!allowed || !allowed.includes(data.roleCode)) {
+        throw Object.assign(new Error(MESSAGES.ACCESS_DENIED), { statusCode: 403 });
+      }
+    }
+
+    // ADMIN/STAFF — do not auto-assign shopId; use POST /user-shops to map shops separately
+    if (creatorRole === ROLES.ADMIN || creatorRole === ROLES.STAFF) {
+      delete data.shopId;
+    }
+
+    // Set default password if not provided
+    if (!data.password) data.password = AUTH.DEFAULT_PASSWORD;
+
+    // Resolve roleCode → roleId
+    if (data.roleCode) {
+      const role = await roleRepository.findByCode(data.roleCode);
+      if (!role) throw Object.assign(new Error(MESSAGES.ROLE_NOT_FOUND), { statusCode: 404 });
+      data.roleId = role._id;
+      delete data.roleCode;
+    }
+
+    data.createdBy = requestingUser._id;
+
+    const primaryMobile = data.mobileNumbers?.find((m) => m.isPrimary)?.number;
+    if (primaryMobile) {
+      const existing = await userRepository.findByPrimaryMobile(primaryMobile);
+      if (existing) throw Object.assign(new Error(MESSAGES.DUPLICATE_MOBILE), { statusCode: 409 });
+    }
+
+    const created = await userRepository.create(data);
+    const user = await userRepository.findById(created._id);
+    return user.toSafeObject();
+  }
+
+  async getAll(requestingUser, query = {}) {
+    const roleCode = requestingUser.roleId?.roleCode;
+    const filter = {};
+
+    if (query.isActive === 'false') filter.isActive = false;
+    else if (query.isActive === 'all') { /* no filter */ }
+    else filter.isActive = true;
+
+    if (query.isDeleted === 'true') filter.isDeleted = true;
+    else if (query.isDeleted === 'all') { /* no filter */ }
+    else filter.isDeleted = false;
+
+    if (query.roleCode) {
+      const role = await roleRepository.findByCode(query.roleCode);
+      if (role) filter.roleId = role._id;
+      else return { users: [], pagination: buildEmpty(query) };
+    }
+
+    if (query.createdBy) filter.createdBy = query.createdBy;
+
+    // Never expose SUPER_ADMIN users to anyone
+    const superAdminRole = await roleRepository.findByCode(ROLES.SUPER_ADMIN);
+    if (superAdminRole) {
+      if (filter.roleId) {
+        if (filter.roleId.toString() === superAdminRole._id.toString()) return { users: [], pagination: buildEmpty(query) };
+      } else {
+        filter.roleId = { $ne: superAdminRole._id };
+      }
+    }
+
+    // USER — no access
+    if (roleCode === ROLES.USER) {
+      throw Object.assign(new Error(MESSAGES.ACCESS_DENIED), { statusCode: 403 });
+    }
+
+    // SHOP_OWNER — only USER accounts linked via customer.userId for lends they created
+    if (roleCode === ROLES.SHOP_OWNER) {
+      const customerIds = await lendRepository.findDistinctCustomerIdsByCreator(requestingUser._id);
+      if (!customerIds.length) return { users: [], pagination: buildEmpty(query) };
+      const customers = await customerRepository.findAll({ _id: { $in: customerIds }, userId: { $ne: null } });
+      const userIds = customers.map((c) => c.userId).filter(Boolean);
+      if (!userIds.length) return { users: [], pagination: buildEmpty(query) };
+      filter._id = { $in: userIds };
+      const { docs, pagination } = await userRepository.findAll(filter, query);
+      return { users: docs.map((u) => u.toSafeObject()), pagination };
+    }
+
+    // ADMIN — own shop-mapped + directly created + under-staff created users
+    if (roleCode === ROLES.ADMIN) {
+      const ownShopIds = (await userShopRepository.findShopIdsByUserId(requestingUser._id)).map(String);
+      const createdStaffs = await userRepository.findUserIdsByCreatorAndRole(requestingUser._id, ROLES.STAFF);
+      const staffShopIds = (await Promise.all(createdStaffs.map((id) => userShopRepository.findShopIdsByUserId(id)))).flat().map(String);
+      const allShopIds = [...new Set([...ownShopIds, ...staffShopIds])];
+
+      const allMappings = (await Promise.all(allShopIds.map((sid) => userShopRepository.findByShopId(sid)))).flat();
+      const shopMappedIds = allMappings.map((m) => m.userId?._id?.toString() ?? m.userId?.toString());
+      const directlyCreatedIds = (await userRepository.findUserIdsByCreator(requestingUser._id)).map(String);
+      const underStaffCreatedIds = (await Promise.all(createdStaffs.map((id) => userRepository.findUserIdsByCreator(id)))).flat().map(String);
+
+      const userIds = [...new Set([...shopMappedIds, ...directlyCreatedIds, ...underStaffCreatedIds])];
+      filter._id = { $in: userIds };
+    }
+
+    // STAFF — own shop-mapped + directly created users
+    if (roleCode === ROLES.STAFF) {
+      const ownShopIds = (await userShopRepository.findShopIdsByUserId(requestingUser._id)).map(String);
+      const createdOwners = await userRepository.findUserIdsByCreatorAndRole(requestingUser._id, ROLES.SHOP_OWNER);
+      const ownerShopIds = (await Promise.all(createdOwners.map((id) => userShopRepository.findShopIdsByUserId(id)))).flat().map(String);
+      const allShopIds = [...new Set([...ownShopIds, ...ownerShopIds])];
+
+      const allMappings = (await Promise.all(allShopIds.map((sid) => userShopRepository.findByShopId(sid)))).flat();
+      const shopMappedIds = allMappings.map((m) => m.userId?._id?.toString() ?? m.userId?.toString());
+      const directlyCreatedIds = (await userRepository.findUserIdsByCreator(requestingUser._id)).map(String);
+
+      const userIds = [...new Set([...shopMappedIds, ...directlyCreatedIds])];
+      filter._id = { $in: userIds };
+    }
+
+    const { docs, pagination } = await userRepository.findAll(filter, query);
+    return { users: docs.map((u) => u.toSafeObject()), pagination };
+  }
+
+  async getById(id, requestingUser) {
+    const user = await userRepository.findById(id);
+    if (!user) throw Object.assign(new Error(MESSAGES.USER_NOT_FOUND), { statusCode: 404 });
+
+    await this._assertScope(user, requestingUser);
+    return user.toSafeObject();
+  }
+
+  async update(id, data, requestingUser) {
+    const user = await userRepository.findById(id);
+    if (!user) throw Object.assign(new Error(MESSAGES.USER_NOT_FOUND), { statusCode: 404 });
+
+    await this._assertScope(user, requestingUser);
+
+    if (data.roleId) {
+      delete data.roleId;
+    }
+
+    if (data.mobileNumbers) {
+      const primaryMobile = data.mobileNumbers.find((m) => m.isPrimary)?.number;
+      if (primaryMobile) {
+        const existing = await userRepository.findByPrimaryMobile(primaryMobile);
+        if (existing && existing._id.toString() !== id) {
+          throw Object.assign(new Error(MESSAGES.DUPLICATE_MOBILE), { statusCode: 409 });
+        }
+      }
+    }
+
+    const updated = await userRepository.updateById(id, { ...data, updatedBy: requestingUser._id });
+    const refreshed = await userRepository.findById(updated._id);
+    return refreshed.toSafeObject();
+  }
+
+  async remove(id, requestingUser) {
+    const user = await userRepository.findById(id);
+    if (!user) throw Object.assign(new Error(MESSAGES.USER_NOT_FOUND), { statusCode: 404 });
+
+    await this._assertScope(user, requestingUser);
+    await userRepository.softDeleteById(id, requestingUser._id);
+  }
+
+  async updateStatus(id, isActive, requestingUser) {
+    const user = await userRepository.findById(id);
+    if (!user) throw Object.assign(new Error(MESSAGES.USER_NOT_FOUND), { statusCode: 404 });
+    await this._assertScope(user, requestingUser);
+    await userRepository.updateById(id, { isActive, updatedBy: requestingUser._id });
+    const updated = await userRepository.findById(id);
+    return updated.toSafeObject();
+  }
+
+  async updateSettings(userId, settings) {
+    const update = {};
+    for (const [key, value] of Object.entries(settings)) {
+      update[`settings.${key}`] = value;
+    }
+    if (Object.keys(update).length === 0) {
+      throw Object.assign(new Error(MESSAGES.NO_SETTINGS_PROVIDED), { statusCode: 400 });
+    }
+    if (settings.isDefault === undefined) {
+      update['settings.isDefault'] = false;
+    }
+    update.updatedBy = userId;
+    await userRepository.updateSettings(userId, update);
+    const user = await userRepository.findById(userId);
+    if (!user) throw Object.assign(new Error(MESSAGES.USER_NOT_FOUND), { statusCode: 404 });
+    return user.toSafeObject();
+  }
+
+  async _assertScope(targetUser, requestingUser) {
+    const roleCode = requestingUser.roleId?.roleCode;
+    if (roleCode === ROLES.SUPER_ADMIN) return;
+
+    const HIERARCHY = [ROLES.SUPER_ADMIN, ROLES.ADMIN, ROLES.STAFF, ROLES.SHOP_OWNER, ROLES.USER];
+    const requesterLevel = HIERARCHY.indexOf(roleCode);
+    const targetRoleCode = targetUser.roleId?.roleCode;
+    const targetLevel = HIERARCHY.indexOf(targetRoleCode);
+
+    if (targetLevel !== -1 && targetLevel <= requesterLevel) {
+      throw Object.assign(new Error(MESSAGES.ACCESS_DENIED), { statusCode: 403 });
+    }
+
+    if (roleCode === ROLES.ADMIN || roleCode === ROLES.STAFF) {
+      const ownShopIds = (await userShopRepository.findShopIdsByUserId(requestingUser._id)).map(String);
+      let allShopIds = [...ownShopIds];
+      let allSubCreatorIds = [];
+
+      if (roleCode === ROLES.ADMIN) {
+        const createdStaffs = await userRepository.findUserIdsByCreatorAndRole(requestingUser._id, ROLES.STAFF);
+        const staffShopIds = (await Promise.all(createdStaffs.map((id) => userShopRepository.findShopIdsByUserId(id)))).flat().map(String);
+        allShopIds = [...new Set([...allShopIds, ...staffShopIds])];
+        allSubCreatorIds = createdStaffs.map(String);
+      } else {
+        const createdOwners = await userRepository.findUserIdsByCreatorAndRole(requestingUser._id, ROLES.SHOP_OWNER);
+        const ownerShopIds = (await Promise.all(createdOwners.map((id) => userShopRepository.findShopIdsByUserId(id)))).flat().map(String);
+        allShopIds = [...new Set([...allShopIds, ...ownerShopIds])];
+        allSubCreatorIds = createdOwners.map(String);
+      }
+
+      const targetShopIds = (await userShopRepository.findShopIdsByUserId(targetUser._id)).map(String);
+      const hasOverlap = targetShopIds.some((id) => allShopIds.includes(id));
+      const targetCreatedBy = targetUser.createdBy?._id?.toString() ?? targetUser.createdBy?.toString();
+      const wasCreatedByMe = targetCreatedBy === requestingUser._id.toString();
+      const wasCreatedBySubCreator = allSubCreatorIds.includes(targetCreatedBy);
+      if (!hasOverlap && !wasCreatedByMe && !wasCreatedBySubCreator) {
+        throw Object.assign(new Error(MESSAGES.ACCESS_DENIED), { statusCode: 403 });
+      }
+    }
+  }
+}
+
+module.exports = new UserService();

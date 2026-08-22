@@ -1,0 +1,419 @@
+================================================================================
+  ESCORE API — MANUAL FLOW TESTING GUIDE
+================================================================================
+Base URL : http://localhost:3000/api/v1
+Dev OTP  : 1234 (static bypass in development/test)
+Default Password for created users: Password@123
+================================================================================
+
+PRE-REQUISITE
+─────────────
+1. MongoDB running
+2. .env configured (MONGODB_URI, JWT_SECRET, JWT_REFRESH_SECRET)
+3. npm run dev
+
+================================================================================
+PHASE 1 — SEED & SUPER ADMIN LOGIN
+================================================================================
+
+STEP 1 — Seed default roles and permissions
+  POST /seed
+  Body: {}
+  Expected: 200 — roles and permissions created
+
+STEP 2 — Login as SUPER_ADMIN
+  POST /auth/login
+  Body:
+    {
+      "mobileNumber": "0000000000",
+      "password": "SuperAdmin@123"
+    }
+  Expected: 200
+  Save: accessToken → SA_TOKEN
+        _id         → SA_USER_ID
+
+================================================================================
+PHASE 2 — CREATE HIERARCHY
+================================================================================
+
+STEP 3 — Create ADMIN  (use SA_TOKEN)
+  POST /users
+  Headers: Authorization: Bearer <SA_TOKEN>
+  Body:
+    {
+      "name": "Admin One",
+      "mobileNumbers": [{ "number": "1111111111", "isPrimary": true }],
+      "roleCode": "ADMIN"
+    }
+  Expected: 201
+  Verify : response.data.user.createdBy._id === SA_USER_ID
+  Save   : _id → ADMIN_ID
+
+STEP 4 — Login as ADMIN
+  POST /auth/login
+  Body:
+    {
+      "mobileNumber": "1111111111",
+      "password": "Password@123"
+    }
+  Expected: 200
+  Verify : response.data.user.role.roleCode === "ADMIN"
+  Save   : accessToken → ADMIN_TOKEN
+
+STEP 5 — Create STAFF  (use ADMIN_TOKEN)
+  POST /users
+  Headers: Authorization: Bearer <ADMIN_TOKEN>
+  Body:
+    {
+      "name": "Staff One",
+      "mobileNumbers": [{ "number": "2222222222", "isPrimary": true }],
+      "roleCode": "STAFF"
+    }
+  Expected: 201
+  Verify : response.data.user.createdBy._id === ADMIN_ID
+  Save   : _id → STAFF_ID
+
+STEP 6 — Create Shop  (use SA_TOKEN)
+  POST /shops
+  Headers: Authorization: Bearer <SA_TOKEN>
+  Body:
+    {
+      "name": "Staff Shop One",
+      "personName": "Selvam Kumar",
+      "mobileNumbers": [{ "number": "3333333333", "isPrimary": true }]
+    }
+  Expected: 201
+  Save: shop._id → SHOP_ID
+        user._id  → AUTO_OWNER_ID  (auto-created SHOP_OWNER user, mobile 3333333333)
+
+STEP 7 — Map STAFF to Shop  (use SA_TOKEN or ADMIN_TOKEN)
+  POST /user-shops
+  Headers: Authorization: Bearer <SA_TOKEN>
+  Body:
+    {
+      "userId": "<STAFF_ID>",
+
+      "shopIds": ["<SHOP_ID>"]
+    }
+  Expected: 201
+
+STEP 8 — Login as STAFF
+  POST /auth/login
+  Body:
+    {
+      "mobileNumber": "2222222222",
+      "password": "Password@123"
+    }
+  Expected: 200
+  Verify : response.data.user.role.roleCode === "STAFF"
+  Save   : accessToken → STAFF_TOKEN
+
+STEP 9 — Create SHOP_OWNER  (use STAFF_TOKEN)
+  POST /users
+  Headers: Authorization: Bearer <STAFF_TOKEN>
+  Body:
+    {
+      "name": "Owner One",
+      "mobileNumbers": [{ "number": "4444444444", "isPrimary": true }],
+      "roleCode": "SHOP_OWNER"
+    }
+  Expected: 201
+  Verify : response.data.user.createdBy._id === STAFF_ID
+  Save   : _id → OWNER_ID
+
+STEP 10 — Map SHOP_OWNER to Shop  (use SA_TOKEN) --- countiune
+  POST /user-shops
+  Headers: Authorization: Bearer <SA_TOKEN>
+  Body:
+    {
+      "userId": "<OWNER_ID>",
+      "shopIds": ["<SHOP_ID>"]
+    }
+  Expected: 201
+
+STEP 11 — Login as SHOP_OWNER
+  POST /auth/login
+  Body:
+    {
+      "mobileNumber": "4444444444",
+      "password": "Password@123"
+    }
+  Expected: 200
+  Verify : response.data.user.role.roleCode === "SHOP_OWNER"
+  Save   : accessToken → OWNER_TOKEN
+
+================================================================================
+PHASE 3 — CREATE LEND AS SHOP_OWNER
+================================================================================
+
+STEP 12 — Create Lend  (use OWNER_TOKEN)
+  POST /lends
+  Headers: Authorization: Bearer <OWNER_TOKEN>
+  Body:
+    {
+      "name": "Murugan",
+      "aadhaarNumber": "123456789012",
+      "mobileNumbers": [{ "number": "9999999999", "isPrimary": true }],
+      "addresses": [{ "address": "12 Main St", "city": "Chennai", "pincode": "600001", "state": "TN" }],
+      "lendAmount": 15000,
+      "endDate": "2099-12-31",
+      "confirmed": true
+    }
+  Expected: 201
+  Verify : response.data.lend.status === "pending"
+  Save   : _id → LEND_ID
+
+================================================================================
+PHASE 4 — VERIFY HIERARCHY ACCESS (GET /users)
+================================================================================
+
+STEP 13 — SUPER_ADMIN sees ALL users
+  GET /users
+  Headers: Authorization: Bearer <SA_TOKEN>
+  Expected: 200 — ADMIN + STAFF + OWNER all visible
+
+STEP 14 — ADMIN sees STAFF + OWNER (hierarchy scope)
+  GET /users
+  Headers: Authorization: Bearer <ADMIN_TOKEN>
+  Expected: 200 — STAFF and OWNER visible, NOT other ADMINs or SUPER_ADMIN
+
+STEP 15 — STAFF sees OWNER only (hierarchy scope)
+  GET /users
+  Headers: Authorization: Bearer <STAFF_TOKEN>
+  Expected: 200 — only OWNER visible
+
+STEP 16 — Filter by createdBy
+  GET /users?createdBy=<ADMIN_ID>
+  Headers: Authorization: Bearer <SA_TOKEN>
+  Expected: 200 — only STAFF (created by ADMIN)
+
+STEP 17 — Filter by roleCode
+  GET /users?roleCode=STAFF
+  Headers: Authorization: Bearer <SA_TOKEN>
+  Expected: 200 — only STAFF user
+
+STEP 18 — Filter by isActive=false
+  GET /users?isActive=false
+  Headers: Authorization: Bearer <SA_TOKEN>
+  Expected: 200 — empty array (no inactive users yet)
+
+================================================================================
+PHASE 5 — VERIFY HIERARCHY ACCESS (GET /lends)
+================================================================================
+
+STEP 19 — SUPER_ADMIN sees all lends
+  GET /lends
+  Headers: Authorization: Bearer <SA_TOKEN>
+  Expected: 200 — lend from Step 12 visible
+
+STEP 20 — ADMIN sees lend via STAFF's shop
+  GET /lends
+  Headers: Authorization: Bearer <ADMIN_TOKEN>
+  Expected: 200 — lend visible (ADMIN → STAFF they created → SHOP_ID → lend)
+
+STEP 21 — STAFF sees lend via OWNER's shop
+  GET /lends
+  Headers: Authorization: Bearer <STAFF_TOKEN>
+  Expected: 200 — lend visible (STAFF → OWNER they created → SHOP_ID → lend)
+
+STEP 22 — SHOP_OWNER sees only their own lends
+  GET /lends
+  Headers: Authorization: Bearer <OWNER_TOKEN>
+  Expected: 200 — only lend created by OWNER
+
+STEP 23 — GET lend by ID (OWNER access own lend)
+  GET /lends/<LEND_ID>
+  Headers: Authorization: Bearer <OWNER_TOKEN>
+  Expected: 200
+
+================================================================================
+PHASE 6 — OTP FLOWS
+================================================================================
+
+STEP 24 — Lend via OTP flow (request OTP)
+  POST /lends/request-otp
+  Headers: Authorization: Bearer <OWNER_TOKEN>
+  Body:
+    {
+      "primaryMobile": "9999999999",
+      "lendData": {
+        "lendAmount": 5000,
+        "endDate": "2099-12-31"
+      }
+    }
+  Expected: 200 — OTP sent to customer mobile (dev static: 1234)
+  Note: If customer doesn't exist, also pass name + aadhaarNumber to auto-register
+
+STEP 25 — Lend via OTP flow (verify OTP + create lend)
+  POST /lends/verify-otp
+  Headers: Authorization: Bearer <OWNER_TOKEN>
+  Body:
+    {
+      "primaryMobile": "9999999999",
+      "otp": "1234"
+    }
+  Expected: 201 — Invoice Generated!
+
+STEP 26 — Credit Score (request OTP)
+  POST /credit-score/request-otp
+  Headers: Authorization: Bearer <OWNER_TOKEN>
+  Body:
+    { "mobileNumber": "9999999999" }
+  Expected: 200
+
+STEP 27 — Credit Score (verify OTP)
+  POST /credit-score/verify-otp
+  Headers: Authorization: Bearer <OWNER_TOKEN>
+  Body:
+    { "mobileNumber": "9999999999", "otp": "1234" }
+  Expected: 200
+  Verify : creditScore, scoreLabel, lendBreakdown present
+
+STEP 28 — Lend Summary
+  POST /lends/summary
+  Headers: Authorization: Bearer <OWNER_TOKEN>
+  Body:
+    { "primaryMobile": "9999999999" }
+  Expected: 200 — totalLend, completed, overdue, creditScore
+
+================================================================================
+PHASE 7 — NEGATIVE / FORBIDDEN TESTS
+================================================================================
+
+STEP 29 — ADMIN cannot create ADMIN  (403)
+  POST /users
+  Headers: Authorization: Bearer <ADMIN_TOKEN>
+  Body:
+    {
+      "name": "Bad Admin",
+      "mobileNumbers": [{ "number": "5555555555", "isPrimary": true }],
+      "roleCode": "ADMIN"
+    }
+  Expected: 403 — Access denied
+
+STEP 30 — STAFF cannot create STAFF  (403)
+  POST /users
+  Headers: Authorization: Bearer <STAFF_TOKEN>
+  Body:
+    {
+      "name": "Bad Staff",
+      "mobileNumbers": [{ "number": "6666666666", "isPrimary": true }],
+      "roleCode": "STAFF"
+    }
+  Expected: 403 — Access denied
+
+STEP 31 — Duplicate mobile number  (409)
+  POST /users
+  Headers: Authorization: Bearer <SA_TOKEN>
+  Body:
+    {
+      "name": "Duplicate",
+      "mobileNumbers": [{ "number": "1111111111", "isPrimary": true }],
+      "roleCode": "STAFF"
+    }
+  Expected: 409 — Mobile number already registered
+
+STEP 32 — No token  (401)
+  GET /users
+  Expected: 401 — Access token is required
+
+STEP 33 — SHOP_OWNER cannot access GET /users  (403)
+  GET /users
+  Headers: Authorization: Bearer <OWNER_TOKEN>
+  Expected: 403 — Access denied: missing permission 'user.read'
+
+STEP 34 — OWNER cannot access another owner's lend  (403)
+  Create a second SHOP_OWNER with a different shop, login, then:
+  GET /lends/<LEND_ID>
+  Headers: Authorization: Bearer <SECOND_OWNER_TOKEN>
+  Expected: 403
+
+================================================================================
+PHASE 8 — AUTH FLOWS
+================================================================================
+
+STEP 35 — Forgot Password
+  POST /auth/forgot-password
+  Body: { "mobileNumber": "1111111111" }
+  Expected: 200 — OTP sent
+
+STEP 36 — Verify OTP
+  POST /auth/verify-otp
+  Body: { "mobileNumber": "1111111111", "otp": "1234" }
+  Expected: 200 — OTP verified
+
+STEP 37 — Reset Password
+  POST /auth/reset-password
+  Body:
+    {
+      "mobileNumber": "1111111111",
+      "newPassword": "NewAdmin@123",
+      "confirmPassword": "NewAdmin@123"
+    }
+  Expected: 200 — Password reset successfully
+
+STEP 38 — Login with new password
+  POST /auth/login
+  Body: { "mobileNumber": "1111111111", "password": "NewAdmin@123" }
+  Expected: 200
+
+STEP 39 — Logout
+  POST /auth/logout
+  Headers: Authorization: Bearer <ADMIN_TOKEN>
+  Body: { "refreshToken": "<refreshToken>" }
+  Expected: 200 — Logged out successfully
+
+STEP 40 — Validate Token
+  GET /auth/validate-token
+  Headers: Authorization: Bearer <SA_TOKEN>
+  Expected: 200 — { valid: true }
+
+================================================================================
+PHASE 9 — AUDIT LOGS (SUPER_ADMIN only)
+================================================================================
+
+STEP 41 — Get Audit Logs
+  GET /audit-logs
+  Headers: Authorization: Bearer <SA_TOKEN>
+  Expected: 200 — paginated logs for all actions performed above
+
+STEP 42 — Filter by module
+  GET /audit-logs?module=user
+  Headers: Authorization: Bearer <SA_TOKEN>
+  Expected: 200 — only user module logs
+
+STEP 43 — ADMIN cannot access audit logs  (403)
+  GET /audit-logs
+  Headers: Authorization: Bearer <ADMIN_TOKEN>
+  Expected: 403
+
+================================================================================
+PHASE 10 — USER SETTINGS
+================================================================================
+
+STEP 44 — Update settings
+  PATCH /users/settings
+  Headers: Authorization: Bearer <ADMIN_TOKEN>
+  Body:
+    {
+      "isDark": true,
+      "fontSize": 16,
+      "colorCode": "#FF5722"
+    }
+  Expected: 200
+  Verify : isDefault === false
+
+================================================================================
+SUMMARY — EXPECTED RESULTS
+================================================================================
+
+  createdBy tracking  : Steps 3, 5, 9 — verify createdBy in response
+  Hierarchy GET /users: Steps 13–15 — each role sees correct subset
+  Hierarchy GET /lends: Steps 19–22 — each role sees correct lends
+  roleCode filter     : Step 17
+  createdBy filter    : Step 16
+  OTP static bypass   : Steps 24–27 (use 1234 in dev)
+  Forbidden access    : Steps 29–34
+  Audit logging       : Step 41 — all actions logged
+
+================================================================================

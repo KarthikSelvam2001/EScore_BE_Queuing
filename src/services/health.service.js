@@ -1,5 +1,4 @@
 const mongoose = require('mongoose');
-const { slackClient } = require('../config/slack.config');
 const logger = require('../utils/logger');
 
 class HealthService {
@@ -16,36 +15,15 @@ class HealthService {
     }
   }
 
-  async checkSlack() {
-    try {
-      const result = await slackClient.auth.test();
-      return { 
-        status: 'connected', 
-        message: 'Slack API is healthy',
-        botId: result.user_id,
-        team: result.team
-      };
-    } catch (error) {
-      logger.error(`Slack health check failed: ${error.message}`);
-      return { status: 'error', message: error.message };
-    }
-  }
-
   async getFullHealthStatus() {
-    const [dbHealth, slackHealth] = await Promise.all([
-      this.checkDatabase(),
-      this.checkSlack()
-    ]);
-
-    const isHealthy = dbHealth.status === 'connected' && slackHealth.status === 'connected';
+    const dbHealth = await this.checkDatabase();
 
     return {
-      status: isHealthy ? 'healthy' : 'unhealthy',
+      status: dbHealth.status === 'connected' ? 'healthy' : 'unhealthy',
       timestamp: new Date().toISOString(),
       services: {
         database: dbHealth,
-        slack: slackHealth
-      }
+      },
     };
   }
 }

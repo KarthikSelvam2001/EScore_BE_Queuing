@@ -1,0 +1,635 @@
+================================================================================
+  ESCORE API — FULL FLOW TESTING GUIDE
+  Base URL : http://localhost:3000/api/v1
+  Swagger  : http://localhost:3000/api-docs
+================================================================================
+
+PREREQUISITES
+─────────────
+1. MongoDB running (local or Atlas)
+2. .env configured (MONGODB_URI, JWT_SECRET, JWT_REFRESH_SECRET)
+3. npm run seed   →  seeds roles, permissions, super admin
+4. npm run dev    →  server starts on port 3000
+
+OTP REFERENCE
+─────────────
+  All OTPs are 4-digit.
+  Dev static bypass: "1234" (all flows — auth, lend, credit score)
+  Controlled by AUTH.OTP_LENGTH and AUTH.STATIC_OTP in src/utils/constants.js
+
+================================================================================
+PHASE 1 — HEALTH CHECK
+================================================================================
+
+GET /health
+  Expected: 200 { data: { status: "ok", database: "connected" } }
+
+================================================================================
+PHASE 2 — SEED
+================================================================================
+
+npm run seed
+  - Clears: permissions, roles, audit_logs
+  - Creates: all permissions, all roles, super admin user (if not exists)
+  - Safe to run multiple times (idempotent)
+
+Expected summary:
+  {
+    "cleared": ["permissions", "roles", "audit_logs"],
+    "permissions": 29,
+    "roles": [
+      { "roleCode": "SUPER_ADMIN", "permissionsAssigned": [...all 29] },
+      { "roleCode": "ADMIN",       "permissionsAssigned": [...] },
+      { "roleCode": "STAFF",       "permissionsAssigned": [...] },
+      { "roleCode": "SHOP_OWNER",  "permissionsAssigned": [...] },
+      { "roleCode": "USER",        "permissionsAssigned": ["lend.read", "credit_score.read"] }
+    ],
+    "superAdmin": { "mobile": "0000000000", "password": "SuperAdmin@123", "created": true }
+  }
+
+================================================================================
+PHASE 3 — AUTH FLOW
+================================================================================
+
+STEP 1 — Login as Super Admin
+──────────────────────────────
+POST /auth/login
+Body:
+  {
+    "mobileNumber": "0000000000",
+    "password": "SuperAdmin@123"
+  }
+Expected: 200
+Save: accessToken, refreshToken
+
+─────────────────────────────────────────────────────────────────────────────
+STEP 2 — Validate Token
+──────────────────────────────
+GET /auth/validate-token
+Header: Authorization: Bearer <accessToken>
+Expected: 200 { data: { valid: true, user: {...} } }
+
+─────────────────────────────────────────────────────────────────────────────
+STEP 3 — Refresh Token
+──────────────────────────────
+POST /auth/refresh-token
+Body:
+  {
+    "refreshToken": "<refreshToken>"
+  }
+Expected: 200 — new accessToken + refreshToken returned
+Save: new accessToken, refreshToken
+
+─────────────────────────────────────────────────────────────────────────────
+STEP 4 — Forgot Password (OTP flow)
+──────────────────────────────
+POST /auth/forgot-password
+Body:
+  {
+    "mobileNumber": "0000000000"
+  }
+Expected: 200 — OTP sent message
+
+POST /auth/verify-otp
+Body:
+  {
+    "mobileNumber": "0000000000",
+    "otp": "1234"
+  }
+Expected: 200 — OTP verified
+Note: In development, static OTP "1234" is always accepted
+
+POST /auth/reset-password
+Body:
+  {
+    "mobileNumber": "0000000000",
+    "newPassword": "SuperAdmin@456",
+    "confirmPassword": "SuperAdmin@456"
+  }
+Expected: 200 — password reset
+Note: Re-run npm run seed to reset password back to SuperAdmin@123
+
+─────────────────────────────────────────────────────────────────────────────
+STEP 5 — Change Password (logged in)
+──────────────────────────────
+POST /auth/change-password
+Header: Authorization: Bearer <accessToken>
+Body:
+  {
+    "mobileNumber": "0000000000",
+    "oldPassword": "SuperAdmin@123",
+    "newPassword": "SuperAdmin@456",
+    "confirmPassword": "SuperAdmin@456"
+  }
+Expected: 200
+
+─────────────────────────────────────────────────────────────────────────────
+STEP 6 — Logout
+──────────────────────────────
+POST /auth/logout
+Header: Authorization: Bearer <accessToken>
+Body:
+  {
+    "refreshToken": "<refreshToken>"
+  }
+Expected: 200
+
+================================================================================
+PHASE 4 — SHOPS
+================================================================================
+
+Login as SUPER_ADMIN or ADMIN first.
+
+─────────────────────────────────────────────────────────────────────────────
+STEP 1 — Get SHOP_OWNER role ID
+──────────────────────────────
+GET /roles
+Header: Authorization: Bearer <accessToken>
+Expected: 200 — find _id for SHOP_OWNER role
+Save: shopOwnerRoleId
+
+─────────────────────────────────────────────────────────────────────────────
+STEP 2 — Create Shop (auto-creates SHOP_OWNER user)
+──────────────────────────────
+POST /shops
+Header: Authorization: Bearer <accessToken>
+Body:
+  {
+    "name": "ColorCraft Paints",
+    "personName": "Selvam Kumar",
+    "roleId": "<shopOwnerRoleId>",
+    "mobileNumbers": [
+      { "number": "9876543210", "isPrimary": true }
+    ],
+    "addresses": [
+      { "address": "12 Pigment Lane", "pincode": "600001", "city": "Chennai", "state": "Tamil Nadu" }
+    ],
+    "aadhaarNumber": "123456789012",
+    "hasGst": true,
+    "gstNumber": "GST123456789",
+    "status": "active"
+  }
+Expected: 201
+  - res.data.shop   → created shop
+  - res.data.user   → auto-created SHOP_OWNER user (password: Password@123)
+  - userShop mapping created automatically
+Save: shopId, shopOwnerUserId
+
+─────────────────────────────────────────────────────────────────────────────
+GET /shops
+Header: Authorization: Bearer <accessToken>
+Expected: 200 — array of shops
+
+─────────────────────────────────────────────────────────────────────────────
+GET /shops/<shopId>
+Header: Authorization: Bearer <accessToken>
+Expected: 200
+
+─────────────────────────────────────────────────────────────────────────────
+PUT /shops/<shopId>
+Header: Authorization: Bearer <accessToken>
+Body:
+  {
+    "name": "ColorCraft Paints & Coatings"
+  }
+Expected: 200
+
+─────────────────────────────────────────────────────────────────────────────
+PATCH /shops/<shopId>/status
+Header: Authorization: Bearer <accessToken>
+Body:
+  {
+    "status": "inactive"
+  }
+Expected: 200
+
+─────────────────────────────────────────────────────────────────────────────
+DELETE /shops/<shopId>
+Header: Authorization: Bearer <accessToken>
+Expected: 200 — soft deleted
+
+================================================================================
+PHASE 5 — USERS
+================================================================================
+
+─────────────────────────────────────────────────────────────────────────────
+STEP 1 — Get Role IDs
+──────────────────────────────
+GET /roles
+Header: Authorization: Bearer <accessToken>
+Expected: 200 — find _id for ADMIN, STAFF, SHOP_OWNER, USER roles
+
+─────────────────────────────────────────────────────────────────────────────
+STEP 2 — Create ADMIN user
+──────────────────────────────
+POST /users
+Header: Authorization: Bearer <accessToken>  (SUPER_ADMIN)
+Body:
+  {
+    "name": "Arjun Venkatesh",
+    "mobileNumbers": [{ "number": "9876543211", "isPrimary": true }],
+    "roleId": "<ADMIN_role_id>"
+  }
+Expected: 201 — default password: Password@123
+Save: adminUserId
+
+─────────────────────────────────────────────────────────────────────────────
+STEP 3 — Create STAFF user
+──────────────────────────────
+POST /users
+Header: Authorization: Bearer <accessToken>  (SUPER_ADMIN or ADMIN)
+Body:
+  {
+    "name": "Rajan Krishnamurthy",
+    "mobileNumbers": [{ "number": "9876543212", "isPrimary": true }],
+    "roleId": "<STAFF_role_id>"
+  }
+Expected: 201
+Save: staffUserId
+
+─────────────────────────────────────────────────────────────────────────────
+STEP 4 — List Users with filters
+──────────────────────────────
+GET /users                          → active users only (default)
+GET /users?isActive=false           → inactive users only
+GET /users?isActive=all             → all users
+GET /users?roleCode=ADMIN           → active ADMIN users only
+GET /users?roleCode=SHOP_OWNER      → active SHOP_OWNER users only
+GET /users?roleCode=STAFF&isActive=all  → all STAFF users
+
+─────────────────────────────────────────────────────────────────────────────
+GET /users/<userId>
+Header: Authorization: Bearer <accessToken>
+Expected: 200
+Note: ADMIN/STAFF can only fetch users within their own shops
+
+─────────────────────────────────────────────────────────────────────────────
+PUT /users/<userId>
+Header: Authorization: Bearer <accessToken>
+Body:
+  {
+    "name": "Arjun Venkatesh Updated"
+  }
+Expected: 200
+Note: roleId cannot be changed via this endpoint
+
+─────────────────────────────────────────────────────────────────────────────
+PATCH /users/<userId>/status
+Header: Authorization: Bearer <accessToken>
+Body:
+  {
+    "isActive": false
+  }
+Expected: 200
+
+─────────────────────────────────────────────────────────────────────────────
+DELETE /users/<userId>
+Header: Authorization: Bearer <accessToken>
+Expected: 200 — soft deleted
+
+================================================================================
+PHASE 6 — USER SHOP MAPPINGS
+================================================================================
+
+Assign ADMIN or STAFF users to shops. SHOP_OWNER is mapped automatically on shop creation.
+
+─────────────────────────────────────────────────────────────────────────────
+POST /user-shops  (bulk assign — multiple shops in one call)
+Header: Authorization: Bearer <accessToken>  (SUPER_ADMIN or ADMIN)
+Body:
+  {
+    "userId": "<adminUserId>",
+    "shopIds": ["<shopId1>", "<shopId2>"]
+  }
+Expected: 201
+  - res.data.mappings  → newly created mappings
+  - res.data.skipped   → shopIds already mapped (skipped silently)
+
+─────────────────────────────────────────────────────────────────────────────
+GET /user-shops/user/<userId>
+Header: Authorization: Bearer <accessToken>
+Expected: 200 — all shops mapped to that user
+
+─────────────────────────────────────────────────────────────────────────────
+GET /user-shops/shop/<shopId>
+Header: Authorization: Bearer <accessToken>
+Expected: 200 — all users mapped to that shop
+
+─────────────────────────────────────────────────────────────────────────────
+DELETE /user-shops/<mappingId>
+Header: Authorization: Bearer <accessToken>  (SUPER_ADMIN or ADMIN)
+Expected: 200 — mapping removed
+
+================================================================================
+PHASE 7 — PERMISSIONS
+================================================================================
+
+─────────────────────────────────────────────────────────────────────────────
+POST /permissions
+Header: Authorization: Bearer <accessToken>
+Body:
+  {
+    "module": "report",
+    "action": "export",
+    "description": "Export reports to PDF"
+  }
+Expected: 201
+Save: permissionId from res.data.permission._id
+
+─────────────────────────────────────────────────────────────────────────────
+GET /permissions
+Header: Authorization: Bearer <accessToken>
+Expected: 200 — array of all permissions
+
+─────────────────────────────────────────────────────────────────────────────
+PUT /permissions/<permissionId>
+Header: Authorization: Bearer <accessToken>
+Body:
+  {
+    "description": "Export all reports to PDF"
+  }
+Expected: 200
+
+─────────────────────────────────────────────────────────────────────────────
+DELETE /permissions/<permissionId>
+Header: Authorization: Bearer <accessToken>
+Expected: 200
+
+================================================================================
+PHASE 8 — ROLES
+================================================================================
+
+─────────────────────────────────────────────────────────────────────────────
+GET /roles
+Header: Authorization: Bearer <accessToken>
+Expected: 200 — 5 system roles (SUPER_ADMIN, ADMIN, STAFF, SHOP_OWNER, USER)
+
+─────────────────────────────────────────────────────────────────────────────
+POST /roles/<roleId>/permissions  (bulk replace)
+Header: Authorization: Bearer <accessToken>
+Body:
+  {
+    "permissions": ["<permissionId1>", "<permissionId2>"]
+  }
+Expected: 200 — all permissions replaced
+
+─────────────────────────────────────────────────────────────────────────────
+PATCH /roles/<roleId>/permissions  (add or remove single)
+Header: Authorization: Bearer <accessToken>
+Body:
+  {
+    "permissionId": "<permissionId>",
+    "action": "add"
+  }
+  or
+  {
+    "permissionId": "<permissionId>",
+    "action": "remove"
+  }
+Expected: 200
+
+================================================================================
+PHASE 9 — LEND FLOW
+================================================================================
+
+Login as SHOP_OWNER first.
+
+─────────────────────────────────────────────────────────────────────────────
+DIRECT CREATE (no OTP)
+──────────────────────────────
+POST /lends
+Header: Authorization: Bearer <accessToken>
+Body:
+  {
+    "name": "Murugan Paints",
+    "aadhaarNumber": "123456789012",
+    "mobileNumbers": [{ "number": "9876543220", "isPrimary": true }],
+    "addresses": [
+      { "address": "12 Main Street", "pincode": "600001", "city": "Chennai", "state": "Tamil Nadu" }
+    ],
+    "lendAmount": 20000,
+    "endDate": "2026-12-31",
+    "remarks": "Regular dealer",
+    "hasGst": false,
+    "confirmed": true
+  }
+Expected: 201
+Save: lendId from res.data.lend._id
+
+─────────────────────────────────────────────────────────────────────────────
+OTP FLOW
+──────────────────────────────
+POST /lends/request-otp
+Header: Authorization: Bearer <accessToken>
+Body:
+  {
+    "primaryMobile": "9876543220"
+  }
+Expected: 200
+Note: dev static OTP is "1234"
+
+POST /lends/verify-otp
+Header: Authorization: Bearer <accessToken>
+Body:
+  {
+    "primaryMobile": "9876543220",
+    "otp": "1234",
+    "lendData": {
+      "lendAmount": 15000,
+      "endDate": "2026-12-31",
+      "remarks": "Paint materials",
+      "hasGst": false
+    }
+  }
+Expected: 201 — invoice returned with masked aadhaar
+
+─────────────────────────────────────────────────────────────────────────────
+GET /lends
+Header: Authorization: Bearer <accessToken>
+Expected: 200 — scoped by role (see LEND ACCESS SCOPE below)
+
+GET /lends/<lendId>
+Header: Authorization: Bearer <accessToken>
+Expected: 200
+
+─────────────────────────────────────────────────────────────────────────────
+LEND SUMMARY
+──────────────────────────────
+POST /lends/summary
+Header: Authorization: Bearer <accessToken>
+Body:
+  {
+    "primaryMobile": "9876543220"
+  }
+Expected: 200 — creditScore, scoreLabel, totalLend, completed, overdue, lendBreakdown
+
+With filters:
+  {
+    "primaryMobile": "9876543220",
+    "filters": { "totalLend": true, "completed": true, "overdue": true }
+  }
+
+================================================================================
+PHASE 10 — CREDIT SCORE
+================================================================================
+
+Login as SHOP_OWNER (requires credit_score.read permission).
+
+─────────────────────────────────────────────────────────────────────────────
+POST /credit-score/request-otp
+Header: Authorization: Bearer <accessToken>
+Body:
+  {
+    "mobileNumber": "9876543220"
+  }
+Expected: 200 — OTP sent (static: "1234")
+Note: If customer doesn't exist, a minimal record is auto-created
+
+─────────────────────────────────────────────────────────────────────────────
+POST /credit-score/verify-otp
+Header: Authorization: Bearer <accessToken>
+Body:
+  {
+    "mobileNumber": "9876543220",
+    "otp": "1234"
+  }
+Expected: 200
+  {
+    "creditScore": 90,
+    "scoreLabel": "Excellent",
+    "totalLend": 2,
+    "completed": 1,
+    "overdue": 1,
+    "lendBreakdown": [...]
+  }
+
+================================================================================
+PHASE 11 — USER SETTINGS
+================================================================================
+
+PATCH /users/settings
+Header: Authorization: Bearer <accessToken>
+Body:
+  {
+    "isDark": true,
+    "fontFamily": "Roboto",
+    "fontSize": 16,
+    "colorCode": "#FF5722",
+    "brightness": 80
+  }
+Expected: 200 — isDefault auto-set to false
+Note: Only send fields you want to change
+
+================================================================================
+PHASE 12 — AUDIT LOGS
+================================================================================
+
+GET /audit-logs
+Header: Authorization: Bearer <superAdminAccessToken>
+Expected: 200 — paginated logs
+
+GET /audit-logs?module=lend&action=create&page=1&limit=10
+GET /audit-logs?module=auth&action=login
+GET /audit-logs?from=2025-01-01&to=2025-12-31
+
+ERROR: Non-SUPER_ADMIN token → 403
+
+================================================================================
+SEEDED CREDENTIALS (after npm run seed)
+================================================================================
+
+Role         Mobile        Password
+──────────── ───────────── ───────────────
+SUPER_ADMIN  0000000000    SuperAdmin@123
+
+All other users must be created via:
+  - POST /shops  → auto-creates SHOP_OWNER user (password: Password@123)
+  - POST /users  → creates ADMIN / STAFF / SHOP_OWNER / USER (password: Password@123)
+
+================================================================================
+ROLE CREATION RULES
+================================================================================
+
+Logged in as   Can create roles
+─────────────  ──────────────────────────────
+SUPER_ADMIN    ADMIN, STAFF, SHOP_OWNER, USER
+ADMIN          STAFF, SHOP_OWNER
+STAFF          SHOP_OWNER
+
+================================================================================
+ROLE PERMISSION SUMMARY
+================================================================================
+
+Role          Permissions
+──────────    ──────────────────────────────────────────────────────────────────
+SUPER_ADMIN   All 29 permissions
+ADMIN         shop.*, user.*, role.read, permission.read, lend.*, customer.*,
+              credit_score.read, dashboard.read, report.read
+STAFF         shop.read/update, user.read/update,
+              lend.read, customer.read, dashboard.read, report.read
+SHOP_OWNER    shop.read, lend.create/read/update,
+              customer.create/read/update, credit_score.read, dashboard.read
+USER          lend.read, credit_score.read
+
+================================================================================
+USER SHOP MAPPING RULES
+================================================================================
+
+Role          Mapping behavior
+──────────    ──────────────────────────────────────────────────────────────────
+SHOP_OWNER    Auto-mapped to shop on POST /shops creation
+ADMIN         Must be mapped via POST /user-shops (can map to multiple shops)
+STAFF         Must be mapped via POST /user-shops (can map to multiple shops)
+SUPER_ADMIN   No mapping needed — sees everything
+
+================================================================================
+LEND ACCESS SCOPE
+================================================================================
+
+Role          GET /lends returns
+──────────    ──────────────────────────────────────────────────────────────────
+SUPER_ADMIN   All lends in the system
+STAFF         Lends under shops of SHOP_OWNERs they created
+ADMIN         All lends under their shop
+SHOP_OWNER    Only lends they personally created
+
+================================================================================
+USER ACCESS SCOPE
+================================================================================
+
+Role          GET /users returns
+──────────    ──────────────────────────────────────────────────────────────────
+SUPER_ADMIN   All users in the system
+ADMIN         Users mapped to any of their shops
+STAFF         Users mapped to any of their shops
+
+================================================================================
+CREDIT SCORE FORMULA
+================================================================================
+
+  creditScore = max(0, 100 - (overdue_lends × 10))
+
+  Score Labels:
+  81–100 → Excellent
+  61–80  → Good
+  41–60  → Fair
+  21–40  → Poor
+  0–20   → Very Poor
+
+================================================================================
+AUDIT LOG COVERAGE
+================================================================================
+
+Module        Actions
+──────────    ──────────────────────────────────────────────────────────────────
+auth          register, login, logout, forgot_password, reset_password,
+              change_password
+shop          create, update, delete, status_change
+user          create, update, delete, status_change, settings_update
+role          create, update, delete, permission_change
+permission    create, update, delete
+lend          create
+credit_score  otp_request, credit_score_view
+user_shop     create, delete
+
+================================================================================
