@@ -31,7 +31,15 @@ const logger = winston.createLogger({
   ],
 });
 
-if (process.env.NODE_ENV !== 'production') {
+if (process.env.NODE_ENV === 'production') {
+  // Production: plain JSON to stdout so Render/Railway captures it in logs dashboard
+  logger.add(
+    new winston.transports.Console({
+      format: sharedFormat,
+    })
+  );
+} else {
+  // Development: colorized simple output
   logger.add(
     new winston.transports.Console({
       format: winston.format.combine(winston.format.colorize(), winston.format.simple()),

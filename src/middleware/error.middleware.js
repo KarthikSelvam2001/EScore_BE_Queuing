@@ -1,7 +1,6 @@
 const logger = require('../utils/logger');
 const { HTTP_STATUS, MESSAGES } = require('../utils/constants');
 const ApiResponse = require('../models/response.model');
-const config = require('../config/env.config');
 
 const allowedOrigins = process.env.ALLOWED_ORIGINS
   ? process.env.ALLOWED_ORIGINS.split(',').map((o) => o.trim()).filter(Boolean)
@@ -28,7 +27,7 @@ const errorHandler = (err, req, res, _next) => {
   });
 
   const statusCode = err.statusCode || err.status || HTTP_STATUS.INTERNAL_ERROR;
-  const message = config.NODE_ENV === 'production' ? MESSAGES.SERVER_ERROR : err.message;
+  const message = err.message || MESSAGES.SERVER_ERROR;
 
   res.status(statusCode).json(ApiResponse.error(message));
 };
