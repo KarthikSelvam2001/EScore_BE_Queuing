@@ -24,9 +24,7 @@ app.use(serverConfig.limiter);
 app.use(express.json({ limit: '6mb' }));
 app.use(express.urlencoded({ extended: true, limit: '6mb' }));
 app.use(mongoSanitize());
-if (config.NODE_ENV === 'development') {
-  app.use(morgan('dev'));
-}
+app.use(morgan(config.NODE_ENV === 'production' ? 'combined' : 'dev'));
 app.use(requestLogger);
 
 // Upload route timeouts (60s) — applied before global timeout
@@ -42,14 +40,12 @@ const isUploadRoute = (req) => {
 
 app.use((req, res, next) => isUploadRoute(req) ? uploadTimeout(req, res, next) : timeout(req, res, next));
 
-// Swagger Docs
-if (config.NODE_ENV !== 'production') {
-  app.use(
-    '/api-docs',
-    swaggerUi.serve,
-    swaggerUi.setup(swaggerSpec, { customSiteTitle: 'EScore API Docs' })
-  );
-}
+// Swagger Docs — available in all environments
+app.use(
+  '/api-docs',
+  swaggerUi.serve,
+  swaggerUi.setup(swaggerSpec, { customSiteTitle: 'EScore API Docs' })
+);
 
 // Static uploads
 app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
