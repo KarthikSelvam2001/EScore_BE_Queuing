@@ -14,6 +14,10 @@ const options = {
       },
       {
         url: 'https://escore-be.onrender.com/api/v1',
+        description: 'Render server',
+      },
+      {
+        url: 'https://api.escoreapi.tech/api/v1',
         description: 'Production server',
       },
     ],
