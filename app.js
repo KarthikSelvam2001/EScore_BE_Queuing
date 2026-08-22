@@ -14,6 +14,9 @@ const { timeout, uploadTimeout } = require('./src/middleware/timeout.middleware'
 
 const app = express();
 
+// Trust Render/Railway/Heroku reverse proxy — required for correct IP in rate limiter
+app.set('trust proxy', 1);
+
 // CORS must be first — before helmet, limiter, everything
 app.use(serverConfig.cors);
 app.options('*', serverConfig.cors);

@@ -7,6 +7,10 @@ const { HTTP_STATUS, MESSAGES } = require('../utils/constants');
 const limiter = rateLimit({
   windowMs: config.RATE_LIMIT_WINDOW_MS,
   max: config.RATE_LIMIT_MAX_REQUESTS,
+  standardHeaders: true,
+  legacyHeaders: false,
+  skip: (req) => req.path.endsWith('/health'),
+  keyGenerator: (req) => req.ip,
   message: {
     success: false,
     error: MESSAGES.RATE_LIMIT,
