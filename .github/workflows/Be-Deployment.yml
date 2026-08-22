@@ -10,10 +10,9 @@ env:
   PM2_APP_NAME: escore-be           # Must match 'name' in ecosystem.config.js
   APP_DIR: /home/github-runner/escore
 
-
 jobs:
   deploy:
-    name: Deploy to Self-Hosted
+    name: Deploy to Server
     runs-on: self-hosted
 
     steps:
@@ -38,7 +37,10 @@ jobs:
           rsync -a --delete \
             --exclude='.git' \
             --exclude='.env' \
+            --exclude='logs' \
             $GITHUB_WORKSPACE/ ${{ env.APP_DIR }}/
+          mkdir -p ${{ env.APP_DIR }}/logs
+
       - name: Write .env file
         run: echo "${{ secrets.APP_ENV }}" > ${{ env.APP_DIR }}/.env
 
