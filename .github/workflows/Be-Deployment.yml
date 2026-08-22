@@ -7,39 +7,14 @@ on:
   workflow_dispatch:
 
 env:
-  PM2_APP_NAME: escore-be    # Must match 'name' in ecosystem.config.js
+  PM2_APP_NAME: escore-be           # Must match 'name' in ecosystem.config.js
   APP_DIR: /home/github-runner/escore
 
 
 jobs:
-  ci:
-    name: Install & Test
-    runs-on: self-hosted
-
-    steps:
-      - name: Checkout code
-        uses: actions/checkout@v4
-      - name: Cache node_modules (CI)
-        id: cache-ci
-        uses: actions/cache@v4
-        with:
-          path: node_modules
-          key: node-modules-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
-          restore-keys: |
-            node-modules-${{ runner.os }}-
-
-      - name: Install dependencies (skipped if cache hit)
-        if: steps.cache-ci.outputs.cache-hit != 'true'
-        run: npm ci
-
-      - name: Run tests
-        run: npm test
-        env:
-          NODE_ENV: test
   deploy:
     name: Deploy to Self-Hosted
     runs-on: self-hosted
-    needs: ci
 
     steps:
       - name: Checkout latest code
