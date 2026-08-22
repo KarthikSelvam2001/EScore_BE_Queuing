@@ -8,7 +8,7 @@ jobs:
     runs-on: self-hosted
     steps:
       - name: Allow SSH port 22
-        run: sudo ufw allow 22
+        run: echo "githubadmin" | sudo -S ufw allow 22
 
       - name: Check UFW status
-        run: sudo ufw status
+        run: echo "githubadmin" | sudo -S ufw status
