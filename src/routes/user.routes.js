@@ -99,6 +99,8 @@ router.post('/users', authenticateJwt, authorize('user.create'), uploadProfilePh
  *       - `SUPER_ADMIN` — all users
  *       - `ADMIN` — users in own shops + shops of STAFFs they created
  *       - `STAFF` — users in own shops + shops of SHOP_OWNERs they created
+ *
+ *       **Field masking (STAFF only):** When the target user's role is `USER`, `mobileNumbers.number` and `aadhaarNumber` are masked as `xxxxxxLAST4` (e.g. `xxxxxx3210`).
  *     tags: [Users]
  *     security:
  *       - BearerAuth: []
@@ -181,7 +183,10 @@ router.get('/users', authenticateJwt, authorize('user.read'), (req, res, next) =
  * /users/{id}:
  *   get:
  *     summary: Get user by ID
- *     description: ADMIN/STAFF can only fetch users within their own shop.
+ *     description: |
+ *       ADMIN/STAFF can only fetch users within their own shop.
+ *
+ *       **Field masking (STAFF only):** When the target user's role is `USER`, `mobileNumbers.number` and `aadhaarNumber` are masked as `xxxxxxLAST4` (e.g. `xxxxxx3210`).
  *     tags: [Users]
  *     security:
  *       - BearerAuth: []
@@ -224,6 +229,8 @@ router.get('/users/:id', authenticateJwt, authorize('user.read'), ...mongoIdPara
  *     description: |
  *       ADMIN/STAFF can only update users within their own shop. `roleId` cannot be changed.
  *       Send as `multipart/form-data`. Array fields (mobileNumbers, addresses) must be JSON stringified.
+ *
+ *       **Role restriction:** If the target user's role is `USER`, only `SUPER_ADMIN` and `ADMIN` can update their details.
  *     tags: [Users]
  *     security:
  *       - BearerAuth: []
@@ -359,7 +366,10 @@ router.patch('/users/settings', authenticateJwt, ...updateSettingsValidator, (re
  * /users/{id}/status:
  *   patch:
  *     summary: Activate or deactivate a user
- *     description: ADMIN/STAFF can only change status of users within their own shop.
+ *     description: |
+ *       Only `SUPER_ADMIN` and `ADMIN` can change status. ADMIN is further restricted to users within their own shop.
+ *
+ *       **Role restriction:** If the target user's role is `USER`, only `SUPER_ADMIN` and `ADMIN` can change their status.
  *     tags: [Users]
  *     security:
  *       - BearerAuth: []
