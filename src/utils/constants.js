@@ -118,6 +118,22 @@ module.exports = {
     // User Overview
     USER_OVERVIEW_FETCHED: 'User overview fetched successfully',
 
+    // Help Queries
+    HELP_QUERY_CREATED:  'Help query raised successfully',
+    HELP_QUERY_FETCHED:  'Help query fetched successfully',
+    HELP_QUERIES_FETCHED: 'Help queries fetched successfully',
+    HELP_QUERY_READ:     'Marked as read successfully',
+    HELP_QUERY_RESOLVED: 'Help query resolved successfully',
+    HELP_QUERY_NOT_FOUND: 'Help query not found',
+    HELP_QUERY_RECIPIENTS_FETCHED: 'Recipients fetched successfully',
+    HELP_QUERY_UNREAD_COUNT_FETCHED: 'Unread count fetched successfully',
+    HELP_QUERY_MESSAGE_REQUIRED: 'Message is required',
+    HELP_QUERY_AUTO_RECIPIENTS: 'Recipients are auto-assigned for your role. Do not send recipientRoles.',
+    HELP_QUERY_ROLE_REQUIRED: 'Please select at least one recipient role (STAFF or ADMIN) to raise a query',
+    HELP_QUERY_INVALID_ROLES: 'Invalid recipientRoles. Allowed values: STAFF, ADMIN',
+    HELP_QUERY_NO_SUPERIORS: 'No hierarchy superiors found for the selected roles',
+    HELP_QUERY_ALREADY_RESOLVED: 'Help query is already resolved',
+
     // Rate limit
     RATE_LIMIT: 'Too many requests, please try again later.',
 
