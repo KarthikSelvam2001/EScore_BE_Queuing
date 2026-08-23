@@ -126,7 +126,12 @@ class UserService {
       const directlyCreatedIds = (await userRepository.findUserIdsByCreator(requestingUser._id)).map(String);
       const underStaffCreatedIds = (await Promise.all(createdStaffs.map((id) => userRepository.findUserIdsByCreator(id)))).flat().map(String);
 
-      const userIds = [...new Set([...shopMappedIds, ...directlyCreatedIds, ...underStaffCreatedIds])];
+      const lendCustomerIds = allShopIds.length ? await lendRepository.findDistinctCustomerIdsByShops(allShopIds) : [];
+      const lendLinkedUserIds = lendCustomerIds.length
+        ? (await customerRepository.findAll({ _id: { $in: lendCustomerIds }, userId: { $ne: null } })).map((c) => c.userId.toString())
+        : [];
+
+      const userIds = [...new Set([...shopMappedIds, ...directlyCreatedIds, ...underStaffCreatedIds, ...lendLinkedUserIds])];
       filter._id = { $in: userIds };
     }
 
@@ -141,7 +146,12 @@ class UserService {
       const shopMappedIds = allMappings.map((m) => m.userId?._id?.toString() ?? m.userId?.toString());
       const directlyCreatedIds = (await userRepository.findUserIdsByCreator(requestingUser._id)).map(String);
 
-      const userIds = [...new Set([...shopMappedIds, ...directlyCreatedIds])];
+      const lendCustomerIds = allShopIds.length ? await lendRepository.findDistinctCustomerIdsByShops(allShopIds) : [];
+      const lendLinkedUserIds = lendCustomerIds.length
+        ? (await customerRepository.findAll({ _id: { $in: lendCustomerIds }, userId: { $ne: null } })).map((c) => c.userId.toString())
+        : [];
+
+      const userIds = [...new Set([...shopMappedIds, ...directlyCreatedIds, ...lendLinkedUserIds])];
       filter._id = { $in: userIds };
     }
 
@@ -192,6 +202,7 @@ class UserService {
     }
 
     const updated = await userRepository.updateById(id, { ...data, updatedBy: requestingUser._id });
+    if (!updated) throw Object.assign(new Error(MESSAGES.USER_NOT_FOUND), { statusCode: 404 });
     const refreshed = await userRepository.findById(updated._id);
     return refreshed.toSafeObject();
   }
@@ -249,6 +260,17 @@ class UserService {
       throw Object.assign(new Error(MESSAGES.ACCESS_DENIED), { statusCode: 403 });
     }
 
+    // SHOP_OWNER — can only access USER-role targets linked via their own lends
+    if (roleCode === ROLES.SHOP_OWNER) {
+      if (targetRoleCode !== ROLES.USER) throw Object.assign(new Error(MESSAGES.ACCESS_DENIED), { statusCode: 403 });
+      const customers = await customerRepository.findAll({ userId: targetUser._id });
+      const customerId = customers[0]?._id;
+      if (!customerId) throw Object.assign(new Error(MESSAGES.ACCESS_DENIED), { statusCode: 403 });
+      const lendExists = await lendRepository.findOne({ customerId, createdBy: requestingUser._id });
+      if (!lendExists) throw Object.assign(new Error(MESSAGES.ACCESS_DENIED), { statusCode: 403 });
+      return;
+    }
+
     if (roleCode === ROLES.ADMIN || roleCode === ROLES.STAFF) {
       const ownShopIds = (await userShopRepository.findShopIdsByUserId(requestingUser._id)).map(String);
       let allShopIds = [...ownShopIds];
@@ -264,6 +286,17 @@ class UserService {
         const ownerShopIds = (await Promise.all(createdOwners.map((id) => userShopRepository.findShopIdsByUserId(id)))).flat().map(String);
         allShopIds = [...new Set([...allShopIds, ...ownerShopIds])];
         allSubCreatorIds = createdOwners.map(String);
+      }
+
+      // USER-role: not in user_shops — check via lend → customer → shopId
+      if (targetRoleCode === ROLES.USER) {
+        const customers = await customerRepository.findAll({ userId: targetUser._id });
+        const customerId = customers[0]?._id;
+        if (!customerId) throw Object.assign(new Error(MESSAGES.ACCESS_DENIED), { statusCode: 403 });
+        const lendShopIds = (await lendRepository.findDistinctShopIdsByCustomer(customerId)).map(String);
+        const hasOverlap = lendShopIds.some((id) => allShopIds.includes(id));
+        if (!hasOverlap) throw Object.assign(new Error(MESSAGES.ACCESS_DENIED), { statusCode: 403 });
+        return;
       }
 
       const targetShopIds = (await userShopRepository.findShopIdsByUserId(targetUser._id)).map(String);

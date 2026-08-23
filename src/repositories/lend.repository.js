@@ -84,6 +84,14 @@ class LendRepository {
     return Lend.find({ createdBy, isDeleted: false }).distinct('customerId');
   }
 
+  findDistinctCustomerIdsByShops(shopIds) {
+    return Lend.find({ shopId: { $in: shopIds }, isDeleted: false }).distinct('customerId');
+  }
+
+  findDistinctShopIdsByCustomer(customerId) {
+    return Lend.find({ customerId, isDeleted: false }).distinct('shopId');
+  }
+
   // ── Payments ────────────────────────────────────────────────────────────────
 
   addPayment(lendId, payment) {
