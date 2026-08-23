@@ -27,6 +27,13 @@ const auditLogSchema = new mongoose.Schema(
         'settings_update',
         'otp_request',
         'credit_score_view',
+        'query_create',
+        'query_resolve',
+        'query_read',
+        'payment_add',
+        'payment_update',
+        'payment_delete',
+        'refresh_token',
       ],
     },
     module: {

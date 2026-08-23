@@ -1,4 +1,5 @@
 const helpQueryService = require('../services/helpQuery.service');
+const auditLogService = require('../services/auditLog.service');
 const ApiResponse = require('../models/response.model');
 const { HTTP_STATUS, MESSAGES } = require('../utils/constants');
 
@@ -13,6 +14,7 @@ class HelpQueryController {
   async create(req, res, next) {
     try {
       const query = await helpQueryService.create(req.body, req.user);
+      auditLogService.log({ userId: req.user._id, action: 'query_create', module: 'help_query', newData: { queryId: query.queryId, message: query.message }, ipAddress: req.ip });
       res.status(HTTP_STATUS.CREATED).json(ApiResponse.success({ message: MESSAGES.HELP_QUERY_CREATED, query }));
     } catch (error) { next(error); }
   }
@@ -41,6 +43,7 @@ class HelpQueryController {
   async resolve(req, res, next) {
     try {
       const query = await helpQueryService.resolve(req.params.id, req.user);
+      auditLogService.log({ userId: req.user._id, action: 'query_resolve', module: 'help_query', newData: { queryId: query.queryId }, ipAddress: req.ip });
       res.status(HTTP_STATUS.OK).json(ApiResponse.success({ message: MESSAGES.HELP_QUERY_RESOLVED, query }));
     } catch (error) { next(error); }
   }

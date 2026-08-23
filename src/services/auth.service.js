@@ -116,7 +116,7 @@ class AuthService {
 
     await userRepository.removeRefreshToken(user._id, token);
     await userRepository.addRefreshToken(user._id, newRefreshToken);
-    auditLogService.log({ userId: user._id, action: 'login', module: 'auth', newData: { tokenRotated: true } });
+    auditLogService.log({ userId: user._id, action: 'refresh_token', module: 'auth', newData: { tokenRotated: true } });
     const safeUser = await this._attachExtras(user, user.toSafeObject());
     return {
       accessToken: newAccessToken,
