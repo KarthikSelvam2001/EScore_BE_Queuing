@@ -115,6 +115,9 @@ module.exports = {
     // Dashboard
     DASHBOARD_FETCHED: 'Dashboard fetched successfully',
 
+    // User Overview
+    USER_OVERVIEW_FETCHED: 'User overview fetched successfully',
+
     // Rate limit
     RATE_LIMIT: 'Too many requests, please try again later.',
 
