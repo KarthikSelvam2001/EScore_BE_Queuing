@@ -13,6 +13,7 @@ const userShopRoutes = require('./userShop.routes');
 const seedRoutes = require('./seed.routes');
 const dashboardRoutes = require('./dashboard.routes');
 const userOverviewRoutes = require('./userOverview.routes');
+const helpQueryRoutes = require('./helpQuery.routes');
 
 router.use(healthRoutes);
 router.use(authRoutes);
@@ -27,5 +28,6 @@ router.use(userShopRoutes);
 router.use(seedRoutes);
 router.use(dashboardRoutes);
 router.use(userOverviewRoutes);
+router.use(helpQueryRoutes);
 
 module.exports = router;
