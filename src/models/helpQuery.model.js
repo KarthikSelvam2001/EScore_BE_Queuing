@@ -26,4 +26,10 @@ const helpQuerySchema = new mongoose.Schema(
   { timestamps: true }
 );
 
+// ── Indexes ───────────────────────────────────────────────────────────────────
+helpQuerySchema.index({ raisedBy: 1, createdAt: -1 });
+helpQuerySchema.index({ 'recipients.userId': 1 });
+helpQuerySchema.index({ superAdminRead: 1 });
+helpQuerySchema.index({ isResolved: 1, createdAt: -1 });
+
 module.exports = mongoose.model('HelpQuery', helpQuerySchema);

@@ -51,6 +51,8 @@ const userSchema = new mongoose.Schema(
     },
     isActive: { type: Boolean, default: true },
     isDeleted: { type: Boolean, default: false },
+    deletedBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User', default: null },
+    deletedAt: { type: Date, default: null },
     isFirst: { type: Boolean, default: true },
     settings: {
       isDark: { type: Boolean, default: false },
@@ -63,6 +65,13 @@ const userSchema = new mongoose.Schema(
   },
   { timestamps: true }
 );
+
+// ── Indexes ───────────────────────────────────────────────────────────────────
+userSchema.index({ 'mobileNumbers.number': 1 });
+userSchema.index({ 'mobileNumbers.isPrimary': 1, 'mobileNumbers.number': 1 });
+userSchema.index({ roleId: 1, isDeleted: 1, isActive: 1 });
+userSchema.index({ createdBy: 1, isDeleted: 1 });
+userSchema.index({ isDeleted: 1, isActive: 1 });
 
 userSchema.pre('save', async function () {
   if (!this.isModified('password')) return;

@@ -18,6 +18,15 @@ class UserController {
     }
   }
 
+  async getFilterCreators(req, res, next) {
+    try {
+      const { creators, pagination } = await userService.getFilterCreators(req.user, req.query);
+      res.status(HTTP_STATUS.OK).json(ApiResponse.success({ message: MESSAGES.USERS_FETCHED, creators, pagination }));
+    } catch (error) {
+      next(error);
+    }
+  }
+
   async getAll(req, res, next) {
     try {
       const { users, pagination } = await userService.getAll(req.user, req.query);

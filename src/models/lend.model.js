@@ -41,10 +41,12 @@ const lendSchema = new mongoose.Schema(
     confirmed: { type: Boolean, required: true },
     status: {
       type: String,
-      enum: ['pending', 'closed', 'overdue'],
+      enum: ['pending', 'partially_paid', 'closed', 'overdue'],
       default: 'pending',
     },
     isDeleted: { type: Boolean, default: false },
+    deletedBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User', default: null },
+    deletedAt: { type: Date, default: null },
     payments:  { type: [paymentSchema], default: [] },
   },
   { timestamps: true }
@@ -77,5 +79,12 @@ lendSchema.set('toJSON', {
     return ret;
   },
 });
+
+// ── Indexes ───────────────────────────────────────────────────────────────────
+lendSchema.index({ customerId: 1, isDeleted: 1 });
+lendSchema.index({ shopId: 1, isDeleted: 1 });
+lendSchema.index({ createdBy: 1, isDeleted: 1 });
+lendSchema.index({ status: 1, isDeleted: 1 });
+lendSchema.index({ endDate: 1, status: 1, isDeleted: 1 });
 
 module.exports = mongoose.model('Lend', lendSchema);

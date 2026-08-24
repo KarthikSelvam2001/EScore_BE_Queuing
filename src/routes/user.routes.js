@@ -149,6 +149,39 @@ router.post('/users', authenticateJwt, authorize('user.create'), uploadProfilePh
  *         schema:
  *           type: string
  *         description: Filter by creator user ID
+ *       - in: query
+ *         name: sortBy
+ *         schema:
+ *           type: string
+ *           enum: [newest, oldest]
+ *           default: newest
+ *         description: Sort by date — newest first or oldest first
+ *       - in: query
+ *         name: from
+ *         schema:
+ *           type: string
+ *           format: date
+ *         description: Date range start (YYYY-MM-DD)
+ *         example: "2026-01-01"
+ *       - in: query
+ *         name: to
+ *         schema:
+ *           type: string
+ *           format: date
+ *         description: Date range end (YYYY-MM-DD)
+ *         example: "2026-12-31"
+ *       - in: query
+ *         name: state
+ *         schema:
+ *           type: string
+ *         description: Filter by address state (partial match)
+ *         example: "Tamil Nadu"
+ *       - in: query
+ *         name: city
+ *         schema:
+ *           type: string
+ *         description: Filter by address city (partial match)
+ *         example: "Chennai"
  *     responses:
  *       200:
  *         description: Paginated list of users
@@ -177,6 +210,70 @@ router.post('/users', authenticateJwt, authorize('user.create'), uploadProfilePh
  *         description: Missing permission user.read
  */
 router.get('/users', authenticateJwt, authorize('user.read'), (req, res, next) => userController.getAll(req, res, next));
+
+/**
+ * @swagger
+ * /users/filter-creators:
+ *   get:
+ *     summary: Get creators list for filter dropdown (hierarchy-scoped)
+ *     description: |
+ *       Returns the list of users who have created other users, scoped to the requesting user's hierarchy.
+ *       Used to populate the **Created By** dropdown in the filter panel.
+ *
+ *       Supports `?search=` and pagination.
+ *     tags: [Users]
+ *     security:
+ *       - BearerAuth: []
+ *     parameters:
+ *       - in: query
+ *         name: search
+ *         schema:
+ *           type: string
+ *         description: Search by name or mobile number
+ *         example: "Charan"
+ *       - in: query
+ *         name: page
+ *         schema:
+ *           type: integer
+ *           default: 1
+ *       - in: query
+ *         name: limit
+ *         schema:
+ *           type: integer
+ *           default: 20
+ *     responses:
+ *       200:
+ *         description: Creators list fetched successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                 creators:
+ *                   type: array
+ *                   items:
+ *                     type: object
+ *                     properties:
+ *                       _id:
+ *                         type: string
+ *                       name:
+ *                         type: string
+ *                       roleCode:
+ *                         type: string
+ *                       roleName:
+ *                         type: string
+ *                       mobileNumbers:
+ *                         type: array
+ *                 pagination:
+ *                   $ref: '#/components/schemas/Pagination'
+ *       401:
+ *         description: Unauthorized
+ *       403:
+ *         description: Missing permission user.read
+ */
+router.get('/users/filter-creators', authenticateJwt, authorize('user.read'), (req, res, next) => userController.getFilterCreators(req, res, next));
 
 /**
  * @swagger

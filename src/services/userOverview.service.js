@@ -14,9 +14,10 @@ const _toObjectId = (id) => new mongoose.Types.ObjectId(String(id));
 
 const _lendStats = async (lendFilter) => {
   const baseFilter = { isDeleted: false, ...lendFilter };
-  const [total, pending, closed, overdue, amountAgg] = await Promise.all([
+  const [total, pending, partiallyPaid, closed, overdue, amountAgg] = await Promise.all([
     Lend.countDocuments(baseFilter),
     Lend.countDocuments({ ...baseFilter, status: 'pending' }),
+    Lend.countDocuments({ ...baseFilter, status: 'partially_paid' }),
     Lend.countDocuments({ ...baseFilter, status: 'closed' }),
     Lend.countDocuments({ ...baseFilter, status: 'overdue' }),
     Lend.aggregate([
@@ -40,7 +41,7 @@ const _lendStats = async (lendFilter) => {
   ]);
   const totalAmount = amountAgg[0]?.totalAmount ?? 0;
   const totalPaid   = amountAgg[0]?.totalPaid   ?? 0;
-  return { total, pending, closed, overdue, totalAmount, totalPaid, pendingAmount: Math.max(0, totalAmount - totalPaid) };
+  return { total, pending, partiallyPaid, closed, overdue, totalAmount, totalPaid, pendingAmount: Math.max(0, totalAmount - totalPaid) };
 };
 
 const _customerCountFromLends = async (lendFilter) => {
@@ -189,7 +190,7 @@ const getUserOverview = async (targetId) => {
     const customer = primaryMobile
       ? await Customer.findOne({ mobileNumbers: { $elemMatch: { number: primaryMobile, isPrimary: true } } }).select('_id')
       : null;
-    const emptyLends = { total: 0, pending: 0, closed: 0, overdue: 0, totalAmount: 0, totalPaid: 0, pendingAmount: 0 };
+    const emptyLends = { total: 0, pending: 0, partiallyPaid: 0, closed: 0, overdue: 0, totalAmount: 0, totalPaid: 0, pendingAmount: 0 };
     if (!customer) return { profile, stats: { lends: emptyLends } };
     const lends = await _lendStats({ customerId: customer._id });
     return { profile, stats: { lends } };

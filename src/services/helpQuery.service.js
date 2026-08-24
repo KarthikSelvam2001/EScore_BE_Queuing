@@ -8,7 +8,7 @@ const _creatorChain = async (user) => {
   let current = user;
   while (current?.createdBy) {
     const parentId = current.createdBy._id?.toString() ?? current.createdBy.toString();
-    const parent = await userRepository.findById(parentId);
+    const parent = await userRepository.findByIdLean(parentId);
     if (!parent || parent.roleId?.roleCode === ROLES.SUPER_ADMIN) break;
     chain.push(parent);
     current = parent;
@@ -16,107 +16,46 @@ const _creatorChain = async (user) => {
   return chain;
 };
 
-// ── Build auto recipients based on role ──────────────────────────────────────
-// Returns { autoRecipients: [...userDocs], requiresSelection: bool, availableForSelection: [...userDocs] }
+// ── Resolve auto recipients for every role ────────────────────────────────────
+// SUPER_ADMIN is always tracked separately via superAdminRead — never in recipients[]
+// recipients[] = intermediate hierarchy users only
 
-const _resolveRecipientConfig = async (requestingUser) => {
+const _resolveAutoRecipients = async (requestingUser) => {
   const roleCode = requestingUser.roleId?.roleCode;
 
-  // USER → auto: SHOP_OWNER + STAFF + ADMIN up the chain + SUPER_ADMIN
+  // USER → full chain: SHOP_OWNER → STAFF → ADMIN
   if (roleCode === ROLES.USER) {
-    const chain = await _creatorChain(requestingUser);
-    return { autoRecipients: chain, requiresSelection: false, availableForSelection: [] };
+    return await _creatorChain(requestingUser);
   }
 
-  // ADMIN → auto: SUPER_ADMIN only (no selection)
-  if (roleCode === ROLES.ADMIN) {
-    return { autoRecipients: [], requiresSelection: false, availableForSelection: [] };
+  // SHOP_OWNER → full chain: STAFF → ADMIN (whoever created them)
+  if (roleCode === ROLES.SHOP_OWNER) {
+    return await _creatorChain(requestingUser);
   }
 
-  // STAFF → auto: their ADMIN creator + SUPER_ADMIN (no selection)
+  // STAFF → ADMIN creator only
   if (roleCode === ROLES.STAFF) {
     const chain = await _creatorChain(requestingUser);
-    // chain[0] = direct creator (ADMIN), that's all we need
-    const adminCreator = chain.filter((u) => u.roleId?.roleCode === ROLES.ADMIN);
-    return { autoRecipients: adminCreator, requiresSelection: false, availableForSelection: [] };
+    return chain.filter((u) => u.roleId?.roleCode === ROLES.ADMIN);
   }
 
-  // SHOP_OWNER → auto: SUPER_ADMIN only; must select at least 1 role from STAFF/ADMIN above
-  if (roleCode === ROLES.SHOP_OWNER) {
-    const chain = await _creatorChain(requestingUser);
-    return { autoRecipients: [], requiresSelection: true, availableForSelection: chain };
-  }
-
-  return { autoRecipients: [], requiresSelection: false, availableForSelection: [] };
+  // ADMIN → no intermediate recipients (SUPER_ADMIN auto via superAdminRead)
+  return [];
 };
 
 // ── Service ───────────────────────────────────────────────────────────────────
 
 class HelpQueryService {
 
-  // GET /help-queries/recipients — returns selectable superiors for SHOP_OWNER
-  async getAvailableRecipients(requestingUser) {
-    const { availableForSelection } = await _resolveRecipientConfig(requestingUser);
-    return availableForSelection.map((u) => ({
-      _id:           u._id,
-      name:          u.name,
-      roleCode:      u.roleId?.roleCode ?? null,
-      roleName:      u.roleId?.roleName ?? null,
-      mobileNumbers: u.mobileNumbers,
-    }));
-  }
-
-  // POST /help-queries
+  // POST /help-queries — just message, all recipients auto-resolved
   async create(data, requestingUser) {
-    const roleCode = requestingUser.roleId?.roleCode;
-    const { message, recipientRoles = [] } = data;
+    const { message } = data;
 
     if (!message?.trim()) {
       throw Object.assign(new Error(MESSAGES.HELP_QUERY_MESSAGE_REQUIRED), { statusCode: 400 });
     }
 
-    // USER, ADMIN, STAFF — no selection allowed
-    if (roleCode !== ROLES.SHOP_OWNER && recipientRoles.length) {
-      throw Object.assign(new Error(MESSAGES.HELP_QUERY_AUTO_RECIPIENTS), { statusCode: 400 });
-    }
-
-    const { autoRecipients, requiresSelection, availableForSelection } =
-      await _resolveRecipientConfig(requestingUser);
-
-    // SHOP_OWNER — must send at least 1 role
-    if (requiresSelection) {
-      if (!recipientRoles.length) {
-        throw Object.assign(new Error(MESSAGES.HELP_QUERY_ROLE_REQUIRED), { statusCode: 400 });
-      }
-
-      const allowedRoles = [ROLES.STAFF, ROLES.ADMIN];
-      const invalidRoles = recipientRoles.filter((r) => !allowedRoles.includes(r));
-      if (invalidRoles.length) {
-        throw Object.assign(new Error(MESSAGES.HELP_QUERY_INVALID_ROLES), { statusCode: 400 });
-      }
-
-      // Resolve actual user IDs from hierarchy chain by role
-      const matched = availableForSelection.filter((u) =>
-        recipientRoles.includes(u.roleId?.roleCode)
-      );
-
-      if (!matched.length) {
-        throw Object.assign(new Error(MESSAGES.HELP_QUERY_NO_SUPERIORS), { statusCode: 400 });
-      }
-
-      const recipients = matched.map((u) => ({ userId: u._id, readAt: null }));
-
-      const query = await helpQueryRepository.create({
-        message: message.trim(),
-        raisedBy: requestingUser._id,
-        recipients,
-        superAdminRead: null,
-      });
-
-      return helpQueryRepository.findById(query._id);
-    }
-
-    // USER / ADMIN / STAFF — auto recipients
+    const autoRecipients = await _resolveAutoRecipients(requestingUser);
     const recipients = autoRecipients.map((u) => ({ userId: u._id, readAt: null }));
 
     const query = await helpQueryRepository.create({
@@ -164,8 +103,8 @@ class HelpQueryService {
     const query = await helpQueryRepository.findById(id);
     if (!query) throw Object.assign(new Error(MESSAGES.HELP_QUERY_NOT_FOUND), { statusCode: 404 });
 
-    const isRaiser    = query.raisedBy._id.toString() === userId;
-    const isRecipient = query.recipients.some((r) => r.userId._id.toString() === userId);
+    const isRaiser     = query.raisedBy._id.toString() === userId;
+    const isRecipient  = query.recipients.some((r) => r.userId._id.toString() === userId);
     const isSuperAdmin = roleCode === ROLES.SUPER_ADMIN;
 
     if (!isRaiser && !isRecipient && !isSuperAdmin) {

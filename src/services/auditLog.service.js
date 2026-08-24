@@ -2,7 +2,8 @@ const auditLogRepository = require('../repositories/auditLog.repository');
 
 class AuditLogService {
   log({ userId, action, module, oldData = null, newData = null, ipAddress = null }) {
-    return auditLogRepository.create({ userId, action, module, oldData, newData, ipAddress });
+    // Fire-and-forget — never block the request or throw
+    auditLogRepository.create({ userId, action, module, oldData, newData, ipAddress }).catch(() => {});
   }
 
   async getAll(filters) {

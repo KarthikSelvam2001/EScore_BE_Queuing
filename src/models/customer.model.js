@@ -54,6 +54,12 @@ const customerSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
+// ── Indexes ───────────────────────────────────────────────────────────────────
+customerSchema.index({ 'mobileNumbers.number': 1 });
+customerSchema.index({ 'mobileNumbers.isPrimary': 1, 'mobileNumbers.number': 1 });
+customerSchema.index({ aadhaarNumber: 1 });
+customerSchema.index({ userId: 1 });
+
 // Helper to get primary mobile
 customerSchema.methods.getPrimaryMobile = function () {
   const primary = this.mobileNumbers.find((m) => m.isPrimary);

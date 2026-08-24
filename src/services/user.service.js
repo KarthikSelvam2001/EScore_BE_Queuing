@@ -3,6 +3,7 @@ const userShopRepository = require('../repositories/userShop.repository');
 const roleRepository = require('../repositories/role.repository');
 const lendRepository = require('../repositories/lend.repository');
 const customerRepository = require('../repositories/customer.repository');
+const User = require('../models/user.model');
 const { buildPaginationMeta, parsePagination } = require('../utils/paginate');
 const { MESSAGES, ROLES, AUTH } = require('../utils/constants');
 
@@ -164,6 +165,58 @@ class UserService {
     return { users, pagination };
   }
 
+  async getFilterCreators(requestingUser, query = {}) {
+    const roleCode = requestingUser.roleId?.roleCode;
+    let creatorIds = [];
+
+    if (roleCode === ROLES.SUPER_ADMIN) {
+      // All non-deleted users who have created at least one user
+      const ids = await User.find({ isDeleted: false }).distinct('createdBy');
+      creatorIds = ids.filter(Boolean).map(String);
+    } else if (roleCode === ROLES.ADMIN) {
+      const ownShopIds = (await userShopRepository.findShopIdsByUserId(requestingUser._id)).map(String);
+      const createdStaffs = await userRepository.findUserIdsByCreatorAndRole(requestingUser._id, ROLES.STAFF);
+      const staffShopIds = (await Promise.all(createdStaffs.map((id) => userShopRepository.findShopIdsByUserId(id)))).flat().map(String);
+      const allShopIds = [...new Set([...ownShopIds, ...staffShopIds])];
+      const allMappings = (await Promise.all(allShopIds.map((sid) => userShopRepository.findByShopId(sid)))).flat();
+      const visibleIds = [...new Set([
+        ...allMappings.map((m) => m.userId?._id?.toString() ?? m.userId?.toString()),
+        ...(await userRepository.findUserIdsByCreator(requestingUser._id)).map(String),
+        ...(await Promise.all(createdStaffs.map((id) => userRepository.findUserIdsByCreator(id)))).flat().map(String),
+        requestingUser._id.toString(),
+      ])];
+      const ids = await User.find({ _id: { $in: visibleIds }, isDeleted: false }).distinct('createdBy');
+      creatorIds = ids.filter(Boolean).map(String).filter((id) => visibleIds.includes(id));
+    } else if (roleCode === ROLES.STAFF) {
+      const ownShopIds = (await userShopRepository.findShopIdsByUserId(requestingUser._id)).map(String);
+      const createdOwners = await userRepository.findUserIdsByCreatorAndRole(requestingUser._id, ROLES.SHOP_OWNER);
+      const ownerShopIds = (await Promise.all(createdOwners.map((id) => userShopRepository.findShopIdsByUserId(id)))).flat().map(String);
+      const allShopIds = [...new Set([...ownShopIds, ...ownerShopIds])];
+      const allMappings = (await Promise.all(allShopIds.map((sid) => userShopRepository.findByShopId(sid)))).flat();
+      const visibleIds = [...new Set([
+        ...allMappings.map((m) => m.userId?._id?.toString() ?? m.userId?.toString()),
+        ...(await userRepository.findUserIdsByCreator(requestingUser._id)).map(String),
+        requestingUser._id.toString(),
+      ])];
+      const ids = await User.find({ _id: { $in: visibleIds }, isDeleted: false }).distinct('createdBy');
+      creatorIds = ids.filter(Boolean).map(String).filter((id) => visibleIds.includes(id));
+    } else {
+      return { creators: [], pagination: buildPaginationMeta(0, 1, 10, 0) };
+    }
+
+    if (!creatorIds.length) return { creators: [], pagination: buildPaginationMeta(0, 1, 10, 0) };
+
+    const { docs, pagination } = await userRepository.findCreators(creatorIds, query);
+    const creators = docs.map((u) => ({
+      _id: u._id,
+      name: u.name,
+      roleCode: u.roleId?.roleCode ?? null,
+      roleName: u.roleId?.roleName ?? null,
+      mobileNumbers: u.mobileNumbers,
+    }));
+    return { creators, pagination };
+  }
+
   async getById(id, requestingUser) {
     const user = await userRepository.findById(id);
     if (!user) throw Object.assign(new Error(MESSAGES.USER_NOT_FOUND), { statusCode: 404 });
@@ -226,6 +279,7 @@ class UserService {
     await this._assertScope(user, requestingUser);
     await userRepository.updateById(id, { isActive, updatedBy: requestingUser._id });
     const updated = await userRepository.findById(id);
+    if (!updated) throw Object.assign(new Error(MESSAGES.USER_NOT_FOUND), { statusCode: 404 });
     return updated.toSafeObject();
   }
 

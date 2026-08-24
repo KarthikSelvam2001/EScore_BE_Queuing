@@ -36,6 +36,11 @@ const shopSchema = new mongoose.Schema(
     },
     isDeleted: { type: Boolean, default: false },
     deletedAt: { type: Date, default: null },
+    deletedBy: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'User',
+      default: null,
+    },
     createdBy: {
       type: mongoose.Schema.Types.ObjectId,
       ref: 'User',
@@ -49,6 +54,10 @@ const shopSchema = new mongoose.Schema(
   },
   { timestamps: true }
 );
+
+// ── Indexes ───────────────────────────────────────────────────────────────────
+shopSchema.index({ createdBy: 1, isDeleted: 1 });
+shopSchema.index({ status: 1, isDeleted: 1 });
 
 // Exclude soft-deleted documents by default
 shopSchema.pre(/^find/, function () {
