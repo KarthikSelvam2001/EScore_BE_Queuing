@@ -25,7 +25,7 @@ const ROLE_PERMISSION_MAP = {
     'shop.create', 'shop.read', 'shop.update', 'shop.delete',
     'user.create', 'user.read', 'user.update', 'user.delete',
     'role.read', 'permission.read',
-    'lend.create', 'lend.read', 'lend.update', 'lend.delete',
+    'lend.read', 'lend.update', 'lend.delete',
     'customer.create', 'customer.read', 'customer.update', 'customer.delete',
     'credit_score.read', 'dashboard.read', 'report.read',
   ],
@@ -35,6 +35,7 @@ const ROLE_PERMISSION_MAP = {
     'user.create', 'user.read', 'user.update',
     'role.read', 'permission.read',
     'lend.read',
+    'credit_score.read',
     'customer.read',
     'dashboard.read', 'report.read',
   ],
@@ -49,6 +50,7 @@ const ROLE_PERMISSION_MAP = {
   [ROLES.USER]: [
     'lend.read',
     'credit_score.read',
+    'dashboard.read',
   ],
 };
 

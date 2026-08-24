@@ -50,6 +50,10 @@ const shopSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
+// ── Indexes ───────────────────────────────────────────────────────────────────
+shopSchema.index({ createdBy: 1, isDeleted: 1 });
+shopSchema.index({ status: 1, isDeleted: 1 });
+
 // Exclude soft-deleted documents by default
 shopSchema.pre(/^find/, function () {
   if (!this.getOptions().withDeleted) {
