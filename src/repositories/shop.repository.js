@@ -22,7 +22,7 @@ class ShopRepository {
     }
 
     const [docs, total] = await Promise.all([
-      _shopPopulate(Shop.find(filter)).sort({ name: 1 }).skip(skip).limit(limit),
+      _shopPopulate(Shop.find(filter)).sort({ createdAt: -1 }).skip(skip).limit(limit),
       Shop.countDocuments(filter),
     ]);
     return { docs, pagination: buildPaginationMeta(total, page, limit, docs.length) };
@@ -44,7 +44,7 @@ class ShopRepository {
     }
 
     const [docs, total] = await Promise.all([
-      _shopPopulate(Shop.find(filter)).sort({ name: 1 }).skip(skip).limit(limit),
+      _shopPopulate(Shop.find(filter)).sort({ createdAt: -1 }).skip(skip).limit(limit),
       Shop.countDocuments(filter),
     ]);
     return { docs, pagination: buildPaginationMeta(total, page, limit, docs.length) };
@@ -63,7 +63,7 @@ class ShopRepository {
   }
 
   softDeleteById(id, updatedBy) {
-    return Shop.findByIdAndUpdate(id, { isDeleted: true, deletedAt: new Date(), updatedBy }, { new: true });
+    return Shop.findByIdAndUpdate(id, { isDeleted: true, deletedAt: new Date(), updatedBy, deletedBy: updatedBy }, { new: true });
   }
 
   updateStatus(id, status) {

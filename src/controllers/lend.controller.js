@@ -91,7 +91,7 @@ const remove = async (req, res, next) => {
 
 const addPayment = async (req, res, next) => {
   try {
-    const lend = await lendService.addPayment(req.params.id, req.body, req.user._id);
+    const lend = await lendService.addPayment(req.params.id, req.body, req.user._id, req.user);
     auditLogService.log({ userId: req.user._id, action: 'payment_add', module: 'lend', newData: { lendId: req.params.id, amount: req.body.amount }, ipAddress: req.ip });
     res.status(HTTP_STATUS.CREATED).json(ApiResponse.success({ message: MESSAGES.PAYMENT_ADDED, lend }));
   } catch (error) {

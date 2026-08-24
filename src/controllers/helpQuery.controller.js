@@ -4,13 +4,6 @@ const ApiResponse = require('../models/response.model');
 const { HTTP_STATUS, MESSAGES } = require('../utils/constants');
 
 class HelpQueryController {
-  async getAvailableRecipients(req, res, next) {
-    try {
-      const recipients = await helpQueryService.getAvailableRecipients(req.user);
-      res.status(HTTP_STATUS.OK).json(ApiResponse.success({ message: MESSAGES.HELP_QUERY_RECIPIENTS_FETCHED, recipients }));
-    } catch (error) { next(error); }
-  }
-
   async create(req, res, next) {
     try {
       const query = await helpQueryService.create(req.body, req.user);

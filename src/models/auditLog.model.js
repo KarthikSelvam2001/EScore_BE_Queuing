@@ -29,7 +29,6 @@ const auditLogSchema = new mongoose.Schema(
         'credit_score_view',
         'query_create',
         'query_resolve',
-        'query_read',
         'payment_add',
         'payment_update',
         'payment_delete',

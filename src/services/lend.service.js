@@ -200,7 +200,7 @@ const verifyOtpAndCreate = async (primaryMobile, otp, requestingUserId) => {
     confirmed: true,
   });
 
-  auditLogService.log({ userId: effectiveCreatedBy, action: 'create', module: 'lend', newData: lend.toObject(), ipAddress: null });
+  auditLogService.log({ userId: effectiveCreatedBy, action: 'otp_request', module: 'lend', newData: { lendId: lend.lendId, primaryMobile }, ipAddress: null });
   await _ensureUserAccount(customer, effectiveCreatedBy);
 
   const primaryAddr = customer.addresses?.[0];
@@ -268,7 +268,6 @@ const create = async (data, userId, shopId) => {
     confirmed,
   });
 
-  auditLogService.log({ userId, action: 'create', module: 'lend', newData: lend.toObject(), ipAddress: null });
   await _ensureUserAccount(customer, userId);
   return lend;
 };
@@ -336,7 +335,7 @@ const remove = async (id, user) => {
   if (roleCode !== ROLES.SUPER_ADMIN && roleCode !== ROLES.ADMIN && roleCode !== ROLES.STAFF) {
     throw Object.assign(new Error(MESSAGES.ACCESS_DENIED), { statusCode: 403 });
   }
-  return lendRepo.softDeleteById(id);
+  return lendRepo.softDeleteById(id, user._id);
 };
 
 // ── GET /lends/:id ────────────────────────────────────────────────────────────
@@ -394,8 +393,9 @@ const getSummary = async (primaryMobile, filters = {}) => {
   const allLends = await lendRepo.findSummaryByCustomerId(customer._id);
 
   const totalLend = allLends.length;
-  const closed  = allLends.filter((l) => l.status === 'closed').length;
-  const overdue = allLends.filter((l) => l.status === 'overdue').length;
+  const closed       = allLends.filter((l) => l.status === 'closed').length;
+  const overdue      = allLends.filter((l) => l.status === 'overdue').length;
+  const partiallyPaid = allLends.filter((l) => l.status === 'partially_paid').length;
 
   const { BASE_SCORE, COMPLETED_BONUS, OVERDUE_PENALTY } = CREDIT_SCORE;
   const creditScore = totalLend === 0
@@ -444,6 +444,7 @@ const getSummary = async (primaryMobile, filters = {}) => {
     totalLend,
     closed,
     overdue,
+    partiallyPaid,
     lendBreakdown,
   };
 
@@ -521,7 +522,7 @@ const requestPaymentOtp = async (lendId, data, userId) => {
   });
 
   await smsService.sendOtp(primaryMobile, otp);
-  auditLogService.log({ userId, action: 'create', module: 'lend', newData: { lendId, event: 'payment_otp_request', amount: data.amount } });
+  auditLogService.log({ userId, action: 'otp_request', module: 'lend', newData: { lendId, event: 'payment_otp_request', amount: data.amount } });
   return { message: MESSAGES.LEND_OTP_SENT, mobileNumber: primaryMobile, amount: data.amount };
 };
 
@@ -566,13 +567,17 @@ const verifyPaymentOtp = async (lendId, otp, userId) => {
     paidBy:  userId,
   });
   await lendRepo.syncStatus(lendId);
-  auditLogService.log({ userId, action: 'create', module: 'lend', newData: { lendId, payment: pending } });
+  auditLogService.log({ userId, action: 'payment_add', module: 'lend', newData: { lendId, payment: pending } });
   return lendRepo.findById(lendId);
 };
 
 // ── POST /lends/:id/payments (direct — no OTP) ───────────────────────────────────────
 
-const addPayment = async (lendId, data, userId) => {
+const addPayment = async (lendId, data, userId, user) => {
+  const roleCode = user?.roleId?.roleCode;
+  if (roleCode !== ROLES.SHOP_OWNER) {
+    throw Object.assign(new Error(MESSAGES.ACCESS_DENIED), { statusCode: 403 });
+  }
   const lend = await lendRepo.findById(lendId);
   if (!lend) throw Object.assign(new Error(MESSAGES.LEND_NOT_FOUND), { statusCode: 404 });
   if (lend.status === 'closed')
@@ -591,7 +596,6 @@ const addPayment = async (lendId, data, userId) => {
     paidBy:  userId,
   });
   await lendRepo.syncStatus(lendId);
-  auditLogService.log({ userId, action: 'create', module: 'lend', newData: { lendId, payment: data } });
   return lendRepo.findById(lendId);
 };
 
@@ -622,7 +626,6 @@ const updatePayment = async (lendId, paymentId, data, userId) => {
     paidBy:  userId,
   });
   await lendRepo.syncStatus(lendId);
-  auditLogService.log({ userId, action: 'update', module: 'lend', newData: { lendId, paymentId, update: data } });
   return lendRepo.findById(lendId);
 };
 
@@ -637,7 +640,6 @@ const deletePayment = async (lendId, paymentId, userId) => {
 
   await lendRepo.softDeletePayment(lendId, paymentId, userId);
   await lendRepo.syncStatus(lendId);
-  auditLogService.log({ userId, action: 'delete', module: 'lend', newData: { lendId, paymentId } });
   return lendRepo.findById(lendId);
 };
 

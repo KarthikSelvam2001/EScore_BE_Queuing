@@ -132,15 +132,20 @@ class LendRepository {
     const lend = await Lend.findById(lendId).select('lendAmount status payments').lean();
     if (!lend) return;
     const totalPaid = lend.payments.filter((p) => !p.isDeleted).reduce((s, p) => s + p.amount, 0);
-    const shouldClose = totalPaid >= lend.lendAmount;
-    if (shouldClose && lend.status !== 'closed')
-      await Lend.findByIdAndUpdate(lendId, { status: 'closed' });
-    else if (!shouldClose && lend.status === 'closed')
-      await Lend.findByIdAndUpdate(lendId, { status: 'pending' });
+    if (totalPaid >= lend.lendAmount) {
+      if (lend.status !== 'closed')
+        await Lend.findByIdAndUpdate(lendId, { status: 'closed' });
+    } else if (totalPaid > 0) {
+      if (lend.status !== 'partially_paid' && lend.status !== 'overdue')
+        await Lend.findByIdAndUpdate(lendId, { status: 'partially_paid' });
+    } else {
+      if (lend.status === 'closed' || lend.status === 'partially_paid')
+        await Lend.findByIdAndUpdate(lendId, { status: 'pending' });
+    }
   }
 
-  softDeleteById(id) {
-    return Lend.findByIdAndUpdate(id, { isDeleted: true }, { new: true });
+  softDeleteById(id, deletedBy) {
+    return Lend.findByIdAndUpdate(id, { isDeleted: true, deletedBy, deletedAt: new Date() }, { new: true });
   }
 
   updateStatus(id, status) {

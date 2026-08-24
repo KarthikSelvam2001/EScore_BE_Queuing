@@ -2,6 +2,12 @@ const User = require('../models/user.model');
 const { parsePagination, buildPaginationMeta } = require('../utils/paginate');
 
 class UserRepository {
+  findByIdLean(id) {
+    return User.findOne({ _id: id, isDeleted: false })
+      .select('name mobileNumbers roleId createdBy')
+      .populate({ path: 'roleId', select: 'roleName roleCode' });
+  }
+
   findById(id) {
     return User.findOne({ _id: id, isDeleted: false })
       .populate({ path: 'roleId', populate: { path: 'permissions' } })
@@ -60,28 +66,72 @@ class UserRepository {
   async findAll(filter = {}, query = {}) {
     const { page, limit, skip } = parsePagination(query);
 
+    // ── Search ───────────────────────────────────────────────────────────────────
     if (query.search) {
       const regex = new RegExp(query.search, 'i');
-      const searchOr = [
+      filter = { $and: [filter, { $or: [
         { name: regex },
         { 'mobileNumbers.number': regex },
         { aadhaarNumber: regex },
-      ];
-      // Combine with existing filter using $and to avoid overwriting _id/$ne filters
-      filter = { $and: [filter, { $or: searchOr }] };
+      ]}] };
     }
+
+    // ── Date range ───────────────────────────────────────────────────────────────
+    if (query.from || query.to) {
+      const dateFilter = {};
+      if (query.from) dateFilter.$gte = new Date(query.from);
+      if (query.to) {
+        const to = new Date(query.to);
+        to.setHours(23, 59, 59, 999);
+        dateFilter.$lte = to;
+      }
+      filter = { $and: [filter, { createdAt: dateFilter }] };
+    }
+
+    // ── Location ──────────────────────────────────────────────────────────────────
+    if (query.state) {
+      filter = { $and: [filter, { 'addresses.state': new RegExp(query.state, 'i') }] };
+    }
+    if (query.city) {
+      filter = { $and: [filter, { 'addresses.city': new RegExp(query.city, 'i') }] };
+    }
+
+    // ── Sort ──────────────────────────────────────────────────────────────────────
+    const sortOrder = query.sortBy === 'oldest' ? 1 : -1;
 
     const [docs, total] = await Promise.all([
       User.find(filter)
         .populate('roleId')
         .populate({ path: 'createdBy', select: 'name mobileNumbers roleId', populate: { path: 'roleId', select: 'roleName roleCode' } })
         .populate({ path: 'updatedBy', select: 'name mobileNumbers roleId', populate: { path: 'roleId', select: 'roleName roleCode' } })
-        .sort({ createdAt: -1 })
+        .sort({ createdAt: sortOrder })
         .skip(skip)
         .limit(limit),
       User.countDocuments(filter),
     ]);
 
+    return { docs, pagination: buildPaginationMeta(total, page, limit, docs.length) };
+  }
+
+  async findCreators(userIds, query = {}) {
+    const { page, limit, skip } = parsePagination(query);
+    let filter = { _id: { $in: userIds }, isDeleted: false };
+    if (query.search) {
+      const regex = new RegExp(query.search, 'i');
+      filter = { $and: [filter, { $or: [
+        { name: regex },
+        { 'mobileNumbers.number': regex },
+      ]}] };
+    }
+    const [docs, total] = await Promise.all([
+      User.find(filter)
+        .populate('roleId', 'roleName roleCode')
+        .select('name mobileNumbers roleId')
+        .sort({ name: 1 })
+        .skip(skip)
+        .limit(limit),
+      User.countDocuments(filter),
+    ]);
     return { docs, pagination: buildPaginationMeta(total, page, limit, docs.length) };
   }
 
@@ -114,7 +164,7 @@ class UserRepository {
   }
 
   softDeleteById(id, updatedBy) {
-    return User.findByIdAndUpdate(id, { isDeleted: true, isActive: false, updatedBy }, { new: true });
+    return User.findByIdAndUpdate(id, { isDeleted: true, isActive: false, updatedBy, deletedBy: updatedBy, deletedAt: new Date() }, { new: true });
   }
 
   updateOtp(primaryMobile, code, expiresAt) {

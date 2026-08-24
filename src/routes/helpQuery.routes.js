@@ -20,8 +20,6 @@ const mongoIdParam = [
 
 const createValidator = [
   body('message').trim().notEmpty().withMessage('Message is required'),
-  body('recipientRoles').optional().isArray().withMessage('recipientRoles must be an array'),
-  body('recipientRoles.*').optional().isIn(['STAFF', 'ADMIN']).withMessage('recipientRoles values must be STAFF or ADMIN'),
   handle,
 ];
 
@@ -30,71 +28,27 @@ const createValidator = [
  * tags:
  *   name: Help Queries
  *   description: |
- *     Help query system — any authenticated user can raise a query to their hierarchy superiors.
- *     SUPER_ADMIN always receives every query automatically.
+ *     Help query system — any authenticated user raises a query with just a message.
+ *     Recipients are **fully auto-assigned** based on the requester's role hierarchy.
+ *     SUPER_ADMIN always receives every query automatically via `superAdminRead`.
  *
- *     **Recipient rules per role:**
- *     | Role         | `recipientRoles` field | Auto recipients                                    |
- *     |--------------|------------------------|-------------------------------------------------|
- *     | `USER`       | Not allowed            | SHOP_OWNER → STAFF → ADMIN up chain + SUPER_ADMIN |
- *     | `ADMIN`      | Not allowed            | SUPER_ADMIN only                                |
- *     | `STAFF`      | Not allowed            | ADMIN creator + SUPER_ADMIN                     |
- *     | `SHOP_OWNER` | Required (min 1)       | SUPER_ADMIN auto + selected STAFF/ADMIN         |
+ *     **Auto recipient rules:**
+ *     | Role         | Recipients auto-assigned                              |
+ *     |--------------|-------------------------------------------------------|
+ *     | `USER`       | SHOP_OWNER → STAFF → ADMIN up chain + SUPER_ADMIN     |
+ *     | `SHOP_OWNER` | STAFF → ADMIN up chain + SUPER_ADMIN                  |
+ *     | `STAFF`      | ADMIN creator + SUPER_ADMIN                           |
+ *     | `ADMIN`      | SUPER_ADMIN only                                      |
  *
  *     **Visibility:**
  *     | Role         | Visible queries                                      |
  *     |--------------|------------------------------------------------------|
  *     | `SUPER_ADMIN`| All queries in the system                            |
- *     | `ADMIN`      | Queries they raised + queries sent to them           |
- *     | `STAFF`      | Queries they raised + queries sent to them           |
- *     | `SHOP_OWNER` | Queries they raised + queries sent to them           |
- *     | `USER`       | Queries they raised + queries sent to them           |
+ *     | Others       | Queries they raised + queries sent to them           |
  *
  *     **Read tracking:** Each recipient has an individual `readAt` timestamp.
  *     SUPER_ADMIN has a separate `superAdminRead` field.
  */
-
-/**
- * @swagger
- * /help-queries/recipients:
- *   get:
- *     summary: Get available recipients for raising a query
- *     description: |
- *       **SHOP_OWNER only** — returns the STAFF and/or ADMIN users from their creator hierarchy that can be selected as recipients.
- *       Other roles (USER, ADMIN, STAFF) will receive an empty array since their recipients are fully auto-assigned.
- *       SUPER_ADMIN always receives every query automatically and does not appear in this list.
- *     tags: [Help Queries]
- *     security:
- *       - BearerAuth: []
- *     responses:
- *       200:
- *         description: Recipients fetched successfully
- *         content:
- *           application/json:
- *             schema:
- *               type: object
- *               properties:
- *                 success:
- *                   type: boolean
- *                 message:
- *                   type: string
- *                 recipients:
- *                   type: array
- *                   items:
- *                     type: object
- *                     properties:
- *                       _id:
- *                         type: string
- *                       name:
- *                         type: string
- *                       roleCode:
- *                         type: string
- *                       roleName:
- *                         type: string
- *       401:
- *         description: Unauthorized
- */
-router.get('/help-queries/recipients', authenticateJwt, (req, res, next) => helpQueryController.getAvailableRecipients(req, res, next));
 
 /**
  * @swagger
@@ -128,20 +82,15 @@ router.get('/help-queries/unread-count', authenticateJwt, (req, res, next) => he
  *   post:
  *     summary: Raise a help query
  *     description: |
- *       **Recipient rules by role:**
+ *       Send only `message`. Recipients are fully auto-assigned based on your role hierarchy.
+ *       No `recipientRoles` or any selection needed from any role.
  *
- *       | Role         | `recipientRoles` field | Behaviour                                          |
- *       |--------------|------------------------|----------------------------------------------------|
- *       | `USER`       | Must NOT send          | Auto: SHOP_OWNER → STAFF → ADMIN up chain + SUPER_ADMIN |
- *       | `ADMIN`      | Must NOT send          | Auto: SUPER_ADMIN only                             |
- *       | `STAFF`      | Must NOT send          | Auto: ADMIN creator + SUPER_ADMIN                  |
- *       | `SHOP_OWNER` | Required (min 1)       | Must send `["STAFF"]`, `["ADMIN"]`, or `["STAFF","ADMIN"]`. Backend resolves actual users from hierarchy. SUPER_ADMIN auto-included. |
- *
- *       **Errors:**
- *       - `400` if USER/ADMIN/STAFF sends `recipientRoles`
- *       - `400` if SHOP_OWNER omits `recipientRoles` or sends empty array
- *       - `400` if SHOP_OWNER sends invalid role values (only STAFF/ADMIN allowed)
- *       - `400` if no hierarchy superior found for the selected role
+ *       | Role         | Who receives it                                       |
+ *       |--------------|-------------------------------------------------------|
+ *       | `USER`       | SHOP_OWNER → STAFF → ADMIN up chain + SUPER_ADMIN     |
+ *       | `SHOP_OWNER` | STAFF → ADMIN up chain + SUPER_ADMIN                  |
+ *       | `STAFF`      | ADMIN creator + SUPER_ADMIN                           |
+ *       | `ADMIN`      | SUPER_ADMIN only                                      |
  *     tags: [Help Queries]
  *     security:
  *       - BearerAuth: []
@@ -156,21 +105,11 @@ router.get('/help-queries/unread-count', authenticateJwt, (req, res, next) => he
  *               message:
  *                 type: string
  *                 example: "I am unable to create a lend for customer 9876543210"
- *               recipientRoles:
- *                 type: array
- *                 description: |
- *                   **SHOP_OWNER only — required, min 1.**
- *                   Send role codes to notify. Backend auto-resolves the actual STAFF/ADMIN users from your hierarchy.
- *                   Other roles must NOT send this field — recipients are fully auto-assigned.
- *                 items:
- *                   type: string
- *                   enum: [STAFF, ADMIN]
- *                 example: ["STAFF", "ADMIN"]
  *     responses:
  *       201:
  *         description: Help query raised successfully
  *       400:
- *         description: Validation error or invalid recipient
+ *         description: Message is required
  *       401:
  *         description: Unauthorized
  */
@@ -182,7 +121,6 @@ router.post('/help-queries', authenticateJwt, ...createValidator, (req, res, nex
  *   get:
  *     summary: List help queries (scoped by role)
  *     description: |
- *       Returns queries visible to the requesting user.
  *       - `SUPER_ADMIN` — all queries
  *       - All other roles — queries they raised + queries where they are a recipient
  *     tags: [Help Queries]

@@ -41,10 +41,12 @@ const lendSchema = new mongoose.Schema(
     confirmed: { type: Boolean, required: true },
     status: {
       type: String,
-      enum: ['pending', 'closed', 'overdue'],
+      enum: ['pending', 'partially_paid', 'closed', 'overdue'],
       default: 'pending',
     },
     isDeleted: { type: Boolean, default: false },
+    deletedBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User', default: null },
+    deletedAt: { type: Date, default: null },
     payments:  { type: [paymentSchema], default: [] },
   },
   { timestamps: true }
