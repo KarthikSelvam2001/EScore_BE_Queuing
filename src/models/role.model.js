@@ -12,4 +12,7 @@ const roleSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
+roleSchema.index({ roleCode: 1 });
+roleSchema.index({ isActive: 1 });
+
 module.exports = mongoose.model('Role', roleSchema);

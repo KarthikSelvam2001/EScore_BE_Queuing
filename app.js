@@ -2,6 +2,7 @@ require('express-async-errors');
 const express = require('express');
 const path = require('path');
 const morgan = require('morgan');
+const compression = require('compression');
 const mongoSanitize = require('express-mongo-sanitize');
 const swaggerUi = require('swagger-ui-express');
 const swaggerSpec = require('./src/config/swagger.config');
@@ -23,6 +24,7 @@ app.options('*', serverConfig.cors);
 
 // Security & Middleware
 app.use(serverConfig.helmet);
+app.use(compression());
 app.use(serverConfig.limiter);
 app.use(express.json({ limit: '6mb' }));
 app.use(express.urlencoded({ extended: true, limit: '6mb' }));

@@ -10,5 +10,6 @@ const userShopSchema = new mongoose.Schema(
 );
 
 userShopSchema.index({ userId: 1, shopId: 1 }, { unique: true });
+userShopSchema.index({ userId: 1, isActive: 1 });
 
 module.exports = mongoose.model('UserShop', userShopSchema);

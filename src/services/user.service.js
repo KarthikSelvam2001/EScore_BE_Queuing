@@ -81,7 +81,7 @@ class UserService {
     else filter.isDeleted = false;
 
     if (query.roleCode) {
-      const role = await roleRepository.findByCode(query.roleCode);
+      const role = await roleRepository.findByCodeLean(query.roleCode);
       if (role) filter.roleId = role._id;
       else return { users: [], pagination: buildEmpty(query) };
     }
@@ -89,7 +89,7 @@ class UserService {
     if (query.createdBy) filter.createdBy = query.createdBy;
 
     // Never expose SUPER_ADMIN users to anyone
-    const superAdminRole = await roleRepository.findByCode(ROLES.SUPER_ADMIN);
+    const superAdminRole = await roleRepository.findByCodeLean(ROLES.SUPER_ADMIN);
     if (superAdminRole) {
       if (filter.roleId) {
         if (filter.roleId.toString() === superAdminRole._id.toString()) return { users: [], pagination: buildEmpty(query) };
@@ -117,42 +117,62 @@ class UserService {
 
     // ADMIN — own shop-mapped + directly created + under-staff created users
     if (roleCode === ROLES.ADMIN) {
-      const ownShopIds = (await userShopRepository.findShopIdsByUserId(requestingUser._id)).map(String);
-      const createdStaffs = await userRepository.findUserIdsByCreatorAndRole(requestingUser._id, ROLES.STAFF);
-      const staffShopIds = (await Promise.all(createdStaffs.map((id) => userShopRepository.findShopIdsByUserId(id)))).flat().map(String);
-      const allShopIds = [...new Set([...ownShopIds, ...staffShopIds])];
+      const [ownShopIds, createdStaffs, directlyCreatedIds] = await Promise.all([
+        userShopRepository.findShopIdsByUserId(requestingUser._id),
+        userRepository.findUserIdsByCreatorAndRole(requestingUser._id, ROLES.STAFF),
+        userRepository.findUserIdsByCreator(requestingUser._id),
+      ]);
 
-      const allMappings = (await Promise.all(allShopIds.map((sid) => userShopRepository.findByShopId(sid)))).flat();
-      const shopMappedIds = allMappings.map((m) => m.userId?._id?.toString() ?? m.userId?.toString());
-      const directlyCreatedIds = (await userRepository.findUserIdsByCreator(requestingUser._id)).map(String);
-      const underStaffCreatedIds = (await Promise.all(createdStaffs.map((id) => userRepository.findUserIdsByCreator(id)))).flat().map(String);
+      const [staffShopIds, underStaffCreatedIds] = await Promise.all([
+        userShopRepository.findShopIdsByUserIds(createdStaffs),
+        userRepository.findUserIdsByCreators(createdStaffs),
+      ]);
 
-      const lendCustomerIds = allShopIds.length ? await lendRepository.findDistinctCustomerIdsByShops(allShopIds) : [];
+      const allShopIds = [...new Set([...ownShopIds.map(String), ...staffShopIds.map(String)])];
+
+      const [shopMappedUserIds, lendCustomerIds] = await Promise.all([
+        userShopRepository.findUserIdsByShopIds(allShopIds),
+        allShopIds.length ? lendRepository.findDistinctCustomerIdsByShops(allShopIds) : Promise.resolve([]),
+      ]);
+
       const lendLinkedUserIds = lendCustomerIds.length
         ? (await customerRepository.findAll({ _id: { $in: lendCustomerIds }, userId: { $ne: null } })).map((c) => c.userId.toString())
         : [];
 
-      const userIds = [...new Set([...shopMappedIds, ...directlyCreatedIds, ...underStaffCreatedIds, ...lendLinkedUserIds])];
+      const userIds = [...new Set([
+        ...shopMappedUserIds.map(String),
+        ...directlyCreatedIds.map(String),
+        ...underStaffCreatedIds.map(String),
+        ...lendLinkedUserIds,
+      ])];
       filter._id = { $in: userIds };
     }
 
     // STAFF — own shop-mapped + directly created users
     if (roleCode === ROLES.STAFF) {
-      const ownShopIds = (await userShopRepository.findShopIdsByUserId(requestingUser._id)).map(String);
-      const createdOwners = await userRepository.findUserIdsByCreatorAndRole(requestingUser._id, ROLES.SHOP_OWNER);
-      const ownerShopIds = (await Promise.all(createdOwners.map((id) => userShopRepository.findShopIdsByUserId(id)))).flat().map(String);
-      const allShopIds = [...new Set([...ownShopIds, ...ownerShopIds])];
+      const [ownShopIds, createdOwners, directlyCreatedIds] = await Promise.all([
+        userShopRepository.findShopIdsByUserId(requestingUser._id),
+        userRepository.findUserIdsByCreatorAndRole(requestingUser._id, ROLES.SHOP_OWNER),
+        userRepository.findUserIdsByCreator(requestingUser._id),
+      ]);
 
-      const allMappings = (await Promise.all(allShopIds.map((sid) => userShopRepository.findByShopId(sid)))).flat();
-      const shopMappedIds = allMappings.map((m) => m.userId?._id?.toString() ?? m.userId?.toString());
-      const directlyCreatedIds = (await userRepository.findUserIdsByCreator(requestingUser._id)).map(String);
+      const ownerShopIds = await userShopRepository.findShopIdsByUserIds(createdOwners);
+      const allShopIds = [...new Set([...ownShopIds.map(String), ...ownerShopIds.map(String)])];
 
-      const lendCustomerIds = allShopIds.length ? await lendRepository.findDistinctCustomerIdsByShops(allShopIds) : [];
+      const [shopMappedUserIds, lendCustomerIds] = await Promise.all([
+        userShopRepository.findUserIdsByShopIds(allShopIds),
+        allShopIds.length ? lendRepository.findDistinctCustomerIdsByShops(allShopIds) : Promise.resolve([]),
+      ]);
+
       const lendLinkedUserIds = lendCustomerIds.length
         ? (await customerRepository.findAll({ _id: { $in: lendCustomerIds }, userId: { $ne: null } })).map((c) => c.userId.toString())
         : [];
 
-      const userIds = [...new Set([...shopMappedIds, ...directlyCreatedIds, ...lendLinkedUserIds])];
+      const userIds = [...new Set([
+        ...shopMappedUserIds.map(String),
+        ...directlyCreatedIds.map(String),
+        ...lendLinkedUserIds,
+      ])];
       filter._id = { $in: userIds };
     }
 
@@ -174,28 +194,37 @@ class UserService {
       const ids = await User.find({ isDeleted: false }).distinct('createdBy');
       creatorIds = ids.filter(Boolean).map(String);
     } else if (roleCode === ROLES.ADMIN) {
-      const ownShopIds = (await userShopRepository.findShopIdsByUserId(requestingUser._id)).map(String);
-      const createdStaffs = await userRepository.findUserIdsByCreatorAndRole(requestingUser._id, ROLES.STAFF);
-      const staffShopIds = (await Promise.all(createdStaffs.map((id) => userShopRepository.findShopIdsByUserId(id)))).flat().map(String);
-      const allShopIds = [...new Set([...ownShopIds, ...staffShopIds])];
-      const allMappings = (await Promise.all(allShopIds.map((sid) => userShopRepository.findByShopId(sid)))).flat();
+      const [ownShopIds, createdStaffs, directlyCreatedIds] = await Promise.all([
+        userShopRepository.findShopIdsByUserId(requestingUser._id),
+        userRepository.findUserIdsByCreatorAndRole(requestingUser._id, ROLES.STAFF),
+        userRepository.findUserIdsByCreator(requestingUser._id),
+      ]);
+      const [staffShopIds, underStaffCreatedIds] = await Promise.all([
+        userShopRepository.findShopIdsByUserIds(createdStaffs),
+        userRepository.findUserIdsByCreators(createdStaffs),
+      ]);
+      const allShopIds = [...new Set([...ownShopIds.map(String), ...staffShopIds.map(String)])];
+      const shopMappedIds = await userShopRepository.findUserIdsByShopIds(allShopIds);
       const visibleIds = [...new Set([
-        ...allMappings.map((m) => m.userId?._id?.toString() ?? m.userId?.toString()),
-        ...(await userRepository.findUserIdsByCreator(requestingUser._id)).map(String),
-        ...(await Promise.all(createdStaffs.map((id) => userRepository.findUserIdsByCreator(id)))).flat().map(String),
+        ...shopMappedIds.map(String),
+        ...directlyCreatedIds.map(String),
+        ...underStaffCreatedIds.map(String),
         requestingUser._id.toString(),
       ])];
       const ids = await User.find({ _id: { $in: visibleIds }, isDeleted: false }).distinct('createdBy');
       creatorIds = ids.filter(Boolean).map(String).filter((id) => visibleIds.includes(id));
     } else if (roleCode === ROLES.STAFF) {
-      const ownShopIds = (await userShopRepository.findShopIdsByUserId(requestingUser._id)).map(String);
-      const createdOwners = await userRepository.findUserIdsByCreatorAndRole(requestingUser._id, ROLES.SHOP_OWNER);
-      const ownerShopIds = (await Promise.all(createdOwners.map((id) => userShopRepository.findShopIdsByUserId(id)))).flat().map(String);
-      const allShopIds = [...new Set([...ownShopIds, ...ownerShopIds])];
-      const allMappings = (await Promise.all(allShopIds.map((sid) => userShopRepository.findByShopId(sid)))).flat();
+      const [ownShopIds, createdOwners, directlyCreatedIds] = await Promise.all([
+        userShopRepository.findShopIdsByUserId(requestingUser._id),
+        userRepository.findUserIdsByCreatorAndRole(requestingUser._id, ROLES.SHOP_OWNER),
+        userRepository.findUserIdsByCreator(requestingUser._id),
+      ]);
+      const ownerShopIds = await userShopRepository.findShopIdsByUserIds(createdOwners);
+      const allShopIds = [...new Set([...ownShopIds.map(String), ...ownerShopIds.map(String)])];
+      const shopMappedIds = await userShopRepository.findUserIdsByShopIds(allShopIds);
       const visibleIds = [...new Set([
-        ...allMappings.map((m) => m.userId?._id?.toString() ?? m.userId?.toString()),
-        ...(await userRepository.findUserIdsByCreator(requestingUser._id)).map(String),
+        ...shopMappedIds.map(String),
+        ...directlyCreatedIds.map(String),
         requestingUser._id.toString(),
       ])];
       const ids = await User.find({ _id: { $in: visibleIds }, isDeleted: false }).distinct('createdBy');
@@ -326,21 +355,16 @@ class UserService {
     }
 
     if (roleCode === ROLES.ADMIN || roleCode === ROLES.STAFF) {
-      const ownShopIds = (await userShopRepository.findShopIdsByUserId(requestingUser._id)).map(String);
-      let allShopIds = [...ownShopIds];
-      let allSubCreatorIds = [];
-
-      if (roleCode === ROLES.ADMIN) {
-        const createdStaffs = await userRepository.findUserIdsByCreatorAndRole(requestingUser._id, ROLES.STAFF);
-        const staffShopIds = (await Promise.all(createdStaffs.map((id) => userShopRepository.findShopIdsByUserId(id)))).flat().map(String);
-        allShopIds = [...new Set([...allShopIds, ...staffShopIds])];
-        allSubCreatorIds = createdStaffs.map(String);
-      } else {
-        const createdOwners = await userRepository.findUserIdsByCreatorAndRole(requestingUser._id, ROLES.SHOP_OWNER);
-        const ownerShopIds = (await Promise.all(createdOwners.map((id) => userShopRepository.findShopIdsByUserId(id)))).flat().map(String);
-        allShopIds = [...new Set([...allShopIds, ...ownerShopIds])];
-        allSubCreatorIds = createdOwners.map(String);
-      }
+      const [ownShopIds, subCreators] = await Promise.all([
+        userShopRepository.findShopIdsByUserId(requestingUser._id),
+        userRepository.findUserIdsByCreatorAndRole(
+          requestingUser._id,
+          roleCode === ROLES.ADMIN ? ROLES.STAFF : ROLES.SHOP_OWNER
+        ),
+      ]);
+      const subShopIds = await userShopRepository.findShopIdsByUserIds(subCreators);
+      const allShopIds = [...new Set([...ownShopIds.map(String), ...subShopIds.map(String)])];
+      const allSubCreatorIds = subCreators.map(String);
 
       // USER-role: not in user_shops — check via lend → customer → shopId
       if (targetRoleCode === ROLES.USER) {

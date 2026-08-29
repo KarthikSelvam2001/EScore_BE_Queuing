@@ -8,8 +8,9 @@ class LendRepository {
 
   async _generateLendId() {
     const last = await Lend.findOne({ lendId: { $exists: true, $ne: null } })
-      .sort({ lendId: -1 })
-      .select('lendId');
+      .sort({ createdAt: -1 })
+      .select('lendId')
+      .lean();
     if (!last?.lendId) return 'LND000001';
     const num = parseInt(last.lendId.replace('LND', ''), 10);
     return `LND${String(num + 1).padStart(6, '0')}`;

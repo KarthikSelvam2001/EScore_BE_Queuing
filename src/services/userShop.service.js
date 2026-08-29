@@ -5,7 +5,7 @@ const { MESSAGES, ROLES } = require('../utils/constants');
 
 class UserShopService {
   async assign(userId, shopIds) {
-    const user = await userRepository.findById(userId);
+    const user = await userRepository.findByIdForAuth(userId);
     if (!user) throw Object.assign(new Error(MESSAGES.USER_NOT_FOUND), { statusCode: 404 });
 
     const roleCode = user.roleId?.roleCode;
@@ -13,19 +13,26 @@ class UserShopService {
       throw Object.assign(new Error(MESSAGES.USER_SHOP_ROLE_INVALID), { statusCode: 400 });
     }
 
+    // Validate all shops and existing mappings in parallel
+    const [shops, existingMappings] = await Promise.all([
+      Promise.all(shopIds.map((id) => shopRepository.findById(id))),
+      Promise.all(shopIds.map((id) => userShopRepository.findByUserAndShop(userId, id))),
+    ]);
+
     const results = [];
     const skipped = [];
+    const toCreate = [];
 
-    for (const shopId of shopIds) {
-      const shop = await shopRepository.findById(shopId);
-      if (!shop) throw Object.assign(new Error(MESSAGES.ORG_NOT_FOUND), { statusCode: 404 });
-
-      const existing = await userShopRepository.findByUserAndShop(userId, shopId);
-      if (existing) { skipped.push(shopId); continue; }
-
-      const mapping = await userShopRepository.create({ userId, shopId });
-      results.push(await userShopRepository.findById(mapping._id));
+    for (let i = 0; i < shopIds.length; i++) {
+      if (!shops[i]) throw Object.assign(new Error(MESSAGES.ORG_NOT_FOUND), { statusCode: 404 });
+      if (existingMappings[i]) { skipped.push(shopIds[i]); continue; }
+      toCreate.push(shopIds[i]);
     }
+
+    // Create all new mappings in parallel
+    const created = await Promise.all(toCreate.map((shopId) => userShopRepository.create({ userId, shopId })));
+    const populated = await Promise.all(created.map((m) => userShopRepository.findById(m._id)));
+    results.push(...populated);
 
     return { mappings: results, skipped };
   }

@@ -23,7 +23,12 @@ const authenticateJwt = async (req, res, next) => {
 
   try {
     const decoded = jwt.verify(token, config.JWT_SECRET);
-    const user = await userRepository.findById(decoded.sub);
+
+    // Single query: user + role + permissions + shopId in parallel
+    const [user, shopMappings] = await Promise.all([
+      userRepository.findByIdForAuth(decoded.sub),
+      userShopRepository.findShopIdsByUserId(decoded.sub),
+    ]);
 
     if (!user) {
       return res.status(HTTP_STATUS.UNAUTHORIZED).json(ApiResponse.error(MESSAGES.USER_NOT_FOUND));
@@ -33,8 +38,6 @@ const authenticateJwt = async (req, res, next) => {
       return res.status(HTTP_STATUS.UNAUTHORIZED).json(ApiResponse.error(MESSAGES.ACCOUNT_DEACTIVATED));
     }
 
-    // Attach primary shopId for SHOP_OWNER (first mapped shop)
-    const shopMappings = await userShopRepository.findShopIdsByUserId(user._id);
     req.user = user;
     req.user.shopId = shopMappings.length ? shopMappings[0] : null;
     next();

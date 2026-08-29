@@ -15,6 +15,13 @@ class UserRepository {
       .populate({ path: 'updatedBy', select: 'name mobileNumbers roleId', populate: { path: 'roleId', select: 'roleName roleCode' } });
   }
 
+  // Lightweight version for JWT middleware — skips createdBy/updatedBy
+  findByIdForAuth(id) {
+    return User.findOne({ _id: id, isDeleted: false })
+      .select('-password -refreshTokens -otp')
+      .populate({ path: 'roleId', populate: { path: 'permissions', select: 'permissionCode' } });
+  }
+
   findByPrimaryMobile(number) {
     return User.findOne({ mobileNumbers: { $elemMatch: { number, isPrimary: true } }, isDeleted: false });
   }
@@ -137,6 +144,12 @@ class UserRepository {
 
   findUserIdsByCreator(creatorId) {
     return User.find({ createdBy: creatorId, isActive: true, isDeleted: false }).distinct('_id');
+  }
+
+  // Bulk: get all userIds created by multiple creators in one query
+  findUserIdsByCreators(creatorIds) {
+    if (!creatorIds.length) return Promise.resolve([]);
+    return User.find({ createdBy: { $in: creatorIds }, isActive: true, isDeleted: false }).distinct('_id');
   }
 
   findByMobileNumbers(numbers) {

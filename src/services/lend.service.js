@@ -274,27 +274,20 @@ const create = async (data, userId, shopId) => {
 
 // ── GET /lends (list) ─────────────────────────────────────────────────────────
 
-// Recursively collect all shopIds accessible to a user based on hierarchy
 const _collectShopIds = async (userId, roleCode) => {
   const { ADMIN, STAFF } = ROLES;
   const ownShopIds = await userShopRepository.findShopIdsByUserId(userId);
 
   if (roleCode === ADMIN) {
-    // ADMIN: own shops + shops of all STAFFs they created
     const createdStaffs = await userRepository.findUserIdsByCreatorAndRole(userId, STAFF);
-    const staffShopIds = await Promise.all(
-      createdStaffs.map((staffId) => userShopRepository.findShopIdsByUserId(staffId))
-    );
-    return [...new Set([...ownShopIds, ...staffShopIds.flat()].map(String))];
+    const staffShopIds = await userShopRepository.findShopIdsByUserIds(createdStaffs);
+    return [...new Set([...ownShopIds, ...staffShopIds].map(String))];
   }
 
   if (roleCode === STAFF) {
-    // STAFF: own shops + shops of SHOP_OWNERs they created
     const createdOwners = await userRepository.findUserIdsByCreatorAndRole(userId, ROLES.SHOP_OWNER);
-    const ownerShopIds = await Promise.all(
-      createdOwners.map((ownerId) => userShopRepository.findShopIdsByUserId(ownerId))
-    );
-    return [...new Set([...ownShopIds, ...ownerShopIds.flat()].map(String))];
+    const ownerShopIds = await userShopRepository.findShopIdsByUserIds(createdOwners);
+    return [...new Set([...ownShopIds, ...ownerShopIds].map(String))];
   }
 
   return ownShopIds.map(String);

@@ -10,6 +10,9 @@ const permissionSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
+permissionSchema.index({ permissionCode: 1 });
+permissionSchema.index({ module: 1, action: 1 });
+
 // Auto-generate permissionCode from module.action
 permissionSchema.pre('save', function () {
   if (!this.permissionCode) {

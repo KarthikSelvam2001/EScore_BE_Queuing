@@ -8,12 +8,12 @@ const _collectShopIds = async (userId, roleCode) => {
   const ownShopIds = (await userShopRepository.findShopIdsByUserId(userId)).map(String);
   if (roleCode === ROLES.ADMIN) {
     const createdStaffs = await userRepository.findUserIdsByCreatorAndRole(userId, ROLES.STAFF);
-    const staffShopIds = (await Promise.all(createdStaffs.map((id) => userShopRepository.findShopIdsByUserId(id)))).flat().map(String);
+    const staffShopIds = (await userShopRepository.findShopIdsByUserIds(createdStaffs)).map(String);
     return [...new Set([...ownShopIds, ...staffShopIds])];
   }
   if (roleCode === ROLES.STAFF) {
     const createdOwners = await userRepository.findUserIdsByCreatorAndRole(userId, ROLES.SHOP_OWNER);
-    const ownerShopIds = (await Promise.all(createdOwners.map((id) => userShopRepository.findShopIdsByUserId(id)))).flat().map(String);
+    const ownerShopIds = (await userShopRepository.findShopIdsByUserIds(createdOwners)).map(String);
     return [...new Set([...ownShopIds, ...ownerShopIds])];
   }
   return ownShopIds;

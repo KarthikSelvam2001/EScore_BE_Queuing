@@ -58,6 +58,8 @@ const shopSchema = new mongoose.Schema(
 // ── Indexes ───────────────────────────────────────────────────────────────────
 shopSchema.index({ createdBy: 1, isDeleted: 1 });
 shopSchema.index({ status: 1, isDeleted: 1 });
+shopSchema.index({ 'mobileNumbers.number': 1 });
+shopSchema.index({ name: 1 });
 
 // Exclude soft-deleted documents by default
 shopSchema.pre(/^find/, function () {

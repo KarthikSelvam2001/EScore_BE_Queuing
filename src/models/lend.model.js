@@ -86,5 +86,6 @@ lendSchema.index({ shopId: 1, isDeleted: 1 });
 lendSchema.index({ createdBy: 1, isDeleted: 1 });
 lendSchema.index({ status: 1, isDeleted: 1 });
 lendSchema.index({ endDate: 1, status: 1, isDeleted: 1 });
+lendSchema.index({ createdAt: -1, isDeleted: 1 });
 
 module.exports = mongoose.model('Lend', lendSchema);

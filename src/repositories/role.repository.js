@@ -17,6 +17,11 @@ class RoleRepository {
     return this._withPopulate(Role.findOne({ roleCode: roleCode.toUpperCase() }));
   }
 
+  // Lean version — only _id + roleCode, no permission populate (used for ID lookups)
+  findByCodeLean(roleCode) {
+    return Role.findOne({ roleCode: roleCode.toUpperCase() }).select('_id roleCode').lean();
+  }
+
   create(data) {
     const role = new Role(data);
     return role.save();
